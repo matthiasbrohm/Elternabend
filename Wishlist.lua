@@ -14,6 +14,20 @@ local WL = {}
 ns.WL = WL
 
 local SHOW_MAX = 5 -- so viele Namen im Tooltip
+-- Höchstens ein Wunschlisten-Item pro Abend: Wer heute schon eins über die Wunschliste bekommen hat, rückt bei allen
+-- anderen Items hinter alle, die noch nichts haben. Braucht es sonst niemand im Raid, bekommt er es trotzdem.
+-- „Heute“ = in den letzten 12 Stunden (ein Raidabend), unabhängig davon, ob die Liste neu geladen wird.
+local TONIGHT = 12 * 3600
+
+local function Tonight()
+    ns.db.wishlistTonight = ns.db.wishlistTonight or {}
+    local now = time()
+    for key, t in pairs(ns.db.wishlistTonight) do
+        if now - t > TONIGHT then ns.db.wishlistTonight[key] = nil end
+    end
+    return ns.db.wishlistTonight
+end
+WL.Tonight = Tonight
 
 function WL:Data()
     return ns.db and ns.db.wishlist
@@ -55,10 +69,21 @@ function WL:Prio(itemId)
     local out = {}
     if not d or not d.prio[itemId] then return out end
     local won = d.won[itemId] or {}
+    local tonight = Tonight()
+    local later = {}
     for _, name in ipairs(d.prio[itemId]) do
         local key = ns.NameKey(name)
-        if key and not won[key] then table.insert(out, { name = name, key = key, rank = self:Rank(itemId, key) }) end
+        if key and not won[key] then
+            local p = { name = name, key = key, rank = self:Rank(itemId, key) }
+            if tonight[key] then
+                p.tonight = true
+                table.insert(later, p) -- hat heute schon ein Wunschlisten-Item: hinter alle anderen
+            else
+                table.insert(out, p)
+            end
+        end
     end
+    for _, p in ipairs(later) do table.insert(out, p) end
     return out
 end
 
@@ -72,6 +97,13 @@ end
 function WL:MarkWon(itemId, name)
     local d, key = self:Data(), ns.NameKey(name)
     if not d or not key or not itemId then return end
+    -- Stand er für dieses Item auf der Wunschliste? Dann zählt es als sein Wunschlisten-Item für heute
+    for _, p in ipairs(self:Prio(itemId)) do
+        if p.key == key then
+            Tonight()[key] = time()
+            break
+        end
+    end
     d.won[itemId] = d.won[itemId] or {}
     d.won[itemId][key] = true
     ns:Fire("WISHLIST_UPDATE")
@@ -189,7 +221,8 @@ local function AddTooltipLines(tooltip, itemId)
             break
         end
         local color = ns.Raid:IsMember(p.key) and "ff40ff40" or "ffcccccc"
-        table.insert(parts, i .. ". |c" .. color .. ns.ShortName(p.name) .. "|r" .. (p.rank and (" |cff888888#" .. p.rank .. "|r") or ""))
+        table.insert(parts, i .. ". |c" .. color .. ns.ShortName(p.name) .. "|r" .. (p.rank and (" |cff888888#" .. p.rank .. "|r") or "")
+            .. (p.tonight and " |cff888888(hat heute schon eins)|r" or ""))
     end
     tooltip:AddLine(" ")
     tooltip:AddLine("|cfff3dc9aPrio (Wunschliste):|r " .. table.concat(parts, ", "), 1, 1, 1, true)

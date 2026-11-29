@@ -76,3 +76,53 @@ test("Wunschliste: Raid ohne Wunschlisten-Zeilen entfernt eine alte Liste", func
     equal(ns.WL:Data(), nil)
     noErrors(w)
 end)
+
+local RAID2 = table.concat({
+    "#ELTERNABEND-RAID 1",
+    "raid;abcd5678;Onyxias Hort;onyxia;2026-11-28 21:00",
+    "spieler;Anna Sturmwind;Paladin;heal;dabei",
+    "spieler;Beta Lux;Paladin;tank;dabei",
+    "wunsch;Beta Lux;18813;1",
+    "wunsch;Anna Sturmwind;18813;2",
+    "prio;18813;Beta Lux,Anna Sturmwind",
+    "wunsch;Beta Lux;17078;1",
+    "wunsch;Anna Sturmwind;17078;1",
+    "prio;17078;Beta Lux,Anna Sturmwind",
+    "wunsch;Beta Lux;18205;1",
+    "prio;18205;Beta Lux",
+    "#ENDE",
+}, "\n")
+
+test("Wunschliste: höchstens ein Item pro Abend – wer heute schon eins hat, rückt nach hinten", function()
+    local w = login({ guild = "Elternabend" })
+    w:advance(5)
+    local ns = w.ns
+    check(ns.Web:Import(RAID2), "Import fehlgeschlagen")
+    Raid(w)
+    equal(ns.WL:Next(17078).name, "Beta Lux")
+    -- Beta Lux bekommt den Ring (stand auf der Wunschliste)
+    ns.WL:MarkWon(18813, "Beta Lux")
+    -- beim nächsten Item ist Anna dran, Beta Lux steht hinten
+    equal(ns.WL:Next(17078).name, "Anna Sturmwind")
+    local prio = ns.WL:Prio(17078)
+    equal(prio[2].name, "Beta Lux")
+    check(prio[2].tonight, "nicht als „heute schon“ markiert")
+    -- braucht es sonst niemand, bekommt er es trotzdem
+    equal(ns.WL:Next(18205).name, "Beta Lux")
+    -- am nächsten Abend wieder vorne
+    local now = w.env.time()
+    w.env.time = function() return now + 13 * 3600 end
+    equal(ns.WL:Next(17078).name, "Beta Lux")
+    noErrors(w)
+end)
+
+test("Wunschliste: Item ohne Wunsch zählt nicht als Wunschlisten-Item des Abends", function()
+    local w = login({ guild = "Elternabend" })
+    w:advance(5)
+    local ns = w.ns
+    check(ns.Web:Import(RAID2), "Import fehlgeschlagen")
+    Raid(w)
+    ns.WL:MarkWon(99999, "Beta Lux") -- gewürfeltes Item, das auf keiner Liste steht
+    equal(ns.WL:Next(17078).name, "Beta Lux")
+    noErrors(w)
+end)

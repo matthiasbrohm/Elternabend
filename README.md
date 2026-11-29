@@ -220,6 +220,7 @@ Solange du in einer Gruppe bist, steht der **Elternknopf** auf dem Bildschirm (v
 Neben Soft-Reserve kann ein Raid auch nach **Wunschliste** verteilt werden (Vorbild „That's My BiS“): Auf der Webseite (`wunschliste.php`) sortiert jeder pro Raid seine Wunsch-Items, die Gildenleitung legt pro Item die Reihenfolge fest. Steht in `raids.php` bei der Raid-Vorlage `'loot' => 'wunschliste'`, bringt der Raid-Text die Zeilen `wunsch` und `prio` mit. Im Spiel:
 - **Tooltip** jedes Items: „Prio (Wunschliste): 1. Beta Lux #1, 2. Mira Mondschein #3 …“ – grün, wer gerade in der Gruppe ist (Einstellung „Soft-Reserves im Tooltip“).
 - **Reiter Beute:** in der Spalte „Soft-Reserve / Prio“ steht, wer dran ist („Prio: Beta Lux · danach Mira Mondschein“); **„An Prio“** vergibt das Item direkt. Wer etwas bekommen hat, fällt aus der Prio, der Nächste rückt nach.
+- **Höchstens ein Wunschlisten-Item pro Abend:** Wer heute schon ein Item über die Wunschliste bekommen hat, rückt bei allen anderen Items hinter alle, die noch nichts haben (im Tooltip „hat heute schon eins“). Braucht es sonst niemand im Raid, bekommt er es trotzdem. Am nächsten Abend (nach 12 Stunden) steht er wieder auf seinem Platz.
 - **„An Gruppe senden“** schickt Soft-Reserves und Wunschliste zusammen an alle in der Gruppe; jeder bekommt gesagt, wo er als Nächstes dran ist.
 - Erhaltene Items stehen wie immer im Raid-Bericht – beim Einfügen im Raidplaner hakt die Webseite sie auf den Wunschlisten ab.
 
