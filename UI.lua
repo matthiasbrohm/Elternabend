@@ -4240,7 +4240,7 @@ function UI:CreateGroupsPanel()
         if mine then
             p.ownState:SetText(T.Hex("green", "Läuft") .. "  ·  seit " .. math.floor((GetTime() - mine.started) / 60) ..
                 " Min  ·  noch " .. G.NeedText(mine.need)
-                .. (mine.target and ("\n" .. T.Hex("muted", "Schließt von selbst, sobald die Gruppe " .. mine.target .. " Spieler hat.")) or ""))
+                .. (mine.target and ("\n" .. T.Hex("muted", "Schließt von selbst, sobald die Gruppe voll ist.")) or ""))
         else
             p.ownState:SetText(T.Hex("muted", "Tipp: Schau vorher kurz unter „Offene Gruppen“ – dort stehen auch die Suchen "
                 .. "aus dem Discord und von der Webseite. Vielleicht sucht schon jemand dasselbe."))
