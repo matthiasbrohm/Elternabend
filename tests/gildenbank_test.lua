@@ -239,3 +239,22 @@ test("Gildenbank: Beim Öffnen bietet ein Fenster die freigegebenen Anfragen an 
     check(not f:IsShown(), "schon Geholtes wird wieder angeboten")
     noErrors(officer)
 end)
+
+test("Gildenbank: verständlicher Hinweis, warum man nicht anfragen darf", function()
+    local RANKS2 = { "Gildenleitung", "Offizier", "Mitglied", "Twink", "Initiand" }
+    local w = login({ guild = "Elternabend", name = "Anna", surname = "Sturmwind", roster = {
+        { name = "Anna Sturmwind", online = true, rank = "Offizier", rankIndex = 1 },
+        { name = "Greta Glutherz", online = true, rank = "Initiand", rankIndex = 4 },
+        { name = "Ragna Goldlicht", online = true, rank = "Twink", rankIndex = 3 },
+    } })
+    w.env.GuildControlGetNumRanks = function() return #RANKS2 end
+    w.env.GuildControlGetRankName = function(i) return RANKS2[i] end
+    w:advance(40)
+    local B = w.ns.GuildBank
+    equal(B:RequestBlock("Anna Sturmwind"), nil)
+    local initiand = B:RequestBlock("Greta Glutherz")
+    check(initiand and initiand:find("du bist noch „Initiand“", 1, true), tostring(initiand))
+    local twink = B:RequestBlock("Ragna Goldlicht")
+    check(twink and twink:find("keinem Main zugeordnet", 1, true), tostring(twink))
+    noErrors(w)
+end)

@@ -215,7 +215,7 @@ function UI:CreateGuildBankPanel()
             y = y - 40
             Place(d.ask, 14, y)
         else
-            Say(T.Hex("muted", "Anfragen dürfen Mitglieder ab dem Rang „Mitglied“."))
+            Say(T.Hex("goldBright", "Du kannst noch nicht anfragen.") .. "\n" .. T.Hex("muted", B:RequestBlock(ns.UnitFullName("player")) or ""))
         end
     end
 
@@ -312,6 +312,8 @@ function UI:CreateGuildBankPanel()
                 .. "auch wenn gerade niemand online ist. Wird es freigegeben, kommt es per Brief.\n\n"
                 .. "Den Bestand liest das Addon, wenn jemand mit Addon die Gildenbank öffnet."
                 .. (B:AmOfficer() and "\n\nAls Offizier siehst du unter „Anfragen“ die Knöpfe zum Freigeben und Verschicken." or "")))
+            local block = B:RequestBlock(ns.UnitFullName("player"))
+            Say(block and (T.Hex("goldBright", "Du kannst noch nicht anfragen.") .. "\n" .. T.Hex("muted", block)) or nil)
         end
     end
 

@@ -97,6 +97,26 @@ function Bank:MayRequest(name)
     return (person.rankOrder or 99) <= limit or (e.rankOrder or 99) <= limit
 end
 
+-- Warum darf jemand nicht anfragen? Klartext für den Hinweis im Fenster (nil = darf)
+function Bank:RequestBlock(name)
+    if self:MayRequest(name) then return nil end
+    if not IsInGuild() or not ns.Info:AtHome() then return "Die Gildenbank gibt es nur für Charaktere in der Gilde." end
+    local e = ns.Members:Find(name)
+    if not e then return "Dein Charakter steht noch nicht in der Mitgliederliste – versuch es gleich noch einmal." end
+    local twinkRank = ns.Members:TwinkRank()
+    local isTwink = twinkRank ~= nil and e.rankOrder == twinkRank
+    if e.main and e.trusted ~= false then
+        return string.format("Anfragen gehen ab dem Rang „Mitglied“. Dein Main %s hat den Rang „%s“ – "
+            .. "sobald er Mitglied ist, kannst du auch mit diesem Twink anfragen.", ns.ShortName(e.main.name), e.main.rank or "?")
+    end
+    if isTwink then
+        return "Du bist als Twink eingetragen, aber noch keinem Main zugeordnet. Für Twinks zählt der Rang des Mains – "
+            .. "ordne deinen Main zu (Gilde » Mitglieder, Rechtsklick auf deinen Charakter › „Twink von …“) oder sag der Gildenleitung Bescheid."
+    end
+    return string.format("Anfragen gehen ab dem Rang „Mitglied“ – du bist noch „%s“. "
+        .. "Brauchst du etwas, sprich die Gildenleitung an.", e.rank or "?")
+end
+
 function Bank:IsOfficer(name) return ns.Board:IsOfficer(name) end
 function Bank:AmOfficer() return ns.Board:AmOfficer() end
 function Bank:Open() return IsInGuild() and ns.Info:AtHome() end
@@ -378,7 +398,7 @@ end
 function Bank:Ask(item, qty, note)
     local me = ns.UnitFullName("player")
     if not self:Open() then return false, "Die Gildenbank gibt es nur für Charaktere in der Gilde." end
-    if not self:MayRequest(me) then return false, "Anfragen dürfen Mitglieder ab dem Rang „Mitglied“." end
+    if not self:MayRequest(me) then return false, self:RequestBlock(me) end
     local stock
     for _, e in ipairs(self:Stock()) do if e.item == item then stock = e end end
     if not stock then return false, "Das liegt nicht (mehr) in der Gildenbank." end
