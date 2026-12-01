@@ -81,3 +81,18 @@ test("Pinnwand: leere Pinnwand zeigt den Hinweis auch bei Karteikarten", functio
     equal(Sichtbar(p), 0)
     noErrors(w)
 end)
+
+test("Pinnwand: Gegenstand mit Zufallswerten („… des Banditen“) behält seine Werte im Tooltip", function()
+    local w = login({ guild = "Elternabend" })
+    w:advance(5)
+    local B = w.ns.Board
+    local link = "|cff1eff00|Hitem:3186::::::1018:123456789:25:::::|h[Wikingerschwert des Banditen]|h|r"
+    local kurz = B.Pack("EH Schwert " .. link)
+    equal(kurz, "EH Schwert {Wikingerschwert des Banditen#3186:1018:123456789}")
+    local voll = B.Markup(kurz)
+    check(voll:find("|Hitem:3186::::::1018:123456789|h[Wikingerschwert des Banditen]|h", 1, true), voll)
+    -- ohne Zufallswerte wie bisher
+    equal(B.Pack("|cffffffff|Hitem:2589::::::::25:::::|h[Leinenstoff]|h|r"), "{Leinenstoff#2589}")
+    check(B.Markup("{Leinenstoff#2589}"):find("|Hitem:2589::::::::|h[Leinenstoff]|h", 1, true))
+    noErrors(w)
+end)

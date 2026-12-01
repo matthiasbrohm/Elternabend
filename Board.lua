@@ -95,26 +95,41 @@ Board.Clean = Clean
 
 -- Gegenstände im Text ------------------------------------------------------------------
 -- Per Umschalt-Klick landet ein Gegenstandslink im Zettel. Links enthalten „|“ und sind lang; übertragen und
--- gespeichert wird deshalb die Kurzform {Name#Gegenstands-ID}. Beim Anzeigen wird daraus wieder ein Link
+-- gespeichert wird deshalb die Kurzform {Name#Gegenstands-ID} (mit Zufallswerten {Name#ID:Suffix:Kennung}). Beim Anzeigen wird daraus wieder ein Link
 -- mit Tooltip (Board.Markup). Ältere Addon-Versionen und die Webseite zeigen die Kurzform bzw. den Namen.
 function Board.Pack(text)
     text = tostring(text or "")
-    local function Short(id, name)
+    -- Gegenstands-ID, bei Zufallswerten („… des Banditen“) dazu Suffix und Kennung: 3186 oder 3186:1234:56789
+    local function Key(itemString)
+        local f = {}
+        for part in (itemString .. ":"):gmatch("([^:]*):") do f[#f + 1] = part end
+        local key = f[1] or ""
+        local suffix, unique = f[7], f[8]
+        if suffix and suffix ~= "" and suffix ~= "0" then
+            key = key .. ":" .. suffix
+            if unique and unique ~= "" and unique ~= "0" then key = key .. ":" .. unique end
+        end
+        return key
+    end
+    local function Short(itemString, name)
+        local key = Key(itemString)
         name = name:gsub("|A.-|a", ""):gsub("|T.-|t", ""):gsub("[{}#|]", ""):gsub("%s+", " ")
         name = strtrim(name)
-        if name == "" then return "" end
-        return "{" .. name .. "#" .. id .. "}"
+        if name == "" or not key:match("^%d") then return "" end
+        return "{" .. name .. "#" .. key .. "}"
     end
     -- mit Farbe (alt: |cffa335ee…, neu: |cnIQ4:…) und ohne
-    text = text:gsub("|c[^|]*|Hitem:(%d+)[^|]*|h%[(.-)%]|h|r", Short)
-    text = text:gsub("|Hitem:(%d+)[^|]*|h%[(.-)%]|h", Short)
+    text = text:gsub("|c[^|]*|Hitem:([^|]*)|h%[(.-)%]|h|r", Short)
+    text = text:gsub("|Hitem:([^|]*)|h%[(.-)%]|h", Short)
     return text
 end
 
 -- Kurzform → anklickbarer Link in der Farbe der Qualität. plain: nur farbiger Name (für Tooltips)
 function Board.Markup(text, plain)
     if not text or not text:find("{", 1, true) then return text end
-    return (text:gsub("{([^{}#\n]+)#(%d+)}", function(name, id)
+    return (text:gsub("{([^{}#\n]+)#(%d+)([%d:%-]*)}", function(name, id, extra)
+        -- extra: „:Suffix:Kennung“ bei Gegenständen mit Zufallswerten (sonst leer)
+        local suffix, unique = extra:match("^:(%-?%d+):?(%-?%d*)$")
         local quality
         if C_Item and C_Item.GetItemQualityByID then
             local ok, q = pcall(C_Item.GetItemQualityByID, tonumber(id))
@@ -123,7 +138,8 @@ function Board.Markup(text, plain)
         local c = quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality]
         local color = c and c.hex or "|cffffffff"
         if plain then return color .. "[" .. name .. "]|r" end
-        return color .. "|Hitem:" .. id .. "::::::::|h[" .. name .. "]|h|r"
+        local itemString = suffix and (id .. "::::::" .. suffix .. ":" .. (unique or "")) or (id .. "::::::::")
+        return color .. "|Hitem:" .. itemString .. "|h[" .. name .. "]|h|r"
     end))
 end
 
