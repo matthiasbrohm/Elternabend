@@ -99,3 +99,36 @@ test("erster Start in der Gilde: das Fenster öffnet sich einmal zur Begrüßung
     w2:advance(30)
     notSeen(w2, "window", "^ElternabendFrame$")
 end)
+
+-- Mitgliederliste: niemand darf verschwinden -------------------------------------------------------
+local function Sichtbar(w, name)
+    local M = w.ns.Members
+    for _, m in ipairs(M.mains) do
+        if m.name == name then return "main" end
+        for _, t in ipairs(m.twinks) do if t.name == name then return "twink von " .. m.name end end
+    end
+end
+
+test("Mitgliederliste: gegenseitig eingetragen (Kreis) – beide bleiben sichtbar", function()
+    local w = login({ guild = "Elternabend", officer = true, roster = {
+        { name = "Beta Lux", online = true },
+        { name = "Everec Scaven", online = true, officerNote = "Alpha Elternabend" },
+        { name = "Alpha Elternabend", online = false, officerNote = "Everec Scaven" },
+    } })
+    w:advance(30)
+    equal(Sichtbar(w, "Alpha Elternabend"), "main")
+    equal(Sichtbar(w, "Everec Scaven"), "twink von Alpha Elternabend")
+    noErrors(w)
+end)
+
+test("Mitgliederliste: Twink eines Twinks landet beim obersten Main", function()
+    local w = login({ guild = "Elternabend", officer = true, roster = {
+        { name = "Beta Lux", online = true },
+        { name = "Alpha Elternabend", online = true, officerNote = "Beta Lux" },
+        { name = "Everec Scaven", online = true, officerNote = "Alpha Elternabend" },
+    } })
+    w:advance(30)
+    equal(Sichtbar(w, "Everec Scaven"), "twink von Beta Lux")
+    equal(Sichtbar(w, "Alpha Elternabend"), "twink von Beta Lux")
+    noErrors(w)
+end)

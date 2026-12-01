@@ -169,6 +169,42 @@ function Members:Scan()
         end
     end
 
+    -- Kreise aufbrechen (A Twink von B, B Twink von A): sonst hängt keiner von beiden an einem Main und
+    -- beide verschwinden aus der Liste. Main wird, wer sich selbst im Addon als Main gemeldet hat, sonst
+    -- der alphabetisch erste.
+    for _, e in ipairs(self.list) do
+        local seen, order, cur = {}, {}, e
+        while cur and cur.main and not seen[cur] do
+            seen[cur] = true
+            table.insert(order, cur)
+            cur = cur.main
+        end
+        if cur and seen[cur] then
+            local circle, inCircle = {}, false
+            for _, x in ipairs(order) do
+                if x == cur then inCircle = true end
+                if inCircle then table.insert(circle, x) end
+            end
+            table.sort(circle, function(a, b)
+                local sa = a.link and a.link.main == "" or false
+                local sb = b.link and b.link.main == "" or false
+                if sa ~= sb then return sa end
+                return a.name < b.name
+            end)
+            local top = circle[1]
+            top.main = nil
+            table.insert(top.issues, { short = "Kreis", long = "Main und Twink sind gegenseitig eingetragen – bitte Notiz oder Zuordnung prüfen" })
+        end
+    end
+    -- Ketten (A Twink von B, B Twink von C): der Twink landet beim obersten Main, sonst wäre er unsichtbar
+    for _, e in ipairs(self.list) do
+        if e.main then
+            local root, steps = e.main, 0
+            while root.main and steps < 20 do root, steps = root.main, steps + 1 end
+            e.root = root
+        end
+    end
+
     for _, e in ipairs(self.list) do
         local isTwinkRank = twinkRank ~= nil and e.rankOrder == twinkRank
         if e.main then
@@ -177,7 +213,7 @@ function Members:Scan()
             if twinkRank and not isTwinkRank and not exempt then
                 table.insert(e.issues, { short = "Rang fehlt", long = "Rang ist noch nicht „Twink“" })
             end
-            table.insert(e.main.twinks, e)
+            table.insert((e.root or e.main).twinks, e)
         else
             if isTwinkRank then table.insert(e.issues, { short = "Kein Main", long = "Rang „Twink“, aber kein Main zugeordnet (Rechtsklick » „Twink von …“)" }) end
             table.insert(self.mains, e)

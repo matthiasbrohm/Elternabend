@@ -1603,7 +1603,7 @@ function UI:CreateMembersPanel()
         local selected = p.selected and M.byKey[p.selected]
         if p.selected and not selected then p.selected = nil end
         if selected then
-            local m = selected.main or selected
+            local m = selected.root or selected.main or selected
             local function Name(e)
                 local text = "|c" .. ClassHex(e.classFile) .. e.display .. "|r"
                 return e.online and (text .. T.Hex("green", " (online)")) or text
