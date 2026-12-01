@@ -114,6 +114,11 @@ local function FrameFactory(w)
         if s == "OnUpdate" and fn then w.updating[self] = true end
     end
     function methods:GetScript(s) return rawget(self, "_on" .. s) end
+    -- Knöpfe an/aus wie im Spiel (Standard: an)
+    function methods:SetEnabled(v) rawset(self, "_enabled", v and true or false) end
+    function methods:Enable() rawset(self, "_enabled", true) end
+    function methods:Disable() rawset(self, "_enabled", false) end
+    function methods:IsEnabled() return rawget(self, "_enabled") ~= false end
     function methods:SetScale(v) rawset(self, "_scale", v) end
     function methods:GetScale() return rawget(self, "_scale") or 1 end
     function methods:SetValue(v)

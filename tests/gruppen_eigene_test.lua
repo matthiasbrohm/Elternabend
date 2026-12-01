@@ -71,12 +71,17 @@ test("Eigene Gruppe: Formular zeigt das laufende Gesuch und lässt es ändern", 
     equal(p.note:GetText(), "gemütlich")
     equal(p.need.tank, 0)
     equal(p.need.dd, 3)
-    equal(p.post:GetText(), "Aktualisieren")
+    check(p.post:GetText():find("^Aktualisieren"), p.post:GetText())
+    -- nichts geändert und Gildenchat gerade erst gepostet: ausgegraut, mit Restzeit
+    check(not p.post:IsEnabled(), "Aktualisieren sollte ausgegraut sein")
+    equal(p.post:GetText(), "Aktualisieren (5 Min)")
     -- einen DD weniger und aktualisieren
     w:call(p.needButtons.dd:GetScript("OnClick"), p.needButtons.dd, "RightButton")
     equal(p.need.dd, 2)
     w:call(p.Refresh, p)
     equal(p.need.dd, 2) -- eigene Änderung bleibt stehen
+    check(p.post:IsEnabled(), "nach einer Änderung sollte Aktualisieren gehen")
+    equal(p.post:GetText(), "Aktualisieren")
     w:call(p.post:GetScript("OnClick"))
     equal(G.mine.need.dd, 2)
     equal(G.mine.what, "Burg Schattenfang")

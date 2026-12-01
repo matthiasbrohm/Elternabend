@@ -134,6 +134,13 @@ function Groups:Mine()
     return self.mine
 end
 
+-- Sekunden, bis „Aktualisieren“ das Gesuch wieder komplett in den Gildenchat schreiben darf (0 = jetzt)
+function Groups:ChatWait()
+    local m = self.mine
+    if not m or not m.posted or not m.lastChat then return 0 end
+    return math.max(0, m.lastChat + self.CHAT_REPEAT - GetTime())
+end
+
 -- role: als was der Suchende selbst mitgeht (tank/heal/dd) – erscheint bei den anderen unter „Wer ist dabei?“
 function Groups:Post(what, need, note, role)
     what = strtrim(what or "")

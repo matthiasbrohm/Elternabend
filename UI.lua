@@ -4234,7 +4234,7 @@ function UI:CreateGroupsPanel()
         p.whisperMe:SetChecked(ns.db.groups.whisper == true)
         local myRole = ns.db.groups.myRole
         p.myRole:SetText("Ich gehe mit als: " .. (myRole and T.Hex("goldBright", G.ROLES[myRole]) or T.Hex("muted", "– (wählen)")))
-        p.post:SetText(mine and "Aktualisieren" or "Gruppe suchen")
+        p:UpdatePost()
         p.close:SetEnabled(mine ~= nil)
         local applicants = G:Applicants()
         if mine then
@@ -4271,6 +4271,35 @@ function UI:CreateGroupsPanel()
                 end
             end
         end
+    end
+
+    -- „Aktualisieren“ ausgrauen, solange es nichts bewirkt: nichts geändert und der Gildenchat (Haken an)
+    -- ist noch gesperrt (höchstens alle 5 Minuten) – bzw. ohne Haken einfach nichts geändert.
+    function p:UpdatePost()
+        local mine = G:Mine()
+        if not mine then
+            p.post:SetText("Gruppe suchen")
+            p.post:SetEnabled(true)
+            return
+        end
+        local changed = strtrim(p.what:GetText() or "") ~= mine.what
+            or strtrim(p.note:GetText() or "") ~= (mine.note or "")
+            or p.need.tank ~= mine.need.tank or p.need.heal ~= mine.need.heal or p.need.dd ~= mine.need.dd
+        local wait = G:ChatWait()
+        local chatNow = ns.db.groups.chat and wait <= 0
+        p.post:SetEnabled(changed or chatNow)
+        if not changed and ns.db.groups.chat and wait > 0 then
+            p.post:SetText("Aktualisieren (" .. math.ceil(wait / 60) .. " Min)")
+        else
+            p.post:SetText("Aktualisieren")
+        end
+    end
+    p.what:HookScript("OnTextChanged", function() p:UpdatePost() end)
+    p.note:HookScript("OnTextChanged", function() p:UpdatePost() end)
+    local chatChange = p.toChat.onChange
+    p.toChat.onChange = function(checked)
+        if chatChange then chatChange(checked) end
+        p:UpdatePost()
     end
 
     q.Refresh = function() p:Refresh() end
