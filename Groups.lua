@@ -113,6 +113,7 @@ end
 -- Stand das Gesuch im Gildenchat und ändern sich die offenen Plätze, kommt eine neue Zeile hinterher.
 -- Kurz gesammelt: zwei Einladungen hintereinander ergeben nur eine Zeile. Nur mit Häkchen „Auch im Gildenchat posten“.
 Groups.CHAT_DELAY = 5
+Groups.CHAT_REPEAT = 300 -- „Aktualisieren“ postet die ganze Zeile höchstens alle 5 Minuten erneut im Gildenchat
 function Groups:ChatUpdate(m)
     if not m or not m.posted or m.chatQueued then return end
     m.chatQueued = true
@@ -172,12 +173,23 @@ function Groups:Post(what, need, note, role)
         return true
     end
     self.list[mine.id] = mine
-    -- Beim Start die ganze Zeile in den Gildenchat; danach nur, wenn sich die offenen Plätze ändern
-    if isNew and ns.db.groups.chat then
-        mine.posted = true
-        mine.chatKey = NeedKey(mine)
-        local text = Groups.ChatText(mine)
-        ns.WhenChatFree(function() C_ChatInfo.SendChatMessage(text, "GUILD") end)
+    -- Gildenchat (Haken „Auch im Gildenchat posten“): beim Start die ganze Zeile. Beim Aktualisieren noch
+    -- einmal die ganze Zeile – als Erinnerung oder weil der Haken erst jetzt gesetzt wurde –, aber höchstens
+    -- alle 5 Minuten. Dazwischen nur die kurze Meldung, wenn sich die offenen Plätze ändern.
+    local chatNote
+    if ns.db.groups.chat then
+        local now = GetTime()
+        local wait = mine.lastChat and (mine.lastChat + Groups.CHAT_REPEAT - now) or 0
+        if isNew or not mine.posted or wait <= 0 then
+            mine.posted = true
+            mine.chatKey = NeedKey(mine)
+            mine.lastChat = now
+            local text = Groups.ChatText(mine)
+            ns.WhenChatFree(function() C_ChatInfo.SendChatMessage(text, "GUILD") end)
+        else
+            if NeedKey(mine) ~= before then self:ChatUpdate(mine) end
+            chatNote = string.format("Im Gildenchat geht es wieder in %d Min.", math.ceil(wait / 60))
+        end
     elseif not isNew and NeedKey(mine) ~= before then
         self:ChatUpdate(mine)
     end
@@ -185,7 +197,8 @@ function Groups:Post(what, need, note, role)
     self:QueueWho()
     -- Eigene Nachrichten kommen nicht zurück: deshalb hier bestätigen
     ns.Print(string.format(isNew and "Dein Gesuch für %s ist in der Gilde unterwegs (%s)."
-        or "Dein Gesuch für %s ist aktualisiert (%s).", what, self.NeedText(mine.need)))
+        or "Dein Gesuch für %s ist aktualisiert (%s).", what, self.NeedText(mine.need))
+        .. (chatNote and (" " .. chatNote) or ""))
     ns:Fire("GROUPS_UPDATE")
     return true
 end
