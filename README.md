@@ -373,6 +373,8 @@ Der Reiter **Gilde** zeigt allen Gildenmitgliedern:
 - für Offiziere Unstimmigkeiten: Rang „Twink“ ohne Main, Main nicht (mehr) in der Gilde, Twink ohne Rang „Twink“. Den Rang setzt ihr per Rechtsklick über „Befördern/Zurückstufen“.
 
 - **Filter** neben der Namenssuche: „Nur online“ (alphabetisch) oder ein Rang, z. B. alle Initianden.
+- **„Nur mit Hinweis“** im Filter zeigt nur Charaktere mit Hinweis – z. B. Twinks, deren Main die Gilde verlassen hat („Main fehlt“).
+- Die **Namenssuche** findet auch über die Offiziersnotiz: Den Namen eines ausgetretenen Mains eintippen, dann erscheinen alle Twinks, deren Notiz auf ihn zeigt.
 - **Rechtsklick** auf einen Namen: anflüstern oder in die Gruppe einladen – ist jemand mit einem Twink online, geht beides an diesen Twink.
 - **Rang ändern** (nur wer im Spiel befördern bzw. zurückstufen darf): Im Rechtsklick-Menü stehen „Befördern: …“ und „Zurückstufen: …“ für jeden Rang, den du vergeben darfst. Blizzard erlaubt Addons weder das Befördern noch das Setzen eines Zielrangs – der Menüpunkt löst deshalb `/gpromote` bzw. `/gdemote` aus, als hättest du es selbst eingetippt, und das geht nur eine Stufe je Klick. Liegt der gewählte Rang weiter weg (etwa vom Initianden gleich zum Mitglied), erscheint unter dem Mauszeiger ein kleines Fenster mit dem Knopf **Weiter**: ein Klick je weiterer Stufe, bis das Ziel erreicht ist. Mehr Klicks, als Stufen fehlen, lässt es nicht zu. Nach jedem Wechsel fragt das Addon die Gildenliste nach, bis der neue Rang angekommen ist. Im Kampf ist der Menüpunkt ausgeblendet.
 
