@@ -1023,6 +1023,7 @@ function UI:CreateMembersPanel()
     T.AddClearButton(search)
     search:SetPoint("TOPRIGHT", -(rightWidth + 12), 0)
     search:HookScript("OnTextChanged", function() p:Refresh() end)
+    p.search = search
 
     -- Filter: alle, nur wer online ist, oder ein Rang
     p.filter = nil -- nil = alle, "online" oder ein Rangname
@@ -1080,7 +1081,10 @@ function UI:CreateMembersPanel()
             if a.index ~= b.index then return a.index < b.index end
             return a.name < b.name
         end)
-        local entries = { { label = "Alle Spieler" }, { label = "Nur online  (" .. online .. ")", value = "online" } }
+        local hints = 0
+        for _, e in ipairs(M.list) do if #e.issues > 0 then hints = hints + 1 end end
+        local entries = { { label = "Alle Spieler" }, { label = "Nur online  (" .. online .. ")", value = "online" },
+            { label = "Nur mit Hinweis  (" .. hints .. ")", value = "hinweis" } }
         for _, r in ipairs(order) do table.insert(entries, { label = r.name .. "  (" .. ranks[r.name] .. ")", value = r.name }) end
         menu:Open(entries, p.filter, function(value)
             p.filter = value
@@ -1150,6 +1154,7 @@ function UI:CreateMembersPanel()
         { key = "issue", label = "Hinweis", x = 642, right = -6 },
     }
     local list = CreateList(p, columns)
+    p.list = list
     list.panel:SetPoint("TOPLEFT", 0, -36)
     list.panel:SetPoint("BOTTOMRIGHT", -(rightWidth + 12), 36)
     -- Rechtsklick-Menü: anflüstern, in die Gruppe einladen, Charaktere zeigen
@@ -1636,6 +1641,7 @@ function UI:CreateMembersPanel()
         search:SetShown(IsInGuild())
         filterBtn:SetShown(IsInGuild())
         filterBtn:SetText(p.filter == "online" and T.Hex("goldBright", "Nur online")
+            or p.filter == "hinweis" and T.Hex("goldBright", "Nur mit Hinweis")
             or p.filter and T.Hex("goldBright", p.filter) or "Alle Spieler")
         levelBtn:SetShown(IsInGuild())
         levelBtn:SetText(p.levelRange and T.Hex("goldBright", "Stufe " .. M.LEVEL_RANGES[p.levelRange]) or "Alle Stufen")
@@ -1678,17 +1684,26 @@ function UI:CreateMembersPanel()
         -- Mains mit ihren Twinks darunter; Suche findet die ganze Gruppe.
         -- „Nur online“: Spieler, die mit Main oder Twink online sind (Twinks nur, wenn online).
         -- Rang: Spieler, bei denen Main oder ein Twink diesen Rang hat.
+        -- „Nur mit Hinweis“: Charaktere mit einem Hinweis (z. B. Main hat die Gilde verlassen).
+        -- Die Suche findet auch die Offiziersnotiz – so tauchen nach dem Namen eines ausgetretenen Mains seine Twinks auf.
         local filter = ns.Lower(strtrim(search:GetText() or ""))
+        local function Hit(e)
+            return e.key:find(filter, 1, true) or (e.note and e.note ~= "" and ns.Lower(e.note):find(filter, 1, true))
+        end
         -- Stufenbereich: Spieler, die dort einen Charakter haben; von den Twinks nur die passenden.
         local only, range = p.filter, p.levelRange
         local rows, shown = {}, 0
         for _, m in ipairs(M.mains) do
-            local match = filter == "" or m.key:find(filter, 1, true)
+            local match = filter == "" or Hit(m)
             for _, t in ipairs(m.twinks) do
-                if not match and t.key:find(filter, 1, true) then match = true end
+                if not match and Hit(t) then match = true end
             end
             if match and only == "online" then
                 match = m.onlineAs ~= nil
+            elseif match and only == "hinweis" then
+                local hit = #m.issues > 0
+                for _, t in ipairs(m.twinks) do if #t.issues > 0 then hit = true end end
+                match = hit
             elseif match and only then
                 local hit = m.rank == only
                 for _, t in ipairs(m.twinks) do if t.rank == only then hit = true end end
@@ -1707,14 +1722,17 @@ function UI:CreateMembersPanel()
                 for _, t in ipairs(m.twinks) do
                     -- Mit Stufenfilter zählt der Bereich (auch wenn der Twink gerade nicht online ist)
                     local keep
-                    if range then keep = M.LevelRange(t.level) == range else keep = only ~= "online" or t.online end
+                    if range then keep = M.LevelRange(t.level) == range
+                    elseif only == "hinweis" then keep = #t.issues > 0
+                    else keep = only ~= "online" or t.online end
                     if keep then table.insert(rows, t) end
                 end
             end
         end
         if only then
             p.summary:SetText(string.format("%d von %d Spielern  ·  %s", shown, #M.mains,
-                only == "online" and T.Hex("green", "online") or T.Hex("goldBright", only)))
+                only == "online" and T.Hex("green", "online") or only == "hinweis" and T.Hex("orange", "mit Hinweis")
+                or T.Hex("goldBright", only)))
         elseif range then
             p.summary:SetText(string.format("%d von %d Spielern", shown, #M.mains))
         end

@@ -132,3 +132,28 @@ test("Mitgliederliste: Twink eines Twinks landet beim obersten Main", function()
     equal(Sichtbar(w, "Alpha Elternabend"), "twink von Beta Lux")
     noErrors(w)
 end)
+
+test("Mitgliederliste: „Nur mit Hinweis“ und Suche über die Offiziersnotiz finden Twinks eines ausgetretenen Mains", function()
+    local w = login({ guild = "Elternabend", officer = true, roster = {
+        { name = "Beta Lux", online = true },
+        { name = "Alpha Elternabend", online = false, officerNote = "Beta Lux" },
+        { name = "Everec Scaven", online = false, officerNote = "Gonzo Weg" }, -- Main hat die Gilde verlassen
+    } })
+    w:advance(30)
+    local ns = w.ns
+    ns.UI:Show("mitglieder")
+    local p = ns.UI.panels.mitglieder
+    local function Namen()
+        local out = {}
+        for _, row in ipairs(p.list.rows) do if row:IsShown() and row.data then table.insert(out, row.data.name) end end
+        return table.concat(out, ",")
+    end
+    p.filter = "hinweis"
+    p:Refresh()
+    equal(Namen(), "Everec Scaven")
+    p.filter = nil
+    p.search:SetText("gonzo")
+    p:Refresh()
+    equal(Namen(), "Everec Scaven")
+    noErrors(w)
+end)
