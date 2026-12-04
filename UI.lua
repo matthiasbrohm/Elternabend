@@ -1845,6 +1845,26 @@ function UI:CreateRaidPanel()
         cards[i] = card
     end
 
+    -- Mit der Abgleich-App: Stand der Webseitendaten und Knopf zum Neuladen (Addons lesen Dateien nur beim Laden)
+    p.reload = T.Button(cards[1], "Neu laden", 78)
+    p.reload:SetHeight(18)
+    p.reload:SetPoint("TOPRIGHT", -4, -4)
+    p.reload:SetScript("OnClick", function() ReloadUI() end)
+    p.reload:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Neueste Anmeldungen holen")
+        local stand = ns.Sync.AgeText(ns.Sync:Stamp())
+        if stand then GameTooltip:AddLine("Stand der Webseite im Spiel: " .. stand, 0.78, 0.75, 0.68) end
+        GameTooltip:AddLine("Was im Discord oder auf der Webseite passiert, holt die App alle 2 Minuten. Ins Spiel kommt es "
+            .. "erst beim Neuladen (/reload) – das macht dieser Knopf.", 1, 1, 1, true)
+        if IsInRaid() or ns.Web:IsRunning() then
+            GameTooltip:AddLine("Läuft gerade ein Raid, übernimmt das Addon neue Raiddaten nicht von selbst – dann danach /ea abgleich.", 1, 0.7, 0.35, true)
+        end
+        GameTooltip:Show()
+    end)
+    p.reload:SetScript("OnLeave", GameTooltip_Hide)
+    p.reload:Hide()
+
     local rc = T.Button(p, "Bereitschaftscheck", 150, "primary")
     rc:SetScript("OnClick", function() C_PartyInfo.DoReadyCheck() end)
     local roles = T.Button(p, "Rollenabfrage", 120)
@@ -1988,6 +2008,15 @@ function UI:CreateRaidPanel()
         else
             cards[1].value:SetText(instType == "raid" and instName or "Kein Raid geladen")
             cards[1].sub:SetText(instType == "raid" and (diffName or "") or "Raidplaner: Reiter „Webseite“")
+        end
+
+        local stamp = ns.Sync:HasApp() and ns.Sync:Stamp() or nil
+        p.reload:SetShown(stamp ~= nil)
+        if stamp then
+            local min = math.floor((time() - stamp) / 60)
+            local stand = "Stand " .. date("%H:%M", stamp)
+            if min >= 15 then stand = T.Hex("orange", stand) end
+            cards[1].sub:SetText((plan and plan.date and (plan.date .. "  ·  ") or "") .. stand)
         end
 
         local planned = 0

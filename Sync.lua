@@ -23,6 +23,23 @@ function Sync:HasApp()
     return AppData() ~= nil
 end
 
+-- Wann hat die App die Daten geschrieben, die gerade im Spiel sind? (Zeitstempel oder nil)
+-- Neueres holt die App alle 2 Minuten – ins Spiel kommt es aber erst mit /reload.
+function Sync:Stamp()
+    local d = AppData()
+    local t = d and tonumber(d.zeit)
+    return t and t > 0 and t or nil
+end
+
+-- „14:05 (vor 12 Min)“
+function Sync.AgeText(stamp, now)
+    if not stamp then return nil end
+    local min = math.max(0, math.floor(((now or time()) - stamp) / 60))
+    local ago = min < 1 and "gerade eben" or min < 60 and ("vor " .. min .. " Min")
+        or min < 48 * 60 and ("vor " .. math.floor(min / 60) .. " Std") or ("vor " .. math.floor(min / 1440) .. " Tagen")
+    return date("%H:%M", stamp) .. " (" .. ago .. ")"
+end
+
 local function Store()
     ns.db.sync = ns.db.sync or {}
     return ns.db.sync
