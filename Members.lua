@@ -312,6 +312,37 @@ function Members:RequestMap()
     ns.Comm:Send("TWQ", nil, "GUILD")
 end
 
+-- Wer ist nach einem Austritt noch vom selben Spieler in der Gilde?
+-- name: der ausgetretene Charakter; mainName: sein Main zum Zeitpunkt des Austritts (falls bekannt).
+-- Liefert die Charaktere (Main zuerst) und den Main, falls der noch da ist.
+function Members:LeftBehind(name, mainName)
+    local out, seen = {}, {}
+    local function Add(e)
+        if e and not seen[e] and not ns.SameName(e.name, name) then
+            seen[e] = true
+            table.insert(out, e)
+        end
+    end
+    local main = mainName and mainName ~= "" and self:Find(mainName) or nil
+    if not main then
+        local r = ns.db.links[ns.NameKey(name) or ""]
+        if r and r.main ~= "" then main = self:Find(r.main) end
+    end
+    if main then
+        main = main.root or main.main or main
+        Add(main)
+        for _, t in ipairs(main.twinks) do Add(t) end
+    end
+    -- Twinks, deren Offiziersnotiz oder Zuordnung noch auf den Ausgetretenen zeigt
+    for _, e in ipairs(self.list) do
+        if not e.main then
+            local r = ns.db.links[e.key]
+            if (e.note ~= "" and ns.SameName(e.note, name)) or (r and r.main ~= "" and ns.SameName(r.main, name)) then Add(e) end
+        end
+    end
+    return out, main
+end
+
 function Members:Find(name)
     local key = ns.NameKey(name)
     if not key then return nil end

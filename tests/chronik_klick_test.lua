@@ -57,3 +57,65 @@ test("Chronik: Tooltip nennt Klick und Rechtsklick", function()
     check(alle:find("nur, wenn er oder sie gerade online ist", 1, true), alle)
     noErrors(w)
 end)
+
+test("Chronik: Austritt zeigt, welche Charaktere des Spielers noch in der Gilde sind; Rechtsklick zeigt sie in der Mitgliederliste", function()
+    local w = login({ guild = "Elternabend", officer = true, rank = "Gildenleitung", rankIndex = 0, roster = {
+        { name = "Anna Sturmwind", online = true },
+        { name = "Bert Twink", online = false, officerNote = "Gonzo Weg" },
+        { name = "Carla Twink", online = false, officerNote = "Gonzo" },
+        { name = "Dora Fremd", online = false },
+        { name = "Emil Zweit", online = false, officerNote = "Anna Sturmwind" },
+    } })
+    w:advance(30)
+    local ns = w.ns
+    ns.UI:Show("leitung")
+    local list = ns.UI.panels.leitung.chronik
+    local lines = {}
+    w.env.GameTooltip.AddLine = function(_, text) table.insert(lines, text) end
+    -- ausgetretener Main: seine Twinks zeigen noch per Notiz auf ihn
+    local e = { t = w.env.time(), type = "leave", name = "Gonzo Weg", how = "quit" }
+    w:call(list.onEnter, w.env.CreateFrame("Frame"), e)
+    local alle = table.concat(lines, "\n")
+    check(alle:find("Noch in der Gilde:", 1, true), alle)
+    check(alle:find("Bert Twink", 1, true) and alle:find("Carla Twink", 1, true), alle)
+    check(not alle:find("Dora", 1, true), alle)
+    check(alle:find("Rechtsklick: in der Mitgliederliste zeigen", 1, true), alle)
+    -- ausgetretener Twink: Main und die übrigen Twinks
+    lines = {}
+    w:call(list.onEnter, w.env.CreateFrame("Frame"), { t = w.env.time(), type = "leave", name = "Fritz Zweit", how = "quit", main = "Anna Sturmwind" })
+    alle = table.concat(lines, "\n")
+    check(alle:find("War Twink von Anna Sturmwind", 1, true), alle)
+    check(alle:find("Emil Zweit", 1, true), alle)
+    -- niemand mehr da
+    lines = {}
+    w:call(list.onEnter, w.env.CreateFrame("Frame"), { t = w.env.time(), type = "leave", name = "Niemand Mehr", how = "quit" })
+    alle = table.concat(lines, "\n")
+    check(alle:find("Keine weiteren Charaktere", 1, true), alle)
+    -- Rechtsklick: Mitgliederliste mit genau diesen Charakteren
+    w:call(list.onClick, {}, e, "RightButton")
+    equal(ns.UI.currentTab, "mitglieder")
+    local p = ns.UI.panels.mitglieder
+    local namen = {}
+    for _, row in ipairs(p.list.rows) do if row:IsShown() and row.data then table.insert(namen, row.data.name) end end
+    table.sort(namen)
+    equal(table.concat(namen, ","), "Bert Twink,Carla Twink")
+    -- Suche tippen zeigt wieder alle
+    p.search:SetText("")
+    p.showKeys = nil
+    p:Refresh()
+    noErrors(w)
+end)
+
+test("Chronik: Austritt merkt sich den Main des Charakters", function()
+    local w = login({ guild = "Elternabend", officer = true, rank = "Gildenleitung", rankIndex = 0, roster = {
+        { name = "Anna Sturmwind", online = true },
+        { name = "Emil Zweit", online = false, officerNote = "Anna Sturmwind" },
+    } })
+    w:advance(30)
+    local store = w.ns.db.guildlog and select(2, next(w.ns.db.guildlog))
+    check(store and store.snapshot, "kein Stand")
+    local snap = store.snapshot[w.ns.NameKey("Emil Zweit")]
+    check(snap, "Emil fehlt im Stand")
+    equal(snap.main, "Anna Sturmwind")
+    noErrors(w)
+end)

@@ -228,7 +228,8 @@ function Log:Check()
                 changed = true
             end
         end
-        store.snapshot[e.key] = { name = e.name, rank = e.rank, level = e.level, class = e.classFile, seen = seen }
+        store.snapshot[e.key] = { name = e.name, rank = e.rank, level = e.level, class = e.classFile, seen = seen,
+            main = e.main and e.main.name or nil }
         -- (ein „gone“-Vermerk fällt damit weg: der Charakter ist wieder in der Liste)
     end
 
@@ -241,7 +242,8 @@ function Log:Check()
             old.gone = now
             old.goneSince = since
         elseif now - old.gone >= 30 then
-            Add(store, { t = old.gone, type = "leave", name = old.name, class = old.class, level = old.level, rank = old.rank, since = old.goneSince })
+            Add(store, { t = old.gone, type = "leave", name = old.name, class = old.class, level = old.level, rank = old.rank,
+                since = old.goneSince, main = old.main })
             store.snapshot[key] = nil
             changed = true
         end

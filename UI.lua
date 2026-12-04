@@ -1022,8 +1022,20 @@ function UI:CreateMembersPanel()
     local search = T.EditBox(p, 160, "Name suchen …")
     T.AddClearButton(search)
     search:SetPoint("TOPRIGHT", -(rightWidth + 12), 0)
-    search:HookScript("OnTextChanged", function() p:Refresh() end)
+    search:HookScript("OnTextChanged", function(_, user)
+        if user then p.showKeys, p.showLabel = nil, nil end
+        p:Refresh()
+    end)
     p.search = search
+    -- Nur bestimmte Charaktere zeigen (aus der Chronik: was ist nach einem Austritt noch da?)
+    function p:ShowOnly(chars, label)
+        self.filter, self.levelRange = nil, nil
+        search:SetText("")
+        self.showKeys = {}
+        for _, e in ipairs(chars) do self.showKeys[e.key] = true end
+        self.showLabel = label
+        self:Refresh()
+    end
 
     -- Filter: alle, nur wer online ist, oder ein Rang
     p.filter = nil -- nil = alle, "online" oder ein Rangname
@@ -1088,6 +1100,7 @@ function UI:CreateMembersPanel()
         for _, r in ipairs(order) do table.insert(entries, { label = r.name .. "  (" .. ranks[r.name] .. ")", value = r.name }) end
         menu:Open(entries, p.filter, function(value)
             p.filter = value
+            p.showKeys, p.showLabel = nil, nil
             p:Refresh()
         end)
     end
@@ -1640,7 +1653,8 @@ function UI:CreateMembersPanel()
         list.panel:SetShown(IsInGuild())
         search:SetShown(IsInGuild())
         filterBtn:SetShown(IsInGuild())
-        filterBtn:SetText(p.filter == "online" and T.Hex("goldBright", "Nur online")
+        filterBtn:SetText(p.showKeys and T.Hex("goldBright", "Auswahl")
+            or p.filter == "online" and T.Hex("goldBright", "Nur online")
             or p.filter == "hinweis" and T.Hex("goldBright", "Nur mit Hinweis")
             or p.filter and T.Hex("goldBright", p.filter) or "Alle Spieler")
         levelBtn:SetShown(IsInGuild())
@@ -1693,7 +1707,19 @@ function UI:CreateMembersPanel()
         -- Stufenbereich: Spieler, die dort einen Charakter haben; von den Twinks nur die passenden.
         local only, range = p.filter, p.levelRange
         local rows, shown = {}, 0
-        for _, m in ipairs(M.mains) do
+        if p.showKeys then
+            for _, m in ipairs(M.mains) do
+                local any = p.showKeys[m.key]
+                for _, t in ipairs(m.twinks) do if p.showKeys[t.key] then any = true end end
+                if any then
+                    shown = shown + 1
+                    if p.showKeys[m.key] then table.insert(rows, m) end
+                    for _, t in ipairs(m.twinks) do if p.showKeys[t.key] then table.insert(rows, t) end end
+                end
+            end
+            p.summary:SetText(T.Hex("goldBright", p.showLabel or "Auswahl") .. "  ·  Filter oder Suche zeigt wieder alle")
+        end
+        for _, m in ipairs(p.showKeys and {} or M.mains) do
             local match = filter == "" or Hit(m)
             for _, t in ipairs(m.twinks) do
                 if not match and Hit(t) then match = true end
@@ -1729,7 +1755,9 @@ function UI:CreateMembersPanel()
                 end
             end
         end
-        if only then
+        if p.showKeys then
+            -- Zeile oben schon gesetzt
+        elseif only then
             p.summary:SetText(string.format("%d von %d Spielern  ·  %s", shown, #M.mains,
                 only == "online" and T.Hex("green", "online") or only == "hinweis" and T.Hex("orange", "mit Hinweis")
                 or T.Hex("goldBright", only)))
@@ -2894,8 +2922,28 @@ function UI:CreateLeadPanel()
         elseif e.since then GameTooltip:AddLine("Bemerkt beim Abgleich – passiert seit " .. date("%d.%m. %H:%M", e.since), 0.6, 0.6, 0.6) end
         local m = M:Find(e.name)
         if m and m.main then GameTooltip:AddLine("Twink von " .. m.main.display, 0.78, 0.75, 0.68) end
+        local rest
+        if e.type == "leave" and e.name and not m then
+            local main
+            rest, main = M:LeftBehind(e.name, e.main)
+            GameTooltip:AddLine(" ")
+            if main then GameTooltip:AddLine("War Twink von " .. main.display .. " – der ist noch in der Gilde", 0.78, 0.75, 0.68, true)
+            elseif e.main then GameTooltip:AddLine("War Twink von " .. ns.ShortName(e.main) .. " – auch nicht mehr in der Gilde", 0.78, 0.75, 0.68, true) end
+            if #rest > 0 then
+                GameTooltip:AddLine("Noch in der Gilde:", 0.84, 0.69, 0.35)
+                for i, c in ipairs(rest) do
+                    if i > 12 then GameTooltip:AddLine("… und " .. (#rest - 12) .. " weitere", 0.6, 0.6, 0.6); break end
+                    GameTooltip:AddLine("|c" .. ClassHex(c.classFile) .. c.display .. "|r" .. (c == main and "  (Main)" or "")
+                        .. T.Hex("muted", "  ·  " .. (c.rank or "?") .. (c.level and (", Stufe " .. c.level) or "")), 1, 1, 1)
+                end
+            else
+                GameTooltip:AddLine("Keine weiteren Charaktere in der Gilde bekannt", 0.6, 0.6, 0.6, true)
+            end
+            GameTooltip:AddLine(" ")
+        end
         GameTooltip:AddLine("Klick: anflüstern" .. (m and "" or " (klappt nur, wenn er oder sie gerade online ist)"), 0.84, 0.69, 0.35, true)
         if m and L.Congrats(e) then GameTooltip:AddLine("Rechtsklick: im Gildenchat gratulieren", 0.84, 0.69, 0.35) end
+        if rest and #rest > 0 then GameTooltip:AddLine("Rechtsklick: in der Mitgliederliste zeigen", 0.84, 0.69, 0.35) end
         GameTooltip:Show()
     end
     -- Klick: Flüsterfenster öffnen (z. B. um nach einem Austritt nachzufragen).
@@ -2903,6 +2951,13 @@ function UI:CreateLeadPanel()
     list.onClick = function(_, e, button)
         if button ~= "RightButton" then
             if e.name and not ns.IsSecret(e.name) then Whisper(e.name) end
+            return
+        end
+        if e.type == "leave" and e.name and not M:Find(e.name) then
+            local rest = M:LeftBehind(e.name, e.main)
+            if #rest == 0 then return end
+            UI:Show("mitglieder")
+            UI.panels.mitglieder:ShowOnly(rest, "Noch da von " .. ns.ShortName(e.name))
             return
         end
         local text = L.Congrats(e)
