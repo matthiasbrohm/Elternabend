@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// Alle 5 Sekunden: Hat das Spiel gespeichert? Sonst alle 10 Minuten nach Neuem auf der Webseite sehen.
+    /// Alle 5 Sekunden: Hat das Spiel gespeichert? Sonst alle 2 Minuten nach Neuem auf der Webseite sehen.
     private func tick() {
         let s = abgleich.signatur()
         if s != letzteSignatur {
@@ -42,7 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let w = DispatchWorkItem { [weak self] in self?.abgleich.starten() }
             geplant = w
             DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w) // kurz warten, bis die Datei fertig geschrieben ist
-        } else if Date().timeIntervalSince(abgleich.letzterStart) > 600 {
+        } else if Date().timeIntervalSince(abgleich.letzterStart) > 120 {
             abgleich.starten()
         }
     }

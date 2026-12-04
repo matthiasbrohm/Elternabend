@@ -72,7 +72,7 @@ namespace ElternabendAbgleich
                 return s != null ? new Icon(s, SystemInformation.SmallIconSize) : SystemIcons.Application;
         }
 
-        /// <summary>Alle 5 Sekunden: Hat das Spiel gespeichert? Sonst alle 10 Minuten nach Neuem auf der Webseite sehen.</summary>
+        /// <summary>Alle 5 Sekunden: Hat das Spiel gespeichert? Sonst alle 2 Minuten nach Neuem auf der Webseite sehen.</summary>
         void Tick()
         {
             string s = abgleich.Signatur();
@@ -86,7 +86,7 @@ namespace ElternabendAbgleich
                 geplant = null;
                 abgleich.Starten();
             }
-            else if (!geplant.HasValue && (DateTime.Now - abgleich.LetzterStart).TotalSeconds > 600)
+            else if (!geplant.HasValue && (DateTime.Now - abgleich.LetzterStart).TotalSeconds > 120)
             {
                 abgleich.Starten();
             }

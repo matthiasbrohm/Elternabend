@@ -5,7 +5,7 @@ Gegenstück zur Mac-App: eine kleine App für den Infobereich von Windows (unten
 | Richtung | Was | Wann |
 |---|---|---|
 | Spiel → Webseite | Klassenliste, Pinnwand, Berufe, Raid-Bericht | sobald das Spiel speichert (`/reload`, Ausloggen, Beenden) |
-| Webseite → Spiel | nächster Raid mit Anmeldungen, Raidgruppen, Soft-Reserves, Terminen; offene Gruppensuchen | alle 10 Minuten und nach jedem Speichern; im Spiel aktiv nach `/reload` oder Einloggen |
+| Webseite → Spiel | nächster Raid mit Anmeldungen, Raidgruppen, Soft-Reserves, Terminen; offene Gruppensuchen | alle 2 Minuten und nach jedem Speichern; im Spiel aktiv nach `/reload` oder Einloggen |
 
 ## Einrichten
 1. ZIP entpacken und `ElternabendAbgleich.exe` an einen festen Platz legen, z. B. in einen Ordner `C:\Programme\Elternabend` oder in „Dokumente“.
