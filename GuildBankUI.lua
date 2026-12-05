@@ -41,9 +41,9 @@ function UI:CreateGuildBankPanel()
         p.viewButtons[key]:HookScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:AddLine(key == "gold" and "Gold der Gildenbank" or "Protokoll der Gildenbank")
-            GameTooltip:AddLine("Das Spiel zeigt pro Fach nur die letzten 25 Bewegungen. Das Addon merkt sich alles, sobald jemand aus "
-                .. "der Leitung die Gildenbank öffnet – je öfter, desto lückenloser. Die Zeiten sind so genau wie im Spiel "
-                .. "(Stunde, bei älteren Einträgen Tag).", 1, 1, 1, true)
+            GameTooltip:AddLine("Das Spiel zeigt pro Fach nur die letzten 25 Bewegungen – und nur, wer das Recht dazu hat. Öffnet "
+                .. "jemand mit Addon und diesem Recht die Gildenbank, merkt sich das Addon alles und gibt es an die ganze Gilde weiter. "
+                .. "Die Zeiten sind so genau wie im Spiel (Stunde, bei älteren Einträgen Tag).", 1, 1, 1, true)
             GameTooltip:Show()
         end)
         p.viewButtons[key]:HookScript("OnLeave", GameTooltip_Hide)
@@ -81,7 +81,7 @@ function UI:CreateGuildBankPanel()
     end
     p.stockList = MakeList(stockCols)
     p.reqList = MakeList(reqCols)
-    -- Protokoll (nur Leitung): Gegenstände über alle Fächer und Gold
+    -- Protokoll (für alle): Gegenstände über alle Fächer und Gold
     p.logList = MakeList({
         { key = "when", label = "Wann", x = 4, w = 80 },
         { key = "who", label = "Wer", x = 88, w = 120 },
@@ -420,10 +420,6 @@ function UI:CreateGuildBankPanel()
     end
 
     function p:Refresh()
-        local officer = B:AmOfficer()
-        self.viewButtons.protokoll:SetShown(officer)
-        self.viewButtons.gold:SetShown(officer)
-        if not officer and (self.view == "protokoll" or self.view == "gold") then self.view = "bestand" end
         for key, b in pairs(self.viewButtons) do b:SetSelected(self.view == key) end
         local count = B:OpenCount()
         self.viewButtons.anfragen:SetText(count > 0 and ("Anfragen " .. T.Hex("green", "(" .. count .. ")")) or "Anfragen")
@@ -472,7 +468,7 @@ function UI:CreateGuildBankPanel()
                 end)
             end
             self.empty:SetText(text ~= "" and "Nichts gefunden."
-                or "Noch kein Protokoll. Öffne die Gildenbank – dann liest das Addon die Protokolle aller Fächer und das Gold.")
+                or "Noch kein Protokoll. Sobald jemand mit Addon, der das Protokoll im Spiel sehen darf, die Gildenbank öffnet, steht hier alles – für die ganze Gilde.")
             self.empty:SetShown(#data == 0)
             for _, w in ipairs(ALL) do w:Hide() end
             Say(nil)

@@ -1,4 +1,4 @@
--- Gildenbank-Protokoll für die Leitung: Gegenstände aller Fächer und Gold, gemerkt und zusammengeführt
+-- Gildenbank-Protokoll für alle: Gegenstände aller Fächer und Gold, gemerkt, zusammengeführt und in der Gilde verteilt
 
 local LEATHER = "|cffffffff|Hitem:8170::::::::60:::::|h[Unverwüstliches Leder]|h|r"
 local FLASK = "|cffffffff|Hitem:13510::::::::60:::::|h[Fläschchen der Titanen]|h|r"
@@ -71,19 +71,56 @@ test("Gildenbank-Protokoll: liest Fächer und Gold, führt beim nächsten Öffne
     noErrors(w)
 end)
 
-test("Gildenbank-Protokoll: nur die Leitung liest und sieht es", function()
-    local w = Welt("Beta Lux")
-    Bank(w, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 } } }, {})
+test("Gildenbank-Protokoll: Leser gibt Neues an die Gilde, Mitglied ohne Leserecht sieht es", function()
+    local w = Welt()
+    Bank(w, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 }, { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 } } },
+        { { "deposit", "Anna Sturmwind", 500000, 0, 0, 0, 2 } })
+    w:clear()
     Open(w)
-    equal(#w.ns.GuildBankLog:Items(), 0)
-    w.ns.UI:Show("gildenbank")
-    local p = w.ns.UI.panels.gildenbank
+    seen(w, "comm", "BLOG")
+    local data = w.ns.GuildBankLog:Encode(w.ns.GuildBankLog:Items())
+    local m = Welt("Beta Lux")
+    equal(m.ns.GuildBankLog:Receive(w.ns.GuildBankLog:Encode(w.ns.GuildBankLog:Items())), 2) -- zwei gleiche Entnahmen bleiben zwei
+    equal(m.ns.GuildBankLog:Receive(w.ns.GuildBankLog:Encode(w.ns.GuildBankLog:Money())), 1)
+    equal(m.ns.GuildBankLog:Receive(data), 0) -- doppelt: nichts Neues
+    equal(m.ns.GuildBankLog:TabName(1), "Mats")
+    equal(m.ns.GuildBankLog.DB().balance.money, 1234567)
+    m.ns.UI:Show("gildenbank")
+    local p = m.ns.UI.panels.gildenbank
     p:Refresh()
-    check(not p.viewButtons.protokoll:IsShown(), "Protokoll für Mitglied sichtbar")
+    check(p.viewButtons.protokoll:IsShown(), "Protokoll für Mitglied nicht sichtbar")
+    p.view = "protokoll"
+    p:Refresh()
+    local shown = 0
+    for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
+    equal(shown, 2)
+    noErrors(w)
+    noErrors(m)
+end)
+
+test("Gildenbank-Protokoll: Abgleich nach dem Einloggen – einer antwortet mit dem Fehlenden", function()
+    local w = Welt()
+    Bank(w, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 2, 0 } } }, {})
+    Open(w)
+    w:clear()
+    local since = w.env.time() - 14 * 86400
+    w.ns.Comm.handlers.BLOGQ("Beta Lux", { "BLOGQ", "abc^" .. since })
+    w:advance(10)
+    seen(w, "comm", "BLOGA abc")
+    seen(w, "comm", "BLOG")
+    -- schon beantwortet: niemand sonst antwortet
+    local w2 = Welt()
+    Bank(w2, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 2, 0 } } }, {})
+    Open(w2)
+    w2:clear()
+    w2.ns.Comm.handlers.BLOGA("Anna Sturmwind", { "BLOGA", "abc" })
+    w2.ns.Comm.handlers.BLOGQ("Beta Lux", { "BLOGQ", "abc^" .. since })
+    w2:advance(10)
+    notSeen(w2, "comm", "BLOGA abc")
     noErrors(w)
 end)
 
-test("Gildenbank-Protokoll: Ansicht für die Leitung mit Summen und Übersicht pro Person", function()
+test("Gildenbank-Protokoll: Ansicht mit Einzelheiten, Filter pro Person und Gold-Summen", function()
     local w = Welt()
     Bank(w, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 } }, { { "move", "Anna Sturmwind", FLASK, 1, 1, 2, 0, 0, 0, 1 } } },
         { { "withdraw", "Beta Lux", 30000, 0, 0, 0, 2 } })
