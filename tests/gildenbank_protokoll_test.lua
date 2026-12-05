@@ -97,6 +97,7 @@ test("Gildenbank-Protokoll: Ansicht für die Leitung mit Summen und Übersicht p
     for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
     equal(shown, 2)
     check(p.det.info:GetText():find("20 entnommen", 1, true), p.det.info:GetText())
+    check(p.det.info:GetText():find("−20", 1, true) and p.det.info:GetText():find("Unverwüstliches Leder", 1, true), p.det.info:GetText())
     -- Klick auf eine Zeile: Übersicht für die Person
     w:call(p.logList.onClick, {}, w.ns.GuildBankLog:Items()[2])
     check(p.det.name:GetText():find("Beta Lux", 1, true), p.det.name:GetText())

@@ -37,6 +37,17 @@ function UI:CreateGuildBankPanel()
         p.viewButtons[v.key] = b
         prev = b
     end
+    for _, key in ipairs({ "protokoll", "gold" }) do
+        p.viewButtons[key]:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(key == "gold" and "Gold der Gildenbank" or "Protokoll der Gildenbank")
+            GameTooltip:AddLine("Das Spiel zeigt pro Fach nur die letzten 25 Bewegungen. Das Addon merkt sich alles, sobald jemand aus "
+                .. "der Leitung die Gildenbank öffnet – je öfter, desto lückenloser. Die Zeiten sind so genau wie im Spiel "
+                .. "(Stunde, bei älteren Einträgen Tag).", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        p.viewButtons[key]:HookScript("OnLeave", GameTooltip_Hide)
+    end
     p.stand = T.Text(p, "muted")
     p.stand:SetPoint("LEFT", prev, "RIGHT", 12, 0)
     p.stand:SetPoint("RIGHT", p, "RIGHT", -(DETAIL_W + 12), 0)
@@ -334,17 +345,35 @@ function UI:CreateGuildBankPanel()
                 end
             else
                 d.name:SetText("Wer hat was bewegt?")
+                -- Pro Person die Summe, darunter eingerückt, was genau (bis zu 3 Gegenstände)
+                local function What(list, field, sign, color)
+                    local parts, more = {}, 0
+                    for _, it in ipairs(list) do
+                        if it[field] > 0 then
+                            if #parts < 3 then table.insert(parts, T.Hex(color, sign .. it[field]) .. " " .. it.name) else more = more + 1 end
+                        end
+                    end
+                    if #parts == 0 then return nil end
+                    return "     " .. table.concat(parts, T.Hex("muted", "  ·  ")) .. (more > 0 and T.Hex("muted", "  · +" .. more .. " weitere") or "")
+                end
+                local MAX_LINES = 22
                 for i, s in ipairs(totals) do
-                    if i > 12 then break end
+                    if #lines >= MAX_LINES then
+                        table.insert(lines, T.Hex("muted", "… und " .. (#totals - i + 1) .. " weitere – Suche oder Klick zeigt alles"))
+                        break
+                    end
                     table.insert(lines, ns.ShortName(s.name) .. "  " .. (s.out > 0 and T.Hex("red", s.out .. " entnommen") or "")
                         .. ((s.out > 0 and s.inn > 0) and T.Hex("muted", "  ·  ") or "") .. (s.inn > 0 and T.Hex("green", s.inn .. " eingelagert") or ""))
+                    local items = L:PersonItems(s.name, since)
+                    local out = What(items, "out", "−", "red")
+                    if out then table.insert(lines, out) end
+                    local inn = What(items, "inn", "+", "green")
+                    if inn then table.insert(lines, inn) end
                 end
             end
             if #totals == 0 then table.insert(lines, T.Hex("muted", "Keine Bewegungen.")) end
             table.insert(lines, " ")
-            table.insert(lines, T.Hex("muted", "Eine Zeile anklicken: Übersicht für diese Person.\n\nDas Spiel zeigt pro Fach nur die letzten 25 "
-                .. "Bewegungen. Das Addon merkt sich alles, sobald jemand aus der Leitung die Gildenbank öffnet – je öfter, desto lückenloser. "
-                .. "Die Zeiten sind so genau wie im Spiel (Stunde, bei älteren Einträgen Tag)."))
+            table.insert(lines, T.Hex("muted", "Links eine Zeile anklicken: alles von dieser Person (30 Tage)."))
         end
         d.info:SetText(table.concat(lines, "\n"))
     end
