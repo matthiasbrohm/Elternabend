@@ -109,6 +109,9 @@ function UI:CreateGuildBankPanel()
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(ns.ShortName(e.who) .. " – " .. (L.ITEM_LABEL[e.kind] or e.kind) .. ", " .. e.count .. "x", 1, 1, 1)
         GameTooltip:AddLine(date("%d.%m. %H:%M", e.t) .. " (ungefähr)  ·  " .. L:TabName(e.tab), 0.6, 0.6, 0.6)
+        if e.req then
+            GameTooltip:AddLine("Anfrage von " .. ns.ShortName(e.req.who) .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or ""), 0.4, 0.85, 0.4, true)
+        end
         GameTooltip:AddLine(p.person and "Klick: wieder alle zeigen" or ("Klick: nur " .. ns.ShortName(e.who) .. " zeigen"), 0.84, 0.69, 0.35)
         GameTooltip:Show()
     end
@@ -402,7 +405,8 @@ function UI:CreateGuildBankPanel()
                     row.cols.icon:SetTexture(M:Icon(e))
                     local sign = e.kind == "deposit" and T.Hex("green", "+" .. e.count) or e.kind == "withdraw" and T.Hex("red", "−" .. e.count)
                         or T.Hex("muted", e.count .. "x")
-                    row.cols.name:SetText(sign .. "  " .. M:Link(e))
+                    row.cols.name:SetText(sign .. "  " .. M:Link(e) .. (e.req and T.Hex("muted", "  ·  für " .. ns.ShortName(e.req.who)
+                        .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or "")) or ""))
                     row.cols.tab:SetText(T.Hex("muted", e.kind == "move" and (L:TabName(e.from) .. " → " .. L:TabName(e.to)) or L:TabName(e.tab)))
                 end)
             end

@@ -129,3 +129,27 @@ test("Gildenbank-Protokoll: Münzen und Zeitangaben", function()
     equal(L.When(now - 30 * 3600, now), "vor 1 Tag")
     noErrors(w)
 end)
+
+test("Gildenbank-Protokoll: Entnahme für eine Anfrage zeigt, für wen und wofür", function()
+    local w = Welt()
+    local now = w.env.time()
+    w.ns.db.guildbank.records["r1"] = { kind = "R", id = "r1", who = "Beta Lux", created = now - 5 * 3600, updated = now - 1800,
+        item = "item:8170::::::::60:::::", name = "Unverwüstliches Leder", quality = 1, qty = 20, note = "für den Raid Mittwoch",
+        st = "versandt", by = "Anna Sturmwind" }
+    Bank(w, { { { "withdraw", "Anna Sturmwind", LEATHER, 20, 1, nil, 0, 0, 0, 2 }, { "withdraw", "Anna Sturmwind", LEATHER, 5, 1, nil, 0, 0, 0, 3 } } }, {})
+    Open(w)
+    local items = w.ns.GuildBankLog:Items()
+    equal(#items, 2)
+    check(items[1].req and items[1].req.note == "für den Raid Mittwoch", "Anfrage nicht verknüpft")
+    check(not items[2].req, "zu viel verknüpft") -- mehr als angefragt
+    w.ns.UI:Show("gildenbank")
+    local p = w.ns.UI.panels.gildenbank
+    p.view = "protokoll"
+    p:Refresh()
+    local found
+    for _, row in ipairs(p.logList.rows) do
+        if row:IsShown() and row.cols.name:GetText():find("für Beta Lux: „für den Raid Mittwoch“", 1, true) then found = true end
+    end
+    check(found, "Kommentar fehlt in der Liste")
+    noErrors(w)
+end)

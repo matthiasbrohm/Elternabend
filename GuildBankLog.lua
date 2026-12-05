@@ -111,6 +111,45 @@ function Log:ReadMoney()
     return Log.Merge(DB().money, Ordered(fresh), MAX_MONEY)
 end
 
+-- Entnahmen mit Anfragen verknüpfen: Holt die Leitung einen angefragten Gegenstand heraus, steht im Protokoll,
+-- für wen und wofür. Passend = gleicher Gegenstand, Anfrage freigegeben oder verschickt, Entnahme zwischen Anfrage
+-- und letzter Änderung (mit der Ungenauigkeit der Spielzeiten), insgesamt nicht mehr als die angefragte Menge.
+function Log:Annotate()
+    local reqs = {}
+    for _, r in pairs(ns.db.guildbank and ns.db.guildbank.records or {}) do
+        if r.kind == "R" and (r.st == "frei" or r.st == "versandt") then
+            reqs[#reqs + 1] = { r = r, id = ns.Market.ItemID(r.item), left = tonumber(r.qty) or 1 }
+        end
+    end
+    if #reqs == 0 then return end
+    local items = self:Items(function(e) return e.kind == "withdraw" end)
+    -- schon verknüpfte Mengen abziehen
+    for _, e in ipairs(items) do
+        if e.req then
+            for _, q in ipairs(reqs) do if q.r.id == e.req.id then q.left = q.left - e.count end end
+        end
+    end
+    -- erst genau passende Mengen, dann Teilmengen (geteilte Stapel); älteste zuerst
+    for pass = 1, 2 do
+        for i = #items, 1, -1 do
+            local e = items[i]
+            if not e.req then
+                local id, best = ns.Market.ItemID(e.item), nil
+                for _, q in ipairs(reqs) do
+                    if q.id == id and (pass == 1 and q.left == e.count or pass == 2 and q.left >= e.count) and e.t >= q.r.created - 3 * 3600
+                        and e.t <= (q.r.updated or q.r.created) + 3 * 3600 + 26 * 3600 then
+                        if not best or q.r.created < best.r.created then best = q end
+                    end
+                end
+                if best then
+                    best.left = best.left - e.count
+                    e.req = { id = best.r.id, who = best.r.who, note = best.r.note or "" }
+                end
+            end
+        end
+    end
+end
+
 function Log:ReadAll()
     if not ns.GuildBank.bankOpen or not ns.GuildBank:AmOfficer() then return end
     local db = DB()
@@ -125,6 +164,7 @@ function Log:ReadAll()
         if money and money > 0 then db.balance = { money = money, t = time() } end
     end
     db.read = time()
+    self:Annotate()
     self:Prune()
     ns:Fire("GUILDBANK_UPDATE")
 end
