@@ -3984,8 +3984,57 @@ function UI:CreateGroupsPanel()
     local siteLabel = T.Text(p, "muted")
     siteLabel:SetPoint("BOTTOMLEFT", 2, 8)
     siteLabel:SetText("Dungeonfinder auf der Webseite:")
-    local site = LinkBox(p, G.WEBSITE, leftWidth - 210)
+    local site = LinkBox(p, G.WEBSITE, leftWidth - 210 - 250)
     site:SetPoint("LEFT", siteLabel, "RIGHT", 10, 0)
+
+    -- Wie aktuell sind die Suchen aus dem Discord? Mit App: Knopf zum Neuladen (Addons lesen Dateien nur beim Laden)
+    p.webReload = T.Button(p, "Neu laden", 78)
+    p.webReload:SetHeight(22)
+    p.webReload:SetPoint("RIGHT", list.panel, "RIGHT", 0, 0)
+    p.webReload:SetPoint("BOTTOM", 0, 6)
+    p.webReload:SetScript("OnClick", function() ReloadUI() end)
+    local stand = CreateFrame("Frame", nil, p)
+    stand:SetSize(170, 22)
+    stand:SetPoint("RIGHT", p.webReload, "LEFT", -8, 0)
+    stand:EnableMouse(true)
+    p.webStand = T.Text(stand, "small", "RIGHT")
+    p.webStand:SetPoint("RIGHT")
+    p.webStand:SetWordWrap(false)
+    local function StandTip(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Gruppensuchen aus dem Discord")
+        local text = ns.Sync.AgeText(ns.WebGroups:Stand())
+        if text then
+            GameTooltip:AddLine("Letzte Aktualisierung: " .. text, 0.78, 0.75, 0.68)
+        else
+            GameTooltip:AddLine("Noch keine Aktualisierung bekommen", 0.78, 0.75, 0.68)
+        end
+        GameTooltip:AddLine("Die Abgleich-App der Gildenleitung holt die Suchen alle 2 Minuten von der Webseite. Ins Spiel kommen sie "
+            .. "erst, wenn dort jemand neu lädt (/reload) – dann bekommen alle mit Addon den neuen Stand.", 1, 1, 1, true)
+        if ns.Sync:HasApp() then
+            GameTooltip:AddLine("Du hast die App: „Neu laden“ holt den neuesten Stand.", 0.84, 0.69, 0.35, true)
+        end
+        GameTooltip:Show()
+    end
+    stand:SetScript("OnEnter", StandTip)
+    stand:SetScript("OnLeave", GameTooltip_Hide)
+    p.webReload:SetScript("OnEnter", StandTip)
+    p.webReload:SetScript("OnLeave", GameTooltip_Hide)
+    local standTick = 0
+    stand:SetScript("OnUpdate", function(_, e)
+        standTick = standTick + e
+        if standTick > 30 then standTick = 0; p:UpdateWebStand() end
+    end)
+    function p:UpdateWebStand()
+        local s = ns.WebGroups:Stand()
+        if s then
+            local text = "Discord: Stand " .. date("%H:%M", s)
+            p.webStand:SetText(time() - s >= 15 * 60 and T.Hex("orange", text) or T.Hex("muted", text))
+        else
+            p.webStand:SetText(T.Hex("muted", "Discord: kein Stand"))
+        end
+        p.webReload:SetShown(ns.Sync:HasApp())
+    end
 
     -- Unterreiter „Eigene Gruppe“, links: Gruppe suchen
     local own = StartCard(q, "Gruppe suchen", 266)
@@ -4251,6 +4300,7 @@ function UI:CreateGroupsPanel()
         end
         -- Dazu die Suchen aus Discord und Dungeonfinder (Hinweis, melden nur dort)
         local web = ns.WebGroups:Active()
+        p:UpdateWebStand()
         local rows = {}
         for _, g in ipairs(groups) do rows[#rows + 1] = g end
         for _, e in ipairs(web) do

@@ -122,3 +122,34 @@ test("Discord-Suchen: Startzeit steht in der Spalte „Status“ (nicht abgeschn
     check(found, "Zeit nicht in der Statusspalte")
     noErrors(w)
 end)
+
+test("Discord-Suchen: Stand ist sichtbar, kommt auch ohne Suchen an und räumt ältere Suchen weg", function()
+    local w = Welt(true)
+    local WG = w.ns.WebGroups
+    local now = WG.own.snap
+    equal(WG:Stand(), now)
+    w.ns.UI:Show("gruppen")
+    local p = w.ns.UI.panels.gruppen
+    p:Refresh()
+    check(p.webStand:GetText():find("Discord: Stand " .. w.env.date("%H:%M", now), 1, true), p.webStand:GetText())
+    check(p.webReload:IsShown(), "Neu laden fehlt")
+    -- neuer Stand von jemand anderem, ohne Suchen: alte Suchen verschwinden
+    w.ns.Comm.handlers.LFGWEBSTAND("Anna Sturmwind", { "LFGWEBSTAND", tostring(now + 120) })
+    equal(#WG:Active(), 0)
+    equal(WG:Stand(), now + 120)
+    noErrors(w)
+end)
+
+test("Discord-Suchen: ohne App kein Knopf, Stand kommt über die Gilde", function()
+    local w = Welt(false)
+    local now = w.env.time()
+    w.ns.UI:Show("gruppen")
+    local p = w.ns.UI.panels.gruppen
+    p:Refresh()
+    check(not p.webReload:IsShown(), "Knopf ohne App")
+    check(p.webStand:GetText():find("kein Stand", 1, true), p.webStand:GetText())
+    w.ns.Comm.handlers.LFGWEBSTAND("Beta Lux", { "LFGWEBSTAND", tostring(now - 60) })
+    p:Refresh()
+    check(p.webStand:GetText():find("Stand " .. w.env.date("%H:%M", now - 60), 1, true), p.webStand:GetText())
+    noErrors(w)
+end)

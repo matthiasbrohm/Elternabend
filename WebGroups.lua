@@ -7,6 +7,8 @@
 --   Format: #ELTERNABEND-GRUPPEN;1;<Stand>
 --           gruppe;ID;Dungeon;Start;Dauer;Ersteller;freie Tanks;freie Heiler;freie DDs;Hinweis;Quelle
 --   LFGWEB  Stand ID Dungeon Start Dauer Ersteller Tank Heiler DD Hinweis Quelle   (Gilde; Antwort auf LFGQ per Flüstern)
+--   LFGWEBSTAND  Stand   – kommt vor den Suchen, auch wenn es gerade keine gibt: So weiß jeder, wie aktuell die
+--                Liste ist, und Suchen aus einem älteren Schnappschuss (im Discord inzwischen geschlossen) verschwinden.
 -- Es ist ein Schnappschuss: Stand ist der letzte Abgleich der App. Melden geht nur im Discord oder auf der
 -- Webseite. Suchen verschwinden 30 Minuten nach dem Start oder wenn der Schnappschuss älter als 6 Stunden ist.
 local _, ns = ...
@@ -43,7 +45,25 @@ function WG.Parse(text)
     return snap, list
 end
 
+-- Neuester bekannter Schnappschuss (eigener oder von anderen); ältere Suchen fallen weg
+function WG:SetStand(snap)
+    if not snap or snap <= (self.stand or 0) then return false end
+    self.stand = snap
+    for id, e in pairs(self.list) do
+        if (e.snap or 0) < snap then self.list[id] = nil end
+    end
+    return true
+end
+
+-- Von wann ist die Liste der Discord-Suchen? (Zeitstempel oder nil)
+function WG:Stand()
+    if self.stand and time() - self.stand <= OLD then return self.stand end
+    return nil
+end
+
 function WG:Store(e, snap)
+    if snap < (self.stand or 0) then return false end
+    self:SetStand(snap)
     local old = self.list[e.id]
     if old and (old.snap or 0) > snap then return false end
     e.snap = snap
@@ -84,6 +104,7 @@ function WG:Load()
     local snap, list = WG.Parse(d.gruppen)
     if not snap or time() - snap > OLD then return end
     self.own = { snap = snap, list = list }
+    self:SetStand(snap)
     for _, e in ipairs(list) do self:Store(e, snap) end
     ns:Fire("GROUPS_UPDATE")
 end
@@ -91,6 +112,7 @@ end
 -- Den eigenen Schnappschuss an die Gilde (oder an einen, der gerade eingeloggt hat) weitergeben
 function WG:Share(channel, target)
     if not self.own or not ns.Info:AtHome() then return end
+    ns.Comm:Send("LFGWEBSTAND", tostring(self.own.snap), channel or "GUILD", target, true)
     for _, e in ipairs(self.own.list) do
         if e.start >= time() - LATE then
             ns.Comm:Send("LFGWEB", table.concat({ self.own.snap, e.id, e.what, e.start, e.duration, e.by,
@@ -107,6 +129,13 @@ ns.Comm.handlers.LFGWEB = function(sender, parts)
         by = Clean(parts[7], 40), need = { tank = tonumber(parts[8]) or 0, heal = tonumber(parts[9]) or 0, dd = tonumber(parts[10]) or 0 },
         note = Clean(parts[11], 80), source = parts[12] == "web" and "web" or "discord" }
     if WG:Store(e, snap) then ns:Fire("GROUPS_UPDATE") end
+end
+
+ns.Comm.handlers.LFGWEBSTAND = function(sender, parts)
+    if not ns.Members:Find(sender) then return end
+    local snap = tonumber(parts[2])
+    if not snap or time() - snap > OLD then return end
+    if WG:SetStand(snap) then ns:Fire("GROUPS_UPDATE") end
 end
 
 -- Wer neu einloggt, fragt mit LFGQ nach offenen Suchen: dann auch den Schnappschuss schicken
