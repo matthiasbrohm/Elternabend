@@ -96,14 +96,18 @@ test("Gildenbank-Protokoll: Ansicht für die Leitung mit Summen und Übersicht p
     local shown = 0
     for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
     equal(shown, 2)
-    check(not p.side:IsShown(), "rechte Seite im Protokoll sichtbar")
-    -- Klick auf eine Zeile: nur diese Person, nochmal Klick: alle
-    w:call(p.logList.onClick, {}, w.ns.GuildBankLog:Items()[2])
+    check(p.det.name:GetText():find("Für wen", 1, true), p.det.name:GetText())
+    -- Klick auf eine Zeile: Einzelheiten rechts; „Nur … zeigen“ filtert, nochmal: alle
+    local beta = w.ns.GuildBankLog:Items()[2]
+    w:call(p.logList.onClick, {}, beta)
+    check(p.det.info:GetText():find("Beta Lux", 1, true), p.det.info:GetText())
+    check(p.det.only:IsShown(), "Knopf fehlt")
+    w:call(p.det.only:GetScript("OnClick"), p.det.only)
     shown = 0
     for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
     equal(shown, 1)
     check(p.stand:GetText():find("Nur", 1, true), p.stand:GetText())
-    w:call(p.logList.onClick, {}, w.ns.GuildBankLog:Items()[2])
+    w:call(p.det.only:GetScript("OnClick"), p.det.only)
     shown = 0
     for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
     equal(shown, 2)
@@ -151,5 +155,8 @@ test("Gildenbank-Protokoll: Entnahme für eine Anfrage zeigt, für wen und wofü
         if row:IsShown() and row.cols.name:GetText():find("für Beta Lux: „für den Raid Mittwoch“", 1, true) then found = true end
     end
     check(found, "Kommentar fehlt in der Liste")
+    check(p.det.info:GetText():find("für den Raid Mittwoch", 1, true), p.det.info:GetText())
+    w:call(p.logList.onClick, {}, items[1])
+    check(p.det.info:GetText():find("Für die Anfrage von Beta Lux", 1, true), p.det.info:GetText())
     noErrors(w)
 end)

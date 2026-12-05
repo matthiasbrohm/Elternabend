@@ -31,7 +31,7 @@ function UI:CreateGuildBankPanel()
         b:SetPoint("LEFT", prev, "RIGHT", 8, 0)
         b:SetScript("OnClick", function()
             p.view = v.key
-            p.selected, p.person = nil, nil
+            p.selected, p.person, p.logSel = nil, nil, nil
             p:Refresh()
         end)
         p.viewButtons[v.key] = b
@@ -86,10 +86,9 @@ function UI:CreateGuildBankPanel()
         { key = "when", label = "Wann", x = 4, w = 80 },
         { key = "who", label = "Wer", x = 88, w = 120 },
         { key = "icon", x = 212, icon = true },
-        { key = "name", label = "Gegenstand", x = 236, w = 560 },
-        { key = "tab", label = "Fach", x = 800 },
+        { key = "name", label = "Gegenstand", x = 236, w = 330 },
+        { key = "tab", label = "Fach", x = 570 },
     })
-    p.logList.panel:SetWidth(UI.CONTENT_W)
     p.goldList = MakeList({
         { key = "when", label = "Wann", x = 4, w = 80 },
         { key = "who", label = "Wer", x = 88, w = 140 },
@@ -112,11 +111,11 @@ function UI:CreateGuildBankPanel()
         if e.req then
             GameTooltip:AddLine("Anfrage von " .. ns.ShortName(e.req.who) .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or ""), 0.4, 0.85, 0.4, true)
         end
-        GameTooltip:AddLine(p.person and "Klick: wieder alle zeigen" or ("Klick: nur " .. ns.ShortName(e.who) .. " zeigen"), 0.84, 0.69, 0.35)
+        GameTooltip:AddLine("Klick: Einzelheiten rechts", 0.84, 0.69, 0.35)
         GameTooltip:Show()
     end
     p.logList.onClick = function(_, e)
-        p.person = not p.person and e.who or nil
+        p.logSel = (p.logSel ~= e) and e or nil
         p:Refresh()
     end
     p.goldList.onClick = function(_, e)
@@ -177,6 +176,11 @@ function UI:CreateGuildBankPanel()
     d.mail = T.Button(d, "Brief vorbereiten", 150, "primary")
     d.done = T.Button(d, "Erledigt", 90)
     d.cancel = T.Button(d, "Anfrage zurückziehen", 190)
+    d.only = T.Button(d, "Nur diese Person zeigen", 200)
+    d.only:SetScript("OnClick", function()
+        if p.person then p.person = nil elseif p.logSel then p.person = p.logSel.who end
+        p:Refresh()
+    end)
 
     d.msg = T.Text(d, "muted")
     d.msg:SetPoint("BOTTOMLEFT", 14, 12)
@@ -242,7 +246,8 @@ function UI:CreateGuildBankPanel()
         b:HookScript("OnLeave", GameTooltip_Hide)
     end
 
-    local ALL = { d.qtyLabel, d.qty, d.noteLabel, d.note, d.ask, d.free, d.no, d.take, d.mail, d.done, d.cancel }
+    local ALL = { d.qtyLabel, d.qty, d.noteLabel, d.note, d.ask, d.free, d.no, d.take, d.mail, d.done, d.cancel, d.only }
+    local ShowLogEntry
     local function Place(widget, x, y)
         widget:ClearAllPoints()
         widget:SetPoint("TOPLEFT", x, y)
@@ -359,6 +364,61 @@ function UI:CreateGuildBankPanel()
         d.info:SetText(table.concat(lines, "\n"))
     end
 
+    -- Rechte Seite im Protokoll: ausgewählte Bewegung mit Anfrage – ohne Auswahl die Entnahmen für Anfragen
+    function ShowLogEntry(e)
+        p.current = nil
+        local lines = {}
+        if e then
+            d.kicker:SetText(L.ITEM_LABEL[e.kind] and L.ITEM_LABEL[e.kind]:upper() or "BEWEGUNG")
+            d.icon:SetTexture(M:Icon(e))
+            d.name:SetText((e.count > 1 and (e.count .. "x ") or "") .. M:Link(e))
+            table.insert(lines, "Wer: " .. T.Hex("goldBright", ns.ShortName(e.who)))
+            table.insert(lines, "Wann: " .. date("%d.%m. %H:%M", e.t) .. T.Hex("muted", " (ungefähr)"))
+            table.insert(lines, "Fach: " .. (e.kind == "move" and (L:TabName(e.from) .. " → " .. L:TabName(e.to)) or L:TabName(e.tab)))
+            table.insert(lines, " ")
+            if e.req then
+                local r = ns.db.guildbank.records[e.req.id]
+                table.insert(lines, T.Hex("green", "Für die Anfrage von " .. ns.ShortName(e.req.who)))
+                if e.req.note ~= "" then table.insert(lines, "„" .. e.req.note .. "“") end
+                if r and r.kind == "R" then
+                    local st = B.STATES[r.st]
+                    table.insert(lines, T.Hex("muted", "Angefragt " .. Fmt(r.created) .. ", " .. r.qty .. " Stück"))
+                    if st then
+                        table.insert(lines, "Stand: " .. T.Hex(st[2], st[1]) .. ((r.by or "") ~= "" and T.Hex("muted", " von " .. ns.ShortName(r.by)) or ""))
+                    end
+                end
+            elseif e.kind == "withdraw" then
+                table.insert(lines, T.Hex("muted", "Keine passende Anfrage – ohne Kommentar entnommen."))
+            end
+            d.info:SetText(table.concat(lines, "\n"))
+            local y = -(30 + 36 + 12 + d.info:GetStringHeight() + 16)
+            d.only:SetText(p.person and "Alle zeigen" or ("Nur " .. ns.ShortName(e.who) .. " zeigen"))
+            Place(d.only, 14, y)
+            return
+        end
+        d.kicker:SetText("ENTNAHMEN FÜR ANFRAGEN")
+        d.icon:SetTexture(nil)
+        d.name:SetText("Für wen wurde was geholt?")
+        local since = time() - 14 * 86400
+        local list = L:Items(function(x) return x.req and x.t >= since end)
+        for i, x in ipairs(list) do
+            if i > 10 then table.insert(lines, T.Hex("muted", "… und " .. (#list - 10) .. " weitere")); break end
+            table.insert(lines, T.Hex("red", "−" .. x.count) .. " " .. x.name .. T.Hex("muted", "  →  ") .. T.Hex("goldBright", ns.ShortName(x.req.who)))
+            if x.req.note ~= "" then table.insert(lines, T.Hex("muted", "     „" .. x.req.note .. "“")) end
+        end
+        if #list == 0 then
+            table.insert(lines, T.Hex("muted", "In den letzten 14 Tagen nichts für Anfragen entnommen."))
+        end
+        table.insert(lines, " ")
+        table.insert(lines, T.Hex("muted", "Das Spiel speichert keine Kommentare zu Bewegungen. Holt die Leitung einen angefragten Gegenstand "
+            .. "heraus, verknüpft das Addon die Entnahme mit der Anfrage – mit dem Text aus „Wofür“.\n\nLinks eine Zeile anklicken: Einzelheiten."))
+        d.info:SetText(table.concat(lines, "\n"))
+        if p.person then
+            d.only:SetText("Alle zeigen")
+            Place(d.only, 14, -(30 + 36 + 12 + d.info:GetStringHeight() + 16))
+        end
+    end
+
     function p:Refresh()
         local officer = B:AmOfficer()
         self.viewButtons.protokoll:SetShown(officer)
@@ -380,7 +440,7 @@ function UI:CreateGuildBankPanel()
         if logView then
             local db = L.DB()
             self.stand:SetText((self.person and self.view == "protokoll") and ("Nur " .. T.Hex("goldBright", ns.ShortName(self.person))
-                .. " – Klick auf eine Zeile zeigt wieder alle") or db.read and ("Gelesen " .. Fmt(db.read)) or "")
+                .. " – rechts „Alle zeigen“") or db.read and ("Gelesen " .. Fmt(db.read)) or "")
             local lower = ns.Lower(strtrim(text))
             if lower == "" and self.lastSearch ~= "" then self.person = nil end
             self.lastSearch = lower
@@ -406,7 +466,8 @@ function UI:CreateGuildBankPanel()
                     local sign = e.kind == "deposit" and T.Hex("green", "+" .. e.count) or e.kind == "withdraw" and T.Hex("red", "−" .. e.count)
                         or T.Hex("muted", e.count .. "x")
                     row.cols.name:SetText(sign .. "  " .. M:Link(e) .. (e.req and T.Hex("muted", "  ·  für " .. ns.ShortName(e.req.who)
-                        .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or "")) or ""))
+                        .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or "")) or "")
+                        .. (e == self.logSel and T.Hex("goldBright", "  «") or ""))
                     row.cols.tab:SetText(T.Hex("muted", e.kind == "move" and (L:TabName(e.from) .. " → " .. L:TabName(e.to)) or L:TabName(e.tab)))
                 end)
             end
@@ -415,11 +476,10 @@ function UI:CreateGuildBankPanel()
             self.empty:SetShown(#data == 0)
             for _, w in ipairs(ALL) do w:Hide() end
             Say(nil)
-            self.side:SetShown(self.view == "gold")
-            if self.view == "gold" then ShowLogSummary(true) end
+            if self.view == "gold" then ShowLogSummary(true) else ShowLogEntry(self.logSel) end
             return
         end
-        self.side:Show()
+
         if stockView then
             data = B:Stock(text)
             self.stockList:SetData(data, function(row, e)
