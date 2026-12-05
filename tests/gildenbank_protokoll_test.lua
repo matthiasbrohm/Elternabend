@@ -96,17 +96,26 @@ test("Gildenbank-Protokoll: Ansicht für die Leitung mit Summen und Übersicht p
     local shown = 0
     for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
     equal(shown, 2)
-    check(p.det.info:GetText():find("20 entnommen", 1, true), p.det.info:GetText())
-    check(p.det.info:GetText():find("−20", 1, true) and p.det.info:GetText():find("Unverwüstliches Leder", 1, true), p.det.info:GetText())
-    -- Klick auf eine Zeile: Übersicht für die Person
+    check(not p.side:IsShown(), "rechte Seite im Protokoll sichtbar")
+    -- Klick auf eine Zeile: nur diese Person, nochmal Klick: alle
     w:call(p.logList.onClick, {}, w.ns.GuildBankLog:Items()[2])
-    check(p.det.name:GetText():find("Beta Lux", 1, true), p.det.name:GetText())
-    check(p.det.info:GetText():find("−20", 1, true), p.det.info:GetText())
+    shown = 0
+    for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
+    equal(shown, 1)
+    check(p.stand:GetText():find("Nur", 1, true), p.stand:GetText())
+    w:call(p.logList.onClick, {}, w.ns.GuildBankLog:Items()[2])
+    shown = 0
+    for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
+    equal(shown, 2)
     -- Gold
     p.view = "gold"
     p.person = nil
     p:Refresh()
+    check(p.side:IsShown(), "rechte Seite bei Gold fehlt")
     check(p.det.name:GetText():find("Kontostand", 1, true), p.det.name:GetText())
+    w:call(p.goldList.onClick, {}, w.ns.GuildBankLog:Money()[1])
+    check(p.det.name:GetText():find("Beta Lux", 1, true), p.det.name:GetText())
+    check(p.det.info:GetText():find("−20", 1, true), p.det.info:GetText())
     noErrors(w)
 end)
 

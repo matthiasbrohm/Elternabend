@@ -50,7 +50,7 @@ function UI:CreateGuildBankPanel()
     end
     p.stand = T.Text(p, "muted")
     p.stand:SetPoint("LEFT", prev, "RIGHT", 12, 0)
-    p.stand:SetPoint("RIGHT", p, "RIGHT", -(DETAIL_W + 12), 0)
+    p.stand:SetPoint("RIGHT", p, "RIGHT", 0, 0)
     p.stand:SetWordWrap(false)
 
     -- Liste ------------------------------------------------------------------------------------------
@@ -86,9 +86,10 @@ function UI:CreateGuildBankPanel()
         { key = "when", label = "Wann", x = 4, w = 80 },
         { key = "who", label = "Wer", x = 88, w = 120 },
         { key = "icon", x = 212, icon = true },
-        { key = "name", label = "Gegenstand", x = 236, w = 300 },
-        { key = "tab", label = "Fach", x = 540 },
+        { key = "name", label = "Gegenstand", x = 236, w = 560 },
+        { key = "tab", label = "Fach", x = 800 },
     })
+    p.logList.panel:SetWidth(UI.CONTENT_W)
     p.goldList = MakeList({
         { key = "when", label = "Wann", x = 4, w = 80 },
         { key = "who", label = "Wer", x = 88, w = 140 },
@@ -108,14 +109,17 @@ function UI:CreateGuildBankPanel()
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(ns.ShortName(e.who) .. " – " .. (L.ITEM_LABEL[e.kind] or e.kind) .. ", " .. e.count .. "x", 1, 1, 1)
         GameTooltip:AddLine(date("%d.%m. %H:%M", e.t) .. " (ungefähr)  ·  " .. L:TabName(e.tab), 0.6, 0.6, 0.6)
-        GameTooltip:AddLine("Klick: Übersicht für " .. ns.ShortName(e.who), 0.84, 0.69, 0.35)
+        GameTooltip:AddLine(p.person and "Klick: wieder alle zeigen" or ("Klick: nur " .. ns.ShortName(e.who) .. " zeigen"), 0.84, 0.69, 0.35)
         GameTooltip:Show()
     end
     p.logList.onClick = function(_, e)
+        p.person = not p.person and e.who or nil
+        p:Refresh()
+    end
+    p.goldList.onClick = function(_, e)
         p.person = e.who
         p:Refresh()
     end
-    p.goldList.onClick = p.logList.onClick
     p.stockList.onClick = function(_, e)
         p.selected = e.item
         p:Refresh()
@@ -130,6 +134,7 @@ function UI:CreateGuildBankPanel()
 
     -- Rechte Seite -----------------------------------------------------------------------------------
     local side = T.Panel(p)
+    p.side = side
     side:SetPoint("TOPRIGHT", 0, -34)
     side:SetPoint("BOTTOMRIGHT", 0, 0)
     side:SetWidth(DETAIL_W)
@@ -331,8 +336,8 @@ function UI:CreateGuildBankPanel()
             d.kicker:SetText("LETZTE 7 TAGE")
             local db = L.DB()
             local since = now - 7 * 86400
-            local totals = L:Totals(gold and "money" or "items", since)
-            if gold then
+            local totals = L:Totals("money", since)
+            do
                 d.name:SetText(db.balance and ("Kontostand " .. L.Coins(db.balance.money)) or "Gold der Gildenbank")
                 local inn, out = 0, 0
                 for _, s in ipairs(totals) do inn, out = inn + s.inn, out + s.out end
@@ -342,33 +347,6 @@ function UI:CreateGuildBankPanel()
                     if i > 12 then break end
                     local net = s.inn - s.out
                     table.insert(lines, ns.ShortName(s.name) .. "  " .. T.Hex(net >= 0 and "green" or "red", (net >= 0 and "+" or "−") .. L.Coins(net)))
-                end
-            else
-                d.name:SetText("Wer hat was bewegt?")
-                -- Pro Person die Summe, darunter eingerückt, was genau (bis zu 3 Gegenstände)
-                local function What(list, field, sign, color)
-                    local parts, more = {}, 0
-                    for _, it in ipairs(list) do
-                        if it[field] > 0 then
-                            if #parts < 3 then table.insert(parts, T.Hex(color, sign .. it[field]) .. " " .. it.name) else more = more + 1 end
-                        end
-                    end
-                    if #parts == 0 then return nil end
-                    return "     " .. table.concat(parts, T.Hex("muted", "  ·  ")) .. (more > 0 and T.Hex("muted", "  · +" .. more .. " weitere") or "")
-                end
-                local MAX_LINES = 22
-                for i, s in ipairs(totals) do
-                    if #lines >= MAX_LINES then
-                        table.insert(lines, T.Hex("muted", "… und " .. (#totals - i + 1) .. " weitere – Suche oder Klick zeigt alles"))
-                        break
-                    end
-                    table.insert(lines, ns.ShortName(s.name) .. "  " .. (s.out > 0 and T.Hex("red", s.out .. " entnommen") or "")
-                        .. ((s.out > 0 and s.inn > 0) and T.Hex("muted", "  ·  ") or "") .. (s.inn > 0 and T.Hex("green", s.inn .. " eingelagert") or ""))
-                    local items = L:PersonItems(s.name, since)
-                    local out = What(items, "out", "−", "red")
-                    if out then table.insert(lines, out) end
-                    local inn = What(items, "inn", "+", "green")
-                    if inn then table.insert(lines, inn) end
                 end
             end
             if #totals == 0 then table.insert(lines, T.Hex("muted", "Keine Bewegungen.")) end
@@ -398,7 +376,8 @@ function UI:CreateGuildBankPanel()
         local data
         if logView then
             local db = L.DB()
-            self.stand:SetText(db.read and ("Gelesen " .. Fmt(db.read)) or "")
+            self.stand:SetText((self.person and self.view == "protokoll") and ("Nur " .. T.Hex("goldBright", ns.ShortName(self.person))
+                .. " – Klick auf eine Zeile zeigt wieder alle") or db.read and ("Gelesen " .. Fmt(db.read)) or "")
             local lower = ns.Lower(strtrim(text))
             if lower == "" and self.lastSearch ~= "" then self.person = nil end
             self.lastSearch = lower
@@ -432,9 +411,11 @@ function UI:CreateGuildBankPanel()
             self.empty:SetShown(#data == 0)
             for _, w in ipairs(ALL) do w:Hide() end
             Say(nil)
-            ShowLogSummary(self.view == "gold")
+            self.side:SetShown(self.view == "gold")
+            if self.view == "gold" then ShowLogSummary(true) end
             return
         end
+        self.side:Show()
         if stockView then
             data = B:Stock(text)
             self.stockList:SetData(data, function(row, e)
