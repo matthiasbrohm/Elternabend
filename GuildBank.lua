@@ -321,6 +321,7 @@ function Bank:BankOpened()
         end
     end
     ScanSoon(3)
+    if ns.GuildBankLog then ns.GuildBankLog:Query() end
     ns:Fire("GUILDBANK_UPDATE")
     -- Nach dem Auslesen: freigegebene Anfragen zum Holen anbieten (Fenster neben der Bank)
     C_Timer.After(3.5, function() if Bank.bankOpen then ns:Fire("GUILDBANK_READY") end end)

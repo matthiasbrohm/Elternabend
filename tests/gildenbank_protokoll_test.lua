@@ -1,0 +1,121 @@
+-- Gildenbank-Protokoll für die Leitung: Gegenstände aller Fächer und Gold, gemerkt und zusammengeführt
+
+local LEATHER = "|cffffffff|Hitem:8170::::::::60:::::|h[Unverwüstliches Leder]|h|r"
+local FLASK = "|cffffffff|Hitem:13510::::::::60:::::|h[Fläschchen der Titanen]|h|r"
+local RANKS = { "Gildenleitung", "Offizier", "Raidleitung", "Mitglied", "Neuling" }
+
+local function Welt(name)
+    local first, last = (name or "Anna Sturmwind"):match("^(%S+) (%S+)$")
+    local w = login({ guild = "Elternabend", name = first, surname = last, roster = {
+        { name = "Anna Sturmwind", online = true, rank = "Offizier", rankIndex = 1 },
+        { name = "Beta Lux", online = true, rank = "Mitglied", rankIndex = 3 },
+    } })
+    w.env.GuildControlGetNumRanks = function() return #RANKS end
+    w.env.GuildControlGetRankName = function(i) return RANKS[i] end
+    w:advance(40)
+    return w
+end
+
+-- Protokolle wie im Spiel: Index 1 = neueste Bewegung; Zeit als „vor y/m/d/h“
+local function Bank(w, logs, money)
+    w.env.GetNumGuildBankTabs = function() return 2 end
+    w.env.GetGuildBankTabInfo = function(tab) return ({ "Mats", "Raid" })[tab], 0, true end
+    w.env.QueryGuildBankTab = function() end
+    w.env.GetGuildBankItemLink = function() return nil end
+    w.env.GetGuildBankItemInfo = function() return 0, 0 end
+    w.env.QueryGuildBankLog = function() end
+    w.env.GetGuildBankMoney = function() return 1234567 end
+    w.env.GetNumGuildBankTransactions = function(tab) return #(logs[tab] or {}) end
+    w.env.GetGuildBankTransaction = function(tab, i) return unpack(logs[tab][i]) end
+    w.env.GetNumGuildBankMoneyTransactions = function() return #money end
+    w.env.GetGuildBankMoneyTransaction = function(i) return unpack(money[i]) end
+end
+
+local function Open(w)
+    w:fire("GUILDBANKFRAME_OPENED")
+    w:advance(6)
+    w:fire("GUILDBANKFRAME_CLOSED")
+end
+
+test("Gildenbank-Protokoll: liest Fächer und Gold, führt beim nächsten Öffnen ohne Doppelte zusammen", function()
+    local w = Welt()
+    local logs = {
+        { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 }, { "deposit", "Anna Sturmwind", LEATHER, 40, 1, nil, 0, 0, 1, 0 } },
+        { { "deposit", "Beta Lux", FLASK, 2, 2, nil, 0, 0, 0, 5 } },
+    }
+    local money = { { "repair", "Beta Lux", 12345, 0, 0, 0, 1 }, { "deposit", "Anna Sturmwind", 500000, 0, 0, 2, 0 } }
+    Bank(w, logs, money)
+    Open(w)
+    local L = w.ns.GuildBankLog
+    local items = L:Items()
+    equal(#items, 3)
+    equal(items[1].kind, "withdraw") -- neueste zuerst
+    equal(items[1].name, "Unverwüstliches Leder")
+    equal(#L:Money(), 2)
+    equal(L.DB().balance.money, 1234567)
+    equal(L:TabName(2), "Raid")
+
+    -- zwei Stunden später: eine neue Bewegung, die alten stehen noch im Spielprotokoll (jetzt 2 Std älter)
+    w:advance(2 * 3600)
+    logs[1] = { { "withdraw", "Beta Lux", LEATHER, 5, 1, nil, 0, 0, 0, 0 },
+        { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 5 }, { "deposit", "Anna Sturmwind", LEATHER, 40, 1, nil, 0, 0, 1, 2 } }
+    Open(w)
+    equal(#L:Items(), 4)
+    equal(#L:Money(), 2)
+
+    -- Summen pro Person
+    local totals = L:Totals("items", w.env.time() - 7 * 86400)
+    equal(w.ns.ShortName(totals[1].name), "Beta Lux")
+    equal(totals[1].out, 25)
+    equal(totals[1].inn, 2)
+    noErrors(w)
+end)
+
+test("Gildenbank-Protokoll: nur die Leitung liest und sieht es", function()
+    local w = Welt("Beta Lux")
+    Bank(w, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 } } }, {})
+    Open(w)
+    equal(#w.ns.GuildBankLog:Items(), 0)
+    w.ns.UI:Show("gildenbank")
+    local p = w.ns.UI.panels.gildenbank
+    p:Refresh()
+    check(not p.viewButtons.protokoll:IsShown(), "Protokoll für Mitglied sichtbar")
+    noErrors(w)
+end)
+
+test("Gildenbank-Protokoll: Ansicht für die Leitung mit Summen und Übersicht pro Person", function()
+    local w = Welt()
+    Bank(w, { { { "withdraw", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 3 } }, { { "move", "Anna Sturmwind", FLASK, 1, 1, 2, 0, 0, 0, 1 } } },
+        { { "withdraw", "Beta Lux", 30000, 0, 0, 0, 2 } })
+    Open(w)
+    w.ns.UI:Show("gildenbank")
+    local p = w.ns.UI.panels.gildenbank
+    p.view = "protokoll"
+    p:Refresh()
+    check(p.viewButtons.protokoll:IsShown(), "Protokoll fehlt")
+    local shown = 0
+    for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
+    equal(shown, 2)
+    check(p.det.info:GetText():find("20 entnommen", 1, true), p.det.info:GetText())
+    -- Klick auf eine Zeile: Übersicht für die Person
+    w:call(p.logList.onClick, {}, w.ns.GuildBankLog:Items()[2])
+    check(p.det.name:GetText():find("Beta Lux", 1, true), p.det.name:GetText())
+    check(p.det.info:GetText():find("−20", 1, true), p.det.info:GetText())
+    -- Gold
+    p.view = "gold"
+    p.person = nil
+    p:Refresh()
+    check(p.det.name:GetText():find("Kontostand", 1, true), p.det.name:GetText())
+    noErrors(w)
+end)
+
+test("Gildenbank-Protokoll: Münzen und Zeitangaben", function()
+    local w = Welt()
+    local L = w.ns.GuildBankLog
+    check(L.Coins(1234567):find("^123"), L.Coins(1234567))
+    check(L.Coins(5):find("^5"), L.Coins(5))
+    local now = 1800000000
+    equal(L.When(now - 3 * 3600, now), "vor 3 Std")
+    equal(L.When(now - 30 * 3600, now), "vor 1 Tag")
+    noErrors(w)
+end)

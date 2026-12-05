@@ -273,6 +273,7 @@ Reiter „Gilde“ » „Gildenbank“ (`/ea bank`): Was liegt in der Gildenbank
 - **Freigeben:** Offiziere und Gildenleitung sehen unter „Anfragen“ alles Offene (grüne Plakette) und klicken „Freigeben“ oder „Ablehnen“. Der Anfragende bekommt Bescheid.
 - **Alles auf einmal holen:** Öffnet ein Offizier die Gildenbank und es gibt freigegebene Anfragen, erscheint daneben ein kleines Fenster mit der Liste und dem Knopf „Alles holen“ – ein Klick holt alles nacheinander in die Taschen.
 - **Verschicken:** An der Gildenbank holt „Aus der Bank holen“ die freigegebene Menge in die Taschen (ganze Stapel, der Rest wird geteilt). Am Briefkasten füllt „Brief vorbereiten“ Empfänger und Betreff aus und legt die Ware ein – ohne Nachnahme, nur noch abschicken. Danach steht die Anfrage auf „verschickt“. „Erledigt“ für die Übergabe per Handel.
+- **Protokoll und Gold (nur Leitung):** Öffnet jemand aus der Leitung die Gildenbank, liest das Addon die Protokolle aller Fächer und das Gold und merkt sie sich – auch über die 25 Einträge pro Fach hinaus, die das Spiel zeigt. „Protokoll“ listet alle Gegenstandsbewegungen über alle Fächer (grün eingelagert, rot entnommen, mit Fach), „Gold“ Einzahlungen, Abhebungen und Reparaturen. Rechts stehen die Summen der letzten 7 Tage pro Person; ein Klick auf eine Zeile zeigt, was diese Person in 30 Tagen bewegt hat. Die Suche findet Spieler und Gegenstände. Die Zeiten sind so genau wie im Spiel (Stunde, bei älteren Einträgen Tag).
 
 ## Gildenmarkt
 
