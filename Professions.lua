@@ -577,6 +577,7 @@ function Prof:ItemName(id)
 end
 
 local scanTip
+local linesCache = {} -- Gegenstands-ID -> ausgelesene Werte (für diese Sitzung)
 local function ItemLines(itemID)
     local lines = {}
     local function Add(hex, left, right)
@@ -672,16 +673,40 @@ function Prof:PrepareExport(only, progress, done)
             table.insert(parts, table.concat({ "R", id, Clean(self:RecipeName(id) or ""), item, sch and sch.qty or 1,
                 table.concat(reag, ","), (item == 0) and SpellText(id) or "" }, "~"))
         end
-        for _, id in ipairs(itemIDs) do
-            local name, quality = GetItemInfoCompat(id)
-            if name then
-                -- Werte nur für hergestellte Gegenstände, bei Materialien reicht der Name
-                local lines = isOutput[id] and table.concat(ItemLines(id), "`") or ""
-                table.insert(parts, table.concat({ "I", id, quality or 1, Clean(name), lines }, "~"))
+        -- Gegenstände in Häppchen über mehrere Bilder verteilen: Das Auslesen der Werte (Tooltip) dauert,
+        -- bei vielen Rezepten sonst „script ran too long“.
+        local i = 0
+        local function Step()
+            local started = debugprofilestop and debugprofilestop()
+            local n = 0
+            while i < #itemIDs do
+                i = i + 1
+                local id = itemIDs[i]
+                local name, quality = GetItemInfoCompat(id)
+                if name then
+                    -- Werte nur für hergestellte Gegenstände, bei Materialien reicht der Name
+                    local lines = ""
+                    if isOutput[id] then
+                        lines = linesCache[id]
+                        if not lines then
+                            lines = table.concat(ItemLines(id), "`")
+                            if lines ~= "" then linesCache[id] = lines end
+                        end
+                    end
+                    table.insert(parts, table.concat({ "I", id, quality or 1, Clean(name), lines }, "~"))
+                end
+                n = n + 1
+                if C_Timer and (started and debugprofilestop() - started > 10 or not started and n >= 15) then break end
             end
+            if i < #itemIDs then
+                if progress then progress(#itemIDs, #itemIDs) end
+                C_Timer.After(0, Step)
+                return
+            end
+            local head = table.concat({ "EAB2", time(), Clean(ns.ShortName(ns.UnitFullName("player")) or "?"), #chars }, "^")
+            done(head .. (#parts > 0 and ("^" .. table.concat(parts, "^")) or ""), #chars)
         end
-        local head = table.concat({ "EAB2", time(), Clean(ns.ShortName(ns.UnitFullName("player")) or "?"), #chars }, "^")
-        done(head .. (#parts > 0 and ("^" .. table.concat(parts, "^")) or ""), #chars)
+        Step()
     end
 
     local waited = 0
