@@ -378,7 +378,7 @@ Der Reiter **Gilde** zeigt allen Gildenmitgliedern:
 - **Charaktere eines Spielers**: Ein Klick auf einen Spieler zeigt rechts unten seinen Main und alle Twinks (nochmal klicken: zurück zu den eigenen Charakteren),
 - für Offiziere Unstimmigkeiten: Rang „Twink“ ohne Main, Main nicht (mehr) in der Gilde, Twink ohne Rang „Twink“. Den Rang setzt ihr per Rechtsklick über „Befördern/Zurückstufen“.
 
-- **Filter** neben der Namenssuche: „Nur online“ (alphabetisch) oder ein Rang, z. B. alle Initianden.
+- **Filter** neben der Namenssuche: „Nur online“ (alphabetisch), ein Rang (z. B. alle Initianden) oder eine Klasse (Spieler mit einem Charakter dieser Klasse; Twinks anderer Klassen werden ausgeblendet).
 - **„Nur mit Hinweis“** im Filter zeigt nur Charaktere mit Hinweis – z. B. Twinks, deren Main die Gilde verlassen hat („Main fehlt“).
 - Die **Namenssuche** findet auch über die Offiziersnotiz: Den Namen eines ausgetretenen Mains eintippen, dann erscheinen alle Twinks, deren Notiz auf ihn zeigt.
 - **Rechtsklick** auf einen Namen: anflüstern oder in die Gruppe einladen – ist jemand mit einem Twink online, geht beides an diesen Twink.

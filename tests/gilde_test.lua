@@ -157,3 +157,27 @@ test("Mitgliederliste: „Nur mit Hinweis“ und Suche über die Offiziersnotiz 
     equal(Namen(), "Everec Scaven")
     noErrors(w)
 end)
+
+test("Mitgliederliste: Filter nach Klasse – Spieler mit einem Charakter dieser Klasse, Twinks anderer Klassen ausgeblendet", function()
+    local w = login({ guild = "Elternabend", officer = true, roster = {
+        { name = "Beta Lux", online = true, class = "Krieger", classFile = "WARRIOR" },
+        { name = "Alpha Elternabend", online = false, officerNote = "Beta Lux", class = "Jäger", classFile = "HUNTER" },
+        { name = "Gamma Grau", online = false, class = "Magier", classFile = "MAGE" },
+    } })
+    w:advance(30)
+    local ns = w.ns
+    ns.UI:Show("mitglieder")
+    local p = ns.UI.panels.mitglieder
+    local function Namen()
+        local out = {}
+        for _, row in ipairs(p.list.rows) do if row:IsShown() and row.data then table.insert(out, row.data.name) end end
+        return table.concat(out, ",")
+    end
+    p.filter = "class:HUNTER"
+    p:Refresh()
+    equal(Namen(), "Beta Lux,Alpha Elternabend") -- Main zur Orientierung, dazu der Jäger-Twink
+    p.filter = "class:MAGE"
+    p:Refresh()
+    equal(Namen(), "Gamma Grau")
+    noErrors(w)
+end)

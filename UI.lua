@@ -1155,6 +1155,20 @@ function UI:CreateMembersPanel()
         local entries = { { label = "Alle Spieler" }, { label = "Nur online  (" .. online .. ")", value = "online" },
             { label = "Nur mit Hinweis  (" .. hints .. ")", value = "hinweis" } }
         for _, r in ipairs(order) do table.insert(entries, { label = r.name .. "  (" .. ranks[r.name] .. ")", value = r.name }) end
+        -- Klassen (Zahl der Charaktere), in Klassenfarbe
+        local classes, corder = {}, {}
+        for _, e in ipairs(M.list) do
+            local c = e.classFile
+            if c and c ~= "" then
+                if not classes[c] then classes[c] = 0; table.insert(corder, c) end
+                classes[c] = classes[c] + 1
+            end
+        end
+        local function ClassLabel(c) return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[c]) or c end
+        table.sort(corder, function(a, b) return ClassLabel(a) < ClassLabel(b) end)
+        for _, c in ipairs(corder) do
+            table.insert(entries, { label = "|c" .. ClassHex(c) .. ClassLabel(c) .. "|r  (" .. classes[c] .. ")", value = "class:" .. c })
+        end
         menu:Open(entries, p.filter, function(value)
             p.filter = value
             p.showKeys, p.showLabel = nil, nil
@@ -1713,6 +1727,8 @@ function UI:CreateMembersPanel()
         filterBtn:SetText(p.showKeys and T.Hex("goldBright", "Auswahl")
             or p.filter == "online" and T.Hex("goldBright", "Nur online")
             or p.filter == "hinweis" and T.Hex("goldBright", "Nur mit Hinweis")
+            or p.filter and p.filter:sub(1, 6) == "class:" and ("|c" .. ClassHex(p.filter:sub(7))
+                .. ((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[p.filter:sub(7)]) or p.filter:sub(7)) .. "|r")
             or p.filter and T.Hex("goldBright", p.filter) or "Alle Spieler")
         levelBtn:SetShown(IsInGuild())
         levelBtn:SetText(p.levelRange and T.Hex("goldBright", "Stufe " .. M.LEVEL_RANGES[p.levelRange]) or "Alle Stufen")
@@ -1787,6 +1803,11 @@ function UI:CreateMembersPanel()
                 local hit = #m.issues > 0
                 for _, t in ipairs(m.twinks) do if #t.issues > 0 then hit = true end end
                 match = hit
+            elseif match and only and only:sub(1, 6) == "class:" then
+                local cls = only:sub(7)
+                local hit = m.classFile == cls
+                for _, t in ipairs(m.twinks) do if t.classFile == cls then hit = true end end
+                match = hit
             elseif match and only then
                 local hit = m.rank == only
                 for _, t in ipairs(m.twinks) do if t.rank == only then hit = true end end
@@ -1807,6 +1828,7 @@ function UI:CreateMembersPanel()
                     local keep
                     if range then keep = M.LevelRange(t.level) == range
                     elseif only == "hinweis" then keep = #t.issues > 0
+                    elseif only and only:sub(1, 6) == "class:" then keep = t.classFile == only:sub(7)
                     else keep = only ~= "online" or t.online end
                     if keep then table.insert(rows, t) end
                 end
@@ -1817,6 +1839,7 @@ function UI:CreateMembersPanel()
         elseif only then
             p.summary:SetText(string.format("%d von %d Spielern  ·  %s", shown, #M.mains,
                 only == "online" and T.Hex("green", "online") or only == "hinweis" and T.Hex("orange", "mit Hinweis")
+                or only:sub(1, 6) == "class:" and ("|c" .. ClassHex(only:sub(7)) .. ((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[only:sub(7)]) or only:sub(7)) .. "|r")
                 or T.Hex("goldBright", only)))
         elseif range then
             p.summary:SetText(string.format("%d von %d Spielern", shown, #M.mains))
