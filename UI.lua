@@ -2,7 +2,7 @@
 local _, ns = ...
 local T = ns.Theme
 
-local UI = { panels = {}, tabs = {}, subTabs = {} }
+local UI = { panels = {}, tabs = {}, subTabs = {}, viewTabs = {}, lastSub = {}, lastView = {} }
 ns.UI = UI
 
 local ROW_H = 22
@@ -10,27 +10,29 @@ local TABS = {
     { key = "start", label = "Start" },
     { key = "mitglieder", label = "Gilde" },
     { key = "kalender", label = "Kalender" },
-    { key = "pinnwand", label = "Pinnwand", home = true }, -- home: nur für Charaktere in der Gilde
-    { key = "berufe", label = "Berufe", home = true },
-    { key = "gruppen", label = "Gruppen", home = true },
-    { key = "notizen", label = "Notizen" },
+    { key = "gruppen", label = "Gruppen", home = true }, -- home: nur für Charaktere in der Gilde
     { key = "raid", label = "Raid", guests = true }, -- Gilde – und Gäste, solange sie in der Gruppe sind
-    { key = "gilde", label = "Invite", invite = true },
-    { key = "web", label = "Webseite", leaders = true },
-    { key = "leitung", label = "Leitung", leaders = true },
+    { key = "gildenbank", label = "Handel", home = true },
+    { key = "pinnwand", label = "Pinnwand", home = true },
+    { key = "leitung", label = "Leitung", lead = true }, -- Leitung – und wer einladen darf (nur „Anfragen“)
 }
 -- Unterreiter von „Raid“: eigene Leiste unter der Kopfzeile
 local RAID_TABS = {
     { key = "raid", label = "Übersicht" },
-    { key = "raidgruppen", label = "Raidgruppen" },
-    { key = "abstimmung", label = "Abstimmung" },
-    { key = "sr", label = "Soft-Reserve" },
-    { key = "loot", label = "Plündermeister" },
-    { key = "history", label = "Loot" },
+    { key = "sr", label = "Beute" },
     { key = "taktik", label = "Taktik" },
-    { key = "fame", label = "Ruhmeshalle" },
+    { key = "raidwunsch", label = "Raidwünsche" },
 }
-local IN_RAID_GROUP = { raid = true, raidgruppen = true, abstimmung = true, sr = true, loot = true, history = true, taktik = true, fame = true }
+local IN_RAID_GROUP = { raid = true, raidgruppen = true, abstimmung = true, sr = true, loot = true, history = true, taktik = true, raidwunsch = true }
+-- Ansichten innerhalb eines Unterreiters: rechts in der Unterleiste umschaltbar
+local VIEW_SETS = {
+    { owner = "raid", views = { { key = "raid", label = "Übersicht" }, { key = "raidgruppen", label = "Raidgruppen" }, { key = "abstimmung", label = "Abstimmung" } } },
+    { owner = "sr", views = { { key = "sr", label = "Soft-Reserve" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Loot" } } },
+}
+local VIEW_SET = {}
+for _, set in ipairs(VIEW_SETS) do
+    for _, v in ipairs(set.views) do VIEW_SET[v.key] = set end
+end
 -- Unterreiter von „Gruppen“: offene Gesuche (Standard) und die eigene Gruppensuche
 local GROUP_TABS = {
     { key = "gruppen", label = "Offene Gruppen" },
@@ -41,22 +43,29 @@ local IN_GROUPS = { gruppen = true, gruppe = true }
 local GUILD_TABS = {
     { key = "mitglieder", label = "Mitglieder" },
     { key = "spielzeiten", label = "Spielzeiten" },
-    { key = "raidwunsch", label = "Raidwünsche" },
-    { key = "gildenbank", label = "Gildenbank" },
 }
-local IN_GUILD = { mitglieder = true, spielzeiten = true, raidwunsch = true, gildenbank = true }
--- Unterreiter von „Berufe“: Berufe und Rezepte (Standard) und der Gildenmarkt
+local IN_GUILD = { mitglieder = true, spielzeiten = true }
+-- Unterreiter von „Handel“: alles rund um Gegenstände – Gildenbank (Standard), Gildenmarkt, Berufe
 local PROF_TABS = {
-    { key = "berufe", label = "Berufe" },
+    { key = "gildenbank", label = "Gildenbank" },
     { key = "markt", label = "Gildenmarkt" },
+    { key = "berufe", label = "Berufe" },
 }
-local IN_PROF = { berufe = true, markt = true }
+local IN_PROF = { gildenbank = true, markt = true, berufe = true }
+-- Unterreiter von „Leitung“: Chronik, Gildenanfragen (Invite) und Webseite
+local LEAD_TABS = {
+    { key = "leitung", label = "Chronik" },
+    { key = "gilde", label = "Anfragen" },
+    { key = "web", label = "Webseite" },
+}
+local IN_LEAD = { leitung = true, gilde = true, web = true }
 -- Welche Unterleiste zu welchem Hauptreiter gehört
 local SUB_SETS = {
     { tabs = RAID_TABS, keys = IN_RAID_GROUP, parent = "raid" },
     { tabs = GROUP_TABS, keys = IN_GROUPS, parent = "gruppen" },
     { tabs = GUILD_TABS, keys = IN_GUILD, parent = "mitglieder" },
-    { tabs = PROF_TABS, keys = IN_PROF, parent = "berufe" },
+    { tabs = PROF_TABS, keys = IN_PROF, parent = "gildenbank" },
+    { tabs = LEAD_TABS, keys = IN_LEAD, parent = "leitung" },
 }
 local function SubSet(key)
     for _, set in ipairs(SUB_SETS) do
@@ -300,12 +309,21 @@ function UI:Create()
     local options = T.Button(header, "Einstellungen", 110)
     options:SetPoint("RIGHT", design, "LEFT", -8, 0)
     options:SetScript("OnClick", function() UI:ShowOptions() end)
+    -- Notizen: ein persönliches Werkzeug, kein Gildeninhalt – darum oben rechts statt als Reiter
+    local notes = T.Button(header, "Notizen", 80)
+    notes:SetPoint("RIGHT", options, "LEFT", -8, 0)
+    notes:SetScript("OnClick", function() UI:ToggleTab("notizen") end)
+    self.notesButton = notes
 
     for _, tab in ipairs(TABS) do
         local b = T.NavButton(header, tab.label)
-        -- „Raid“ öffnet den zuletzt benutzten Unterreiter
-        b:SetScript("OnClick", function() UI:Show(tab.key == "raid" and UI.lastRaidTab or tab.key) end)
-        b.badge = T.Badge(b, tab.key == "pinnwand" and "gelb" or tab.key == "berufe" and "gruen" or nil)
+        -- Reiter mit Unterleiste öffnen den zuletzt benutzten Unterreiter; „Leitung“ ohne Leitungsrechte die Anfragen
+        b:SetScript("OnClick", function()
+            local key = UI.lastSub[tab.key] or tab.key
+            if tab.lead and not UI:CanSee(key) then key = "gilde" end
+            UI:Show(key)
+        end)
+        b.badge = T.Badge(b, tab.key == "pinnwand" and "gelb" or tab.key == "gildenbank" and "gruen" or nil)
         b.badge:SetPoint("TOPRIGHT", 4, 2)
         self.tabs[tab.key] = b
     end
@@ -324,8 +342,19 @@ function UI:Create()
     for _, set in ipairs(SUB_SETS) do
         for _, tab in ipairs(set.tabs) do
             local b = T.NavButton(subnav, tab.label)
-            b:SetScript("OnClick", function() UI:Show(tab.key) end)
+            -- Unterreiter mit Ansichten (Übersicht, Beute) öffnen die zuletzt benutzte Ansicht
+            b:SetScript("OnClick", function() UI:Show(UI.lastView[tab.key] or tab.key) end)
             self.subTabs[tab.key] = b
+        end
+    end
+    -- Ansichten rechts in der Unterleiste (z. B. Beute: Soft-Reserve · Plündermeister · Loot)
+    self.viewTabs = {}
+    for _, set in ipairs(VIEW_SETS) do
+        for _, v in ipairs(set.views) do
+            local b = T.NavButton(subnav, v.label)
+            b:SetScript("OnClick", function() UI:Show(v.key) end)
+            b:Hide()
+            self.viewTabs[v.key] = b
         end
     end
     -- Rote Plakette an „Eigene Gruppe“: neue Meldungen auf dein Gesuch
@@ -337,6 +366,12 @@ function UI:Create()
     -- Grüne Plakette an „Gildenbank“ (Offiziere): Anfragen, die auf Freigabe oder Versand warten
     self.subTabs.gildenbank.badge = T.Badge(self.subTabs.gildenbank, "gruen")
     self.subTabs.gildenbank.badge:SetPoint("TOPRIGHT", 4, 2)
+    -- Grüne Plakette an „Berufe“: neue Herstellungsaufträge an mich
+    self.subTabs.berufe.badge = T.Badge(self.subTabs.berufe, "gruen")
+    self.subTabs.berufe.badge:SetPoint("TOPRIGHT", 4, 2)
+    -- Rote Plakette an „Anfragen“: wartende Gildenanfragen
+    self.subTabs.gilde.badge = T.Badge(self.subTabs.gilde)
+    self.subTabs.gilde.badge:SetPoint("TOPRIGHT", 4, 2)
     local subline = T.GoldLine(subnav, 0.35)
     subline:SetPoint("BOTTOMLEFT", 10, -2)
     subline:SetPoint("BOTTOMRIGHT", -10, -2)
@@ -365,7 +400,6 @@ function UI:Create()
     self.panels.berufe = self:CreateProfessionsPanel()
     self.panels.notizen = self:CreateNotesPanel()
     self.panels.history = self:CreateHistoryPanel()
-    self.panels.fame = self:CreateFamePanel()
     self.panels.web = self:CreateWebPanel()
     self.panels.kalender = self:CreateCalendarPanel()
     self.panels.raidgruppen = self:CreateRaidGroupsPanel()
@@ -422,20 +456,27 @@ for _, tab in ipairs(TABS) do TAB_BY_KEY[tab.key] = tab end
 
 function UI:CanSee(key)
     local tab = TAB_BY_KEY[key]
-    -- „Raid“ mit seinen Unterreitern (Soft-Reserve, Taktik, Ruhmeshalle …): für die Gilde – und für Gäste,
+    -- Raidwünsche: nur für die Gilde
+    if key == "raidwunsch" then return ns.Info:AtHome() end
+    -- „Raid“ mit seinen Unterreitern (Beute, Taktik …): für die Gilde – und für Gäste,
     -- solange sie in einer Gruppe oder einem Schlachtzug sind (wir nehmen Gäste mit in den Raid)
     if (tab and tab.guests) or (not tab and IN_RAID_GROUP[key]) then
         return ns.Info:AtHome() or IsInGroup()
     end
-    if not tab and IN_GROUPS[key] then return ns.Info:AtHome() end
-    if key == "gildenbank" then return ns.Info:AtHome() end
+    -- Leitung: Chronik und Webseite für Offiziere und Gildenleitung, „Anfragen“ für alle, die einladen dürfen
+    if key == "gilde" then return IsInGuild() and CanGuildInvite() and true or false end
+    if IN_LEAD[key] then return self:IsLeader() end
+    if IN_GROUPS[key] or IN_PROF[key] then return ns.Info:AtHome() end
     if not tab and IN_GUILD[key] then return true end
-    if not tab and IN_PROF[key] then return ns.Info:AtHome() end
     if not tab then return true end
-    if tab.invite then return IsInGuild() and CanGuildInvite() and true or false end
-    if tab.leaders then return self:IsLeader() end
     if tab.home then return ns.Info:AtHome() end
     return true
+end
+
+-- Hauptreiter in der Leiste: „Leitung“ auch für alle, die einladen dürfen (sie sehen darin nur „Anfragen“)
+function UI:TabVisible(tab)
+    if tab.lead then return self:IsLeader() or self:CanSee("gilde") end
+    return self:CanSee(tab.key)
 end
 
 -- Reiter von rechts nach links anordnen; Unterreiter von links, ausgeblendete überspringen
@@ -444,7 +485,7 @@ function UI:LayoutTabs()
     for i = #TABS, 1, -1 do
         local tab = TABS[i]
         local b = self.tabs[tab.key]
-        local visible = self:CanSee(tab.key)
+        local visible = self:TabVisible(tab)
         b:SetShown(visible)
         b:ClearAllPoints()
         if visible then
@@ -453,7 +494,7 @@ function UI:LayoutTabs()
         end
     end
     prev = nil
-    -- In der Unterleiste stehen je nach Reiter die Unterreiter von Raid, Gruppen oder Gilde
+    -- In der Unterleiste stehen je nach Reiter die Unterreiter von Raid, Gruppen, Gilde, Handel oder Leitung
     local active = SubSet(self.currentTab) or SUB_SETS[1]
     for _, set in ipairs(SUB_SETS) do
         if set ~= active then
@@ -462,7 +503,7 @@ function UI:LayoutTabs()
     end
     for _, tab in ipairs(active.tabs) do
         local b = self.subTabs[tab.key]
-        local visible = tab.key ~= "loot" or self:LootTabVisible()
+        local visible = self:CanSee(tab.key)
         b:SetShown(visible)
         b:ClearAllPoints()
         if visible then
@@ -470,33 +511,48 @@ function UI:LayoutTabs()
             prev = b
         end
     end
+    -- Ansichten rechts (nur im Unterreiter, zu dem sie gehören)
+    local vset = VIEW_SET[self.currentTab or ""]
+    for _, b in pairs(self.viewTabs) do b:Hide() end
+    if vset then
+        local right
+        for i = #vset.views, 1, -1 do
+            local v = vset.views[i]
+            local b = self.viewTabs[v.key]
+            if v.key ~= "loot" or self:LootTabVisible() then
+                b:ClearAllPoints()
+                if right then b:SetPoint("RIGHT", right, "LEFT", 0, 0) else b:SetPoint("RIGHT", self.subnav, "RIGHT", 0, 0) end
+                b:Show()
+                right = b
+            end
+        end
+    end
 end
 
 function UI:Show(key)
     self:Create()
     if key and not self:CanSee(key) then
-        ns.Print(key == "gilde" and "Den Reiter „Invite“ sieht nur, wer in die Gilde einladen darf."
+        ns.Print(key == "gilde" and "Die Gildenanfragen (Leitung » Anfragen) sieht nur, wer in die Gilde einladen darf."
+            or key == "raidwunsch" and "Raidwünsche gibt es nur für Charaktere in der Gilde."
             or IN_RAID_GROUP[key] and "Den Reiter „Raid“ sehen Charaktere außerhalb der Gilde nur, solange sie in einer Gruppe oder einem Schlachtzug sind."
-            or (key == "pinnwand" or IN_PROF[key] or IN_GROUPS[key]) and "Pinnwand, Berufe, Gildenmarkt und Gruppensuche gibt es nur für Charaktere in der Gilde."
+            or (key == "pinnwand" or IN_PROF[key] or IN_GROUPS[key]) and "Pinnwand, Handel und Gruppensuche gibt es nur für Charaktere in der Gilde."
             or "Dieser Reiter ist nur für Offiziere und Gildenleitung.")
         key = nil
     end
     self.currentTab = key or self.currentTab or "start"
-    local inRaid = IN_RAID_GROUP[self.currentTab] or false
     local set = SubSet(self.currentTab)
-    if inRaid then self.lastRaidTab = self.currentTab end
+    local vset = VIEW_SET[self.currentTab]
+    if set then self.lastSub[set.parent] = self.currentTab end
+    if vset then self.lastView[vset.owner] = self.currentTab end
     self:LayoutTabs()
     for k, panel in pairs(self.panels) do panel:SetShown(k == self.currentTab) end
     for k, b in pairs(self.tabs) do b:SetActive(k == self.currentTab or (set ~= nil and k == set.parent)) end
-    for k, b in pairs(self.subTabs) do b:SetActive(k == self.currentTab) end
+    for k, b in pairs(self.subTabs) do b:SetActive(k == self.currentTab or (vset ~= nil and k == vset.owner)) end
+    for k, b in pairs(self.viewTabs) do b:SetActive(k == self.currentTab) end
     self.subnav:SetShown(set ~= nil)
     self.frame:Show()
     self:Refresh()
     self:UpdateBadges()
-end
-
-function UI:ShowFame()
-    self:Show("fame")
 end
 
 function UI:Toggle()
@@ -542,7 +598,7 @@ function UI:QueueRefresh()
 end
 
 for _, msg in ipairs({ "ROSTER_UPDATE", "SR_UPDATE", "LOOT_UPDATE", "ROLL_UPDATE", "HISTORY_UPDATE", "SESSION_UPDATE", "NOTES_UPDATE", "INFO_UPDATE", "MEMBERS_UPDATE", "JOIN_UPDATE", "PROF_UPDATE",
-    "GROUPS_UPDATE", "VOTE_UPDATE", "WISHLIST_UPDATE", "DKP_UPDATE", "ORDERS_UPDATE", "MARKET_UPDATE", "GUILDBANK_UPDATE", "FAME_UPDATE", "LEVELUP_UPDATE", "READY_UPDATE", "BOARD_UPDATE", "CALENDAR_UPDATE", "GUILDLOG_UPDATE", "PROFILE_UPDATE" }) do
+    "GROUPS_UPDATE", "VOTE_UPDATE", "WISHLIST_UPDATE", "DKP_UPDATE", "ORDERS_UPDATE", "MARKET_UPDATE", "GUILDBANK_UPDATE", "LEVELUP_UPDATE", "READY_UPDATE", "BOARD_UPDATE", "CALENDAR_UPDATE", "GUILDLOG_UPDATE", "PROFILE_UPDATE" }) do
     ns:Listen(msg, function() UI:QueueRefresh() end)
 end
 
@@ -577,14 +633,15 @@ function UI:UpdateBadges()
     if self.tabs.gruppen and self.tabs.gruppen.badge then self.tabs.gruppen.badge:SetCount(groups + applied) end
     if self.subTabs.gruppe and self.subTabs.gruppe.badge then self.subTabs.gruppe.badge:SetCount(applied) end
     if self.tabs.pinnwand and self.tabs.pinnwand.badge then self.tabs.pinnwand.badge:SetCount(notes) end
-    if self.tabs.berufe and self.tabs.berufe.badge then
-        self.tabs.berufe.badge:SetCount(((open and self.currentTab == "berufe") and 0 or orders) + market)
-    end
+    -- „Handel“: Aufträge an mich, Kaufwünsche an meine Angebote und (Offiziere) Anfragen an die Gildenbank
+    local ordersShown = (open and self.currentTab == "berufe") and 0 or orders
+    if self.tabs.gildenbank and self.tabs.gildenbank.badge then self.tabs.gildenbank.badge:SetCount(ordersShown + market + bank) end
+    if self.subTabs.berufe and self.subTabs.berufe.badge then self.subTabs.berufe.badge:SetCount(ordersShown) end
     if self.subTabs.markt and self.subTabs.markt.badge then self.subTabs.markt.badge:SetCount(market) end
     -- Wartende Gildenanfragen (vor allem, wenn das Fenster stumm geschaltet ist)
-    if self.tabs.gilde and self.tabs.gilde.badge then
-        self.tabs.gilde.badge:SetCount(self.currentTab ~= "gilde" and #ns.Recruit.queue or 0)
-    end
+    local waitingInvites = (open and self.currentTab == "gilde") and 0 or #ns.Recruit.queue
+    if self.tabs.leitung and self.tabs.leitung.badge then self.tabs.leitung.badge:SetCount(waitingInvites) end
+    if self.subTabs.gilde and self.subTabs.gilde.badge then self.subTabs.gilde.badge:SetCount(waitingInvites) end
 end
 for _, msg in ipairs({ "GROUPS_UPDATE", "BOARD_UPDATE", "MEMBERS_UPDATE", "RECRUIT_UPDATE", "ORDERS_UPDATE", "MARKET_UPDATE", "GUILDBANK_UPDATE" }) do
     ns:Listen(msg, function() UI:UpdateBadges() end)
@@ -756,7 +813,7 @@ function UI:CreateStartPanel()
         { key = "board", title = "Pinnwand", button = "Öffnen", tab = "pinnwand" },
         { key = "orders", title = "Aufträge", button = "Öffnen", tab = "berufe" },
         { key = "groups", title = "Gruppen", button = "Öffnen", tab = "gruppen" },
-        { key = "fame", title = "Ruhmeshalle", button = "Öffnen", tab = "fame" },
+        { key = "bank", title = "Gildenbank", button = "Öffnen", tab = "gildenbank" },
         { key = "away", title = "Elternknopf", button = "An/Aus" },
         { key = "steps", title = "Erste Schritte", button = "Ansehen" }, -- nur solange noch etwas offen ist
     }
@@ -898,10 +955,10 @@ function UI:CreateStartPanel()
             calRow.text:SetText("Raids, Jahrmarkt und PvP-Wochenenden auf einen Blick")
         end
 
-        local last = ns.Fame:List()[1]
-        p.now.fame.text:SetText(not (home or IsInGroup()) and "Nur für Charaktere in der Gilde."
-            or last and ("Zuletzt: " .. last.name .. (last.diffName ~= "" and (" (" .. last.diffName .. ")") or "")
-            .. " am " .. date("%d.%m.", last.time)) or "Noch kein Erstkill – der erste Boss wartet.")
+        local bankOpen = ns.GuildBank:OpenCount()
+        p.now.bank.extra:SetText(bankOpen > 0 and T.Hex("green", bankOpen .. " offen") or "")
+        p.now.bank.text:SetText(not home and "Nur für Charaktere in der Gilde."
+            or "Gegenstände anfragen – und sehen, was rein- und rausgeht")
 
         p.now.away.text:SetText(ns.db.away.showButton and "Knopf auf dem Bildschirm: " .. T.Hex("green", "an")
             or "Knopf auf dem Bildschirm: aus  ·  /ea kind geht immer")
@@ -2007,7 +2064,7 @@ function UI:CreateRaidPanel()
             cards[1].sub:SetText(plan.date or "aus dem Raidplaner")
         else
             cards[1].value:SetText(instType == "raid" and instName or "Kein Raid geladen")
-            cards[1].sub:SetText(instType == "raid" and (diffName or "") or "Raidplaner: Reiter „Webseite“")
+            cards[1].sub:SetText(instType == "raid" and (diffName or "") or "Raidplaner: Leitung » Webseite")
         end
 
         local stamp = ns.Sync:HasApp() and ns.Sync:Stamp() or nil
@@ -2631,48 +2688,6 @@ function UI:CreateVotePanel()
             p.missing:SetText("")
         end
     end
-    return p
-end
-
-function UI:CreateFamePanel()
-    local p = self:NewPanel()
-    local title = T.Text(p, "heading")
-    title:SetPoint("TOPLEFT", 2, -4)
-    title:SetText("Ruhmeshalle – die Erstkills der Gilde")
-
-    local fameList = CreateList(p, {
-        { key = "time", label = "Datum", x = 4, w = 80 },
-        { key = "boss", label = "Erstkill", x = 86, w = 190 },
-        { key = "diff", label = "Schwierigkeit", x = 278, w = 100 },
-        { key = "raid", label = "Raid", x = 380, w = 150 },
-        { key = "players", label = "Dabei", x = 532 },
-    })
-    fameList.panel:SetPoint("TOPLEFT", 0, -38)
-    fameList.panel:SetPoint("BOTTOMRIGHT")
-    fameList.onEnter = function(row, e)
-        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:AddLine(e.name)
-        GameTooltip:AddLine(e.instance .. (e.diffName ~= "" and ("  ·  " .. e.diffName) or ""), 0.78, 0.75, 0.68)
-        GameTooltip:AddLine(date("%d.%m.%Y %H:%M", e.time), 0.6, 0.6, 0.6)
-        if e.players ~= "" then GameTooltip:AddLine(e.players, 1, 1, 1, true) end
-        GameTooltip:Show()
-    end
-    p.empty = T.Text(fameList.panel, "muted", "CENTER")
-    p.empty:SetPoint("CENTER")
-    p.empty:SetText("Noch keine Erstkills. Fällt ein Raidboss zum ersten Mal in einer Gildengruppe, steht er hier.")
-
-    function p:Refresh()
-        local entries = ns.Fame:List()
-        p.empty:SetShown(#entries == 0)
-        fameList:SetData(entries, function(row, e)
-            row.cols.time:SetText(T.Hex("muted", date("%d.%m.%Y", e.time)))
-            row.cols.boss:SetText(T.Hex("goldBright", e.name))
-            row.cols.diff:SetText(e.diffName)
-            row.cols.raid:SetText(T.Hex("muted", e.instance))
-            row.cols.players:SetText(e.players)
-        end)
-    end
-
     return p
 end
 
@@ -3620,7 +3635,7 @@ function UI:CreateGuildPanel()
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Fenster bei Anfragen")
         GameTooltip:AddLine("An: Bei jeder neuen Gildenanfrage erscheint das kleine Fenster mit Ton.", 1, 1, 1, true)
-        GameTooltip:AddLine("Aus: Nichts poppt auf. Die Anfragen sammeln sich in der Liste rechts (mit Plakette am Reiter Invite), "
+        GameTooltip:AddLine("Aus: Nichts poppt auf. Die Anfragen sammeln sich in der Liste rechts (mit Plakette unter Leitung » Anfragen), "
             .. "und du lädst ein, wenn du Zeit hast.", 1, 1, 1, true)
         GameTooltip:AddLine("Auch im Anfrage-Fenster über „Stumm“ oder mit /ea anfragen.", 0.78, 0.75, 0.68, true)
         GameTooltip:Show()
@@ -3807,7 +3822,7 @@ function UI:UpdateRecruitToast(focusName)
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:AddLine("Gerade keine Zeit?")
             GameTooltip:AddLine("Schaltet Fenster und Ton für Gildenanfragen aus. Die Anfragen gehen nicht verloren: Sie sammeln sich "
-                .. "im Reiter Invite. Wieder einschalten dort oder mit /ea anfragen.", 1, 1, 1, true)
+                .. "unter Leitung » Anfragen. Wieder einschalten dort oder mit /ea anfragen.", 1, 1, 1, true)
             GameTooltip:Show()
         end)
         mute:SetScript("OnLeave", GameTooltip_Hide)

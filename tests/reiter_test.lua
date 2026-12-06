@@ -1,0 +1,83 @@
+-- Neue Reiterstruktur: Start, Gilde, Kalender, Gruppen, Raid, Handel, Pinnwand, Leitung;
+-- Ansichten rechts in der Unterleiste (Übersicht, Beute); Notizen als Knopf oben rechts
+
+local function Sichtbar(UI)
+    local out = {}
+    for _, key in ipairs({ "start", "mitglieder", "kalender", "gruppen", "raid", "gildenbank", "pinnwand", "leitung" }) do
+        if UI.tabs[key]:IsShown() then table.insert(out, key) end
+    end
+    return table.concat(out, ",")
+end
+
+test("Reiter: Mitglied sieht 7 Reiter, Leitung 8; Handel und Beute mit Unterreitern", function()
+    local w = login({ guild = "Elternabend", roster = { { name = "Anna Sturmwind", online = true } } })
+    w:advance(30)
+    local UI = w.ns.UI
+    UI:Show("start")
+    equal(Sichtbar(UI), "start,mitglieder,kalender,gruppen,raid,gildenbank,pinnwand")
+    -- Handel: Gildenbank zuerst, dann Gildenmarkt und Berufe
+    w:call(UI.tabs.gildenbank:GetScript("OnClick"), UI.tabs.gildenbank)
+    equal(UI.currentTab, "gildenbank")
+    check(UI.subTabs.markt:IsShown() and UI.subTabs.berufe:IsShown(), "Unterreiter von Handel fehlen")
+    UI:Show("berufe")
+    UI:Show("start")
+    w:call(UI.tabs.gildenbank:GetScript("OnClick"), UI.tabs.gildenbank)
+    equal(UI.currentTab, "berufe") -- zuletzt benutzter Unterreiter
+    -- Raid: Beute mit Ansichten rechts
+    UI:Show("sr")
+    check(UI.viewTabs.sr:IsShown() and UI.viewTabs.history:IsShown(), "Ansichten der Beute fehlen")
+    UI:Show("history")
+    check(not UI.viewTabs.raidgruppen:IsShown(), "Ansichten der Übersicht bei Beute")
+    UI:Show("raid")
+    check(UI.viewTabs.raidgruppen:IsShown() and UI.viewTabs.abstimmung:IsShown(), "Ansichten der Übersicht fehlen")
+    check(not UI.viewTabs.sr:IsShown(), "Ansichten der Beute bei Übersicht")
+    check(UI.subTabs.raidwunsch:IsShown(), "Raidwünsche fehlen unter Raid")
+    -- Beute merkt sich die Ansicht
+    UI:Show("history")
+    UI:Show("taktik")
+    w:call(UI.subTabs.sr:GetScript("OnClick"), UI.subTabs.sr)
+    equal(UI.currentTab, "history")
+    -- Notizen oben rechts
+    w:call(UI.notesButton:GetScript("OnClick"), UI.notesButton)
+    equal(UI.currentTab, "notizen")
+    -- keine Ruhmeshalle mehr
+    check(UI.panels.fame == nil and UI.subTabs.fame == nil, "Ruhmeshalle noch da")
+    noErrors(w)
+end)
+
+test("Reiter: Leitung mit Chronik, Anfragen und Webseite", function()
+    local w = login({ guild = "Elternabend", officer = true, rank = "Gildenleitung", rankIndex = 0,
+        roster = { { name = "Anna Sturmwind", online = true } } })
+    w:advance(30)
+    local UI = w.ns.UI
+    UI:Show("start")
+    equal(Sichtbar(UI), "start,mitglieder,kalender,gruppen,raid,gildenbank,pinnwand,leitung")
+    w:call(UI.tabs.leitung:GetScript("OnClick"), UI.tabs.leitung)
+    equal(UI.currentTab, "leitung")
+    check(UI.subTabs.web:IsShown(), "Webseite fehlt unter Leitung")
+    noErrors(w)
+end)
+
+test("Reiter: Wer nur einladen darf, sieht unter Leitung nur die Anfragen", function()
+    local w = login({ guild = "Elternabend", roster = { { name = "Anna Sturmwind", online = true } } })
+    w.env.CanGuildInvite = function() return true end
+    w:advance(30)
+    local UI = w.ns.UI
+    UI:Show("start")
+    check(UI.tabs.leitung:IsShown(), "Leitung fehlt für Einlader")
+    w:call(UI.tabs.leitung:GetScript("OnClick"), UI.tabs.leitung)
+    equal(UI.currentTab, "gilde")
+    check(not UI.subTabs.leitung:IsShown() and not UI.subTabs.web:IsShown(), "Chronik/Webseite für Einlader sichtbar")
+    UI:Show("leitung")
+    check(UI.currentTab ~= "leitung", "Chronik für Einlader geöffnet")
+    noErrors(w)
+end)
+
+test("Befehl /ea ruhm verweist auf die Webseite", function()
+    local w = login({ guild = "Elternabend", roster = { { name = "Anna Sturmwind", online = true } } })
+    w:advance(5)
+    w:clear()
+    w:slash("/ea ruhm")
+    seen(w, "print", "ruhmeshalle.html")
+    noErrors(w)
+end)

@@ -1,4 +1,4 @@
--- Elternabend: Reiter „Berufe“ » „Gildenmarkt“
+-- Elternabend: Reiter „Handel“ » „Gildenmarkt“
 -- Links die Angebote (Suche, Filter), rechts das gewählte Angebot – oder das Formular „Angebot einstellen“.
 local _, ns = ...
 local T = ns.Theme

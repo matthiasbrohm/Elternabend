@@ -27,7 +27,7 @@ test("Plaketten: die drei Sorten haben ihre Farbe", function()
     equal(mm.badgeOrders.color, "gruen")
     equal(w.ns.UI.tabs.gruppen.badge.color, "rot")
     equal(w.ns.UI.tabs.pinnwand.badge.color, "gelb")
-    equal(w.ns.UI.tabs.berufe.badge.color, "gruen")
+    equal(w.ns.UI.tabs.gildenbank.badge.color, "gruen")
     noErrors(w)
 end)
 
@@ -36,12 +36,12 @@ test("Plaketten: neuer Auftrag – grün an Minimap und Reiter „Berufe“, bis
     equal(Zahl(mm.badgeOrders), nil)
     Auftrag(w, "a1")
     equal(Zahl(mm.badgeOrders), "1")
-    equal(Zahl(w.ns.UI.tabs.berufe.badge), "1")
+    equal(Zahl(w.ns.UI.tabs.gildenbank.badge), "1")
     Auftrag(w, "a2")
     equal(Zahl(mm.badgeOrders), "2")
     -- im Reiter „Berufe“ selbst keine Plakette am Reiter, an der Minimap bleibt sie
     w.ns.UI:Show("berufe")
-    equal(Zahl(w.ns.UI.tabs.berufe.badge), nil)
+    equal(Zahl(w.ns.UI.tabs.gildenbank.badge), nil)
     equal(Zahl(mm.badgeOrders), "2")
     -- angenommen und abgelehnt: nicht mehr neu
     w:call(w.ns.Orders.SetState, w.ns.Orders, "a1", "angenommen")

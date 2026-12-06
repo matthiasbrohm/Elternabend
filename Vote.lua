@@ -176,7 +176,7 @@ ns.Comm.handlers.VT = function(sender, parts, channel)
         Vote:Begin(id, question, sender, open)
         ns.Sound(SOUNDKIT and SOUNDKIT.READY_CHECK or 8960, "Master", true)
         ns.Print((ns.ShortName(sender) or "Die Leitung") .. " fragt: „" .. question .. "“ – "
-            .. (open and "abstimmen im Fenster." or "abstimmen unter Raid » Abstimmung."))
+            .. (open and "abstimmen im Fenster." or "abstimmen unter Raid » Übersicht » Abstimmung."))
     elseif kind == "V" then
         local v, choice, key = Vote.current, tonumber(parts[4]), ns.NameKey(sender)
         if not v or v.id ~= id or not v.open or not key or not Vote.CHOICES[choice or 0] then return end

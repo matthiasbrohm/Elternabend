@@ -135,10 +135,10 @@ function Recruit:SetPopup(on)
     if on then
         local quiet = self:Quiet()
         ns.Print("Gildenanfragen: Fenster und Ton sind " .. ns.Theme.Hex("green", "an") .. "."
-            .. (quiet and " Hier im Dungeon oder Raid bleibt es trotzdem still (Einstellung im Reiter Invite)." or "")
+            .. (quiet and " Hier im Dungeon oder Raid bleibt es trotzdem still (Einstellung unter Leitung » Anfragen)." or "")
             .. (waiting > 0 and (" " .. (waiting == 1 and "1 Anfrage wartet." or (waiting .. " Anfragen warten."))) or ""))
     else
-        ns.Print("Gildenanfragen sind stumm: kein Fenster, kein Ton. Neue Anfragen sammeln sich im Reiter Invite. "
+        ns.Print("Gildenanfragen sind stumm: kein Fenster, kein Ton. Neue Anfragen sammeln sich unter Leitung » Anfragen. "
             .. "Wieder einschalten: dort oder mit |cfff3dc9a/ea anfragen|r.")
     end
     ns:Fire("RECRUIT_UPDATE")

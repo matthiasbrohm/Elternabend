@@ -125,7 +125,7 @@ function Web:ImportPlan(text, opts)
     end
     ns.Print(string.format("Raid „%s“ geladen: %d Anmeldungen, %d Soft-Reserves%s%s.", plan.title or "?", count, #entries,
         prioCount > 0 and (", Wunschliste mit Prio für " .. prioCount .. (prioCount == 1 and " Item" or " Items")) or "",
-        plan.groups and " – mit Raidgruppen (Raid » Raidgruppen)" or ""))
+        plan.groups and " – mit Raidgruppen (Raid » Übersicht » Raidgruppen)" or ""))
     if prioCount > 0 then ns.WL:PrintOwn() end
     if dkpCount > 0 then
         ns.Print("DKP-Raid: Beute wird per Bieterrunde verteilt (" .. dkpCount .. " Punktestände).")

@@ -6,7 +6,7 @@ test("Design Klassisch (rote Spielknöpfe): alle Reiter, Einstellungen und Desig
     local ns = w.ns
     check(ns.Theme.GameControls(), "Spielknöpfe nicht aktiv")
     for _, key in ipairs({ "start", "mitglieder", "spielzeiten", "raidwunsch", "kalender", "pinnwand", "berufe", "gruppen",
-        "gruppe", "notizen", "raid", "raidgruppen", "abstimmung", "sr", "loot", "history", "taktik", "fame", "web", "leitung" }) do
+        "gruppe", "notizen", "raid", "raidgruppen", "abstimmung", "sr", "loot", "history", "taktik", "web", "leitung" }) do
         ns.UI:Show(key)
         w:advance(1)
     end

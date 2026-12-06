@@ -179,7 +179,7 @@ test("Reiter Gildenbank: Unterreiter von Gilde, anfragen per Knopf, Offizier sie
     noErrors(officer)
 end)
 
-test("Plaketten: Anfragen an die Gildenbank nur an „Gildenbank“, nicht am Gildenmarkt oder an Berufe", function()
+test("Plaketten: Anfragen an die Gildenbank an „Gildenbank“ und am Reiter „Handel“, nicht am Gildenmarkt oder an Berufe", function()
     local officer = Welt("Anna Sturmwind")
     Tresor(officer, { { name = "Mats", slots = { [1] = { LEATHER, 20 } } } })
     officer:fire("GUILDBANKFRAME_OPENED")
@@ -194,7 +194,8 @@ test("Plaketten: Anfragen an die Gildenbank nur an „Gildenbank“, nicht am Gi
     check(UI.subTabs.gildenbank.badge:IsShown(), "Plakette an Gildenbank fehlt")
     equal(UI.subTabs.gildenbank.badge.text:GetText(), "1")
     check(not UI.subTabs.markt.badge:IsShown(), "Plakette am Gildenmarkt")
-    check(not UI.tabs.berufe.badge:IsShown(), "Plakette an Berufe")
+    equal(UI.tabs.gildenbank.badge.text:GetText(), "1") -- Reiter „Handel“
+    check(not UI.subTabs.berufe.badge:IsShown(), "Plakette an Berufe")
     noErrors(officer)
 end)
 

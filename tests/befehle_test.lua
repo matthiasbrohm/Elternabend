@@ -35,7 +35,7 @@ test("jeden Reiter öffnen und wieder schließen", function()
     w:advance(30)
     local UI = w.ns.UI
     for _, key in ipairs({ "start", "mitglieder", "kalender", "pinnwand", "berufe", "gruppen", "notizen",
-        "raid", "raidgruppen", "sr", "loot", "history", "taktik", "fame", "gilde", "web", "leitung" }) do
+        "raid", "raidgruppen", "sr", "loot", "history", "taktik", "gilde", "web", "leitung" }) do
         w:call(UI.Show, UI, key)
         w:advance(2)
     end

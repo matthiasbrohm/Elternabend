@@ -1,6 +1,6 @@
 # Elternabend
 
-Das Gilden-Addon von **Elternabend** für **WoW Forever**: Raid, Soft-Reserve, Plündermeister, Gruppensuche, Berufe mit Aufträgen, Ruhmeshalle und mehr in einem Addon, im Design von [gilde-elternabend.de](https://www.gilde-elternabend.de/). Gargul oder andere Addons werden nicht gebraucht.
+Das Gilden-Addon von **Elternabend** für **WoW Forever**: Raid, Soft-Reserve, Plündermeister, Gruppensuche, Berufe mit Aufträgen, Gildenbank, Gildenmarkt und mehr in einem Addon, im Design von [gilde-elternabend.de](https://www.gilde-elternabend.de/). Gargul oder andere Addons werden nicht gebraucht.
 
 > „Die Kinder schlafen. Die Helden erwachen.“
 
@@ -61,17 +61,25 @@ Danach reicht nach jeder Änderung an einer `.lua`-Datei ein `/reload`. Neu star
 ## Bedienung
 `/ea` oder ein Klick auf das Wappen an der Minimap öffnet das Fenster (Rechtsklick: direkt die Gilde). Kleine Plaketten am Minimap-Knopf zeigen, was Neues da ist – jede Sorte in ihrer Farbe und an ihrer Ecke, sodass mehrere gleichzeitig zu sehen sind: **rot** oben rechts neue Gruppensuchen (und still wartende Gildenanfragen), **gelb** oben links neue Zettel an der Pinnwand, **grün** unten links neue Herstellungsaufträge an dich, bis du sie annimmst oder ablehnst. Dieselben Farben stehen an den Reitern Gruppen, Pinnwand und Berufe. Auch am Blizzard-Fenster „Gilde & Communitys“ hängt rechts unter den Reitern ein Wappen-Knopf: Linksklick öffnet den Reiter Gilde, Rechtsklick die Startseite.
 
-„Raid“ fasst Übersicht, Soft-Reserve, Plündermeister, Loot, Taktik und Ruhmeshalle zusammen; sie liegen als Unterreiter in einer zweiten Leiste. Den Reiter „Webseite“ sehen nur Offiziere und Gildenleitung.
+Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pinnwand · Leitung**. Mitglieder sehen sieben, „Leitung“ sehen nur Offiziere und Gildenleitung – und wer einladen darf (dann nur mit „Anfragen“). **Notizen**, **Einstellungen** und **Design** sind Knöpfe oben rechts. Reiter mit Unterleiste öffnen den zuletzt benutzten Unterreiter.
 
-| Reiter | Inhalt |
+| Reiter | Unterreiter |
 |---|---|
-| **Raid » Übersicht** | Kacheln für Raid, Anwesenheit (Klassen im Tooltip), Beutemethode und Soft-Reserves. Liste aller Spieler mit Gruppe, Rolle, Klasse, Rang, Anmeldung (dabei, Ersatzbank, fehlt noch, nicht angemeldet), Status, Addon-Version, Vorbereitung und Soft-Reserves. Knöpfe für Bereitschaftscheck, Rollenabfrage (alle wählen Tank, Heiler oder Schaden; nur Leitung und Assistenten), Vorbereitung, Pause und **Countdown** 5 oder 10 Sekunden (Blizzards große Zahl bei allen in der Gruppe, z. B. vor dem Pull; im Schlachtzug nur Leitung und Assistenten). |
-| **Raid » Soft-Reserve** | Alle Reservierungen nach Boss, mit Suche. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
-| **Raid » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
-| **Gruppen** | Gruppensuche in der Gilde, mit zwei Unterreitern: **Offene Gruppen** (melden, sehen, wer schon dabei ist) und **Eigene Gruppe** (Gesuch eintragen, einladen). |
-| **Raid » Loot** | Alle im Raid vergebenen Items, als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
-| **Raid » Ruhmeshalle** | Die Erstkills der Gilde: Boss, Schwierigkeit, Raid, Datum und wer dabei war. |
-| **Webseite** (nur Leitung) | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. |
+| **Gilde** | Mitglieder · Spielzeiten |
+| **Gruppen** | Offene Gruppen · Eigene Gruppe |
+| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Soft-Reserve, Plündermeister, Loot) · Taktik · Raidwünsche |
+| **Handel** | Gildenbank · Gildenmarkt · Berufe |
+| **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Webseite |
+
+| Ansicht | Inhalt |
+|---|---|
+| **Raid » Übersicht** | Kacheln für Raid, Anwesenheit (Klassen im Tooltip), Beutemethode und Soft-Reserves. Liste aller Spieler mit Gruppe, Rolle, Klasse, Rang, Anmeldung (dabei, Ersatzbank, fehlt noch, nicht angemeldet), Status, Addon-Version, Vorbereitung und Soft-Reserves. Knöpfe für Bereitschaftscheck, Rollenabfrage (nur Leitung und Assistenten), Vorbereitung, Pause und **Countdown** 5 oder 10 Sekunden. |
+| **Raid » Beute » Soft-Reserve** | Alle Reservierungen nach Boss, mit Suche. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
+| **Raid » Beute » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
+| **Raid » Beute » Loot** | Alle im Raid vergebenen Items, als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
+| **Leitung » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. |
+
+Die Ruhmeshalle gibt es nur noch auf der Webseite (`/ea ruhm` nennt den Link).
 
 Die Würfelregeln entsprechen dem Raidplaner:
 - Reserviertes Item: Nur wer es reserviert hat, würfelt (`/roll 100`). Hat es nur eine Person reserviert, bekommt sie es direkt (Knopf „An SR“).
@@ -81,7 +89,7 @@ Die Würfelregeln entsprechen dem Raidplaner:
 Ein Addon kann im Spiel nicht ins Internet. Der Austausch läuft deshalb über Text zum Kopieren und Einfügen. Felder sind mit `;` getrennt, eine Zeile pro Eintrag. Unbekannte Zeilen werden ignoriert, damit das Format später wachsen kann.
 
 ### Webseite → Addon (Raid aus dem Raidplaner)
-Der Raidplaner gibt für einen Raid diesen Text aus; im Spiel unter **Webseite → Raid einfügen**:
+Der Raidplaner gibt für einen Raid diesen Text aus; im Spiel unter **Leitung » Webseite → Raid einfügen**:
 
 ```
 #ELTERNABEND-RAID 1
@@ -115,7 +123,7 @@ termin;42;Hyjal Summit;1794517200;180;12;20;offen
 **Ein Text für alles:** Dieser eine Text bringt Aufstellung, Raidgruppen, Soft-Reserves und die Raidtermine für den Kalender mit. Fügt ihn ein Offizier ein, verteilt das Addon die Termine gleich an die Gilde (nur wenn sich etwas geändert hat). Beide Einfüge-Fenster – „Raid einfügen“ und „Raidtermine einfügen“ – nehmen beide Texte an.
 
 ### Addon → Webseite (Raid-Bericht)
-Das Addon schreibt im Raid automatisch mit (startet beim Betreten einer Raid-Instanz). Unter **Webseite → Bericht erzeugen** entsteht:
+Das Addon schreibt im Raid automatisch mit (startet beim Betreten einer Raid-Instanz). Unter **Leitung » Webseite → Bericht erzeugen** entsteht:
 
 ```
 #ELTERNABEND-BERICHT 1
@@ -148,7 +156,7 @@ Ein Addon kann keine Bilder aus dem Internet laden oder verschicken. Die Bilder 
 „Dem Raid zeigen“ verschickt nur die Kennung des Bildes. Wer eine ältere Addon-Version hat, bekommt den Hinweis, das Addon zu aktualisieren.
 
 ## Der Gilde beitreten per Knopf
-**Gerade keine Zeit für Anfragen?** Im Anfrage-Fenster schaltet **„Stumm“** Fenster und Ton aus (ebenso im Reiter Invite „Fenster bei Anfragen“ oder `/ea anfragen`). Die Anfragen gehen nicht verloren: Sie sammeln sich still im Reiter Invite, mit Plakette am Reiter und an der Minimap. In Dungeons und Raids ist das Fenster von selbst stumm (abschaltbar im Reiter Invite); nach dem Verlassen meldet das Addon, was gewartet hat.
+**Gerade keine Zeit für Anfragen?** Im Anfrage-Fenster schaltet **„Stumm“** Fenster und Ton aus (ebenso unter Leitung » Anfragen „Fenster bei Anfragen“ oder `/ea anfragen`). Die Anfragen gehen nicht verloren: Sie sammeln sich still unter Leitung » Anfragen, mit Plakette am Reiter und an der Minimap. In Dungeons und Raids ist das Fenster von selbst stumm (abschaltbar unter Leitung » Anfragen); nach dem Verlassen meldet das Addon, was gewartet hat.
 
 Wer das Addon hat, aber noch nicht in der Gilde ist, sieht im Start-Reiter den Knopf **„Der Gilde beitreten“**. Ein Klick schreibt `ginv` in einen versteckten, passwortgeschützten Chat-Kanal („ElternabendTreff“). Alle Mitglieder mit Addon, die einladen dürfen, sitzen im Hintergrund darin; bei ihnen erscheint das Gildenanfrage-Fenster mit dem Befehl zum Kopieren. Im Chat sieht man den Kanal nicht – auch keine Meldungen, wer ihn betritt oder verlässt. Wer anfragt, tritt dem Kanal erst mit dem Klick auf den Knopf bei und verlässt ihn nach zwei Minuten wieder; Charaktere ohne Gilde sitzen also nicht dauerhaft darin. Sobald die Person beigetreten ist, verschwindet die Anfrage bei allen. Landet der Kanal beim Einloggen vor Allgemein und Handel (etwa auf Nummer 1), schiebt das Addon ihn automatisch ans Ende der Kanalliste.
 
@@ -157,10 +165,10 @@ Wer das Addon hat, aber noch nicht in der Gilde ist, sieht im Start-Reiter den K
 Zusätzlich flüstert der Knopf `ginv` an die Namen in `Join.INVITERS` (oben in `Join.lua`) – als Rückfallebene. Wer davon offline ist, bekommt nichts; die Meldung „Kein Spieler namens …“ blendet das Addon aus.
 
 ## Gildeneinladung per Flüstern
-Wer dich mit `ginv` anflüstert (Stichwörter im Reiter **Invite** einstellbar, den nur sieht, wer in die Gilde einladen darf), landet in der Anfrageliste. Es zählt nur das Stichwort allein, höchstens mit „bitte“, „pls“ o. Ä. dahinter: „ginv bitte“ und „Gilde?“ sind Anfragen, „Gilde heute Abend?“ nicht. Dann erscheint ein kleines Fenster mit dem fertigen Befehl `/ginvite Anna Sturmwind` zum Kopieren: ins Feld klicken, **Cmd+C** (Windows: Strg+C), dann im Chat **Enter, Cmd+V, Enter**.
+Wer dich mit `ginv` anflüstert (Stichwörter im Reiter **Leitung » Anfragen** einstellbar, den nur sieht, wer in die Gilde einladen darf), landet in der Anfrageliste. Es zählt nur das Stichwort allein, höchstens mit „bitte“, „pls“ o. Ä. dahinter: „ginv bitte“ und „Gilde?“ sind Anfragen, „Gilde heute Abend?“ nicht. Dann erscheint ein kleines Fenster mit dem fertigen Befehl `/ginvite Anna Sturmwind` zum Kopieren: ins Feld klicken, **Cmd+C** (Windows: Strg+C), dann im Chat **Enter, Cmd+V, Enter**.
 - **Den Befehl musst du selbst abschicken.** WoW Forever behält Gildeneinladungen der Blizzard-Oberfläche vor: Weder Addons noch Makros dürfen einladen, und ein Addon darf auch nichts in die Eingabezeile schreiben – sonst blockiert WoW sogar den selbst abgeschickten Befehl („Funktion, die der Blizzard-UI vorbehalten ist“). Das haben wir ausgiebig getestet.
 - Sobald WoW „Ihr habt … eingeladen“ meldet, verschwindet die Anfrage, und die Person bekommt eine Antwort per Flüstern. Eine automatische Begrüßung im Gildenchat gibt es nicht mehr – mit vielen Addons in der Gilde kam sie mehrfach.
-- „Einladen“ im Reiter **Invite** und die Taste „Nächste Gildenanfrage einladen“ (Tastaturbelegung → Elternabend) öffnen das Fenster mit dem Befehl gleich markiert.
+- „Einladen“ im Reiter **Leitung » Anfragen** und die Taste „Nächste Gildenanfrage einladen“ (Tastaturbelegung → Elternabend) öffnen das Fenster mit dem Befehl gleich markiert.
 - Man braucht einen Gildenrang, der einladen darf. Das Addon „InviteOnWhisper“ sollte nicht gleichzeitig auf `ginv` reagieren, sonst kommen doppelte Fenster.
 
 ## Start: Begrüßung und Gildeninfos
@@ -205,9 +213,6 @@ Mit dem Häkchen **„Auch im Gildenchat posten“** (standardmäßig an) schrei
 
 Mit dem Häkchen **„Bei Anmeldung anflüstern lassen“** daneben (standardmäßig aus, auch in den Einstellungen; Idee von Saleos Garthran) flüstert dich jeder, der sich über das Addon für deine Gruppe meldet, zusätzlich an: „[Elternabend] Ich möchte als Tank mit zu Halle der Thanen“. So verpasst du keine Anmeldung, auch wenn das Fenster zu ist; läuft das Spiel im Hintergrund, blinkt außerdem die Taskleiste. Die Flüsternachricht kommt von allen mit Addon ab 4.38.0.
 
-## Ruhmeshalle
-Fällt ein Raidboss zum ersten Mal in einer Gildengruppe (mindestens die Hälfte aus der Gilde), hält das Addon fest: Boss, Schwierigkeit, Raid, Datum und wer dabei war. Die Einträge werden an die ganze Gilde verteilt und beim Einloggen abgeglichen. Zu sehen unter **Raid » Ruhmeshalle** oder mit `/ea ruhm`.
-
 ## Kind wach, gleich zurück
 Solange du in einer Gruppe bist, steht der **Elternknopf** auf dem Bildschirm (verschiebbar):
 - Kleiner Knopf „Kind wach“: **Linksklick 5 Minuten, Rechtsklick 10 Minuten**. Während du weg bist, zeigt er die Restzeit – Linksklick „wieder da“, Rechtsklick 5 Minuten mehr. Die Gruppe sieht, dass du kurz weg bist, mit Timer – am Elternknopf und im Raid-Reiter. Für Spieler ohne Addon geht zusätzlich eine Zeile in den Gruppenchat.
@@ -243,7 +248,7 @@ Wer in Dungeons um Beute würfelt, sieht im Chat viele Zeilen durcheinander. Das
 Standardmäßig ist es **aus**: einschalten unter **Einstellungen » Auf dem Bildschirm » Würfelfenster für Bedarf und Gier**. Danach öffnet und schließt es sich nur auf Wunsch – mit `/ea loot` (oder `/ea würfe`), einer eigenen Taste (siehe Tasten) oder Esc zum Schließen. Das Fenster lässt sich verschieben und am Griff unten rechts größer oder kleiner ziehen; Platz und Größe merkt es sich. Gelesen werden die Beute-Zeilen des Chats mit den Texten des Spiels, das klappt also in jeder Sprache. Ausprobieren ohne Gruppe: `/ea loot test` füllt das Fenster mit drei Beispiel-Gegenständen – gebaut aus den Texten des eigenen Spiels, also zugleich eine Probe, ob sie erkannt werden.
 
 ## Berufe
-Im Reiter **Berufe** siehst du, wer in der Gilde welche Berufe hat – und suchst gezielt: „Heiltrank“ eintippen zeigt alle, die ihn herstellen können, und wer davon online ist. Ein Klick auf einen Charakter zeigt alle seine Rezepte, ein Rechtsklick öffnet ein Flüsterfenster.
+Unter **Handel » Berufe** siehst du, wer in der Gilde welche Berufe hat – und suchst gezielt: „Heiltrank“ eintippen zeigt alle, die ihn herstellen können, und wer davon online ist. Ein Klick auf einen Charakter zeigt alle seine Rezepte, ein Rechtsklick öffnet ein Flüsterfenster.
 - Rechts neben der Suche filterst du nach einem **Beruf**: Wähle z. B. „Lederverarbeitung“, dann siehst du alle, die ihn haben, mit Stufe und Anzahl der Rezepte – die höchste Stufe zuerst. Der Filter gilt auch für die Suche und die Rezeptliste eines Charakters.
 - **Nach Rezepten** (Knopf neben dem Filter): jedes Rezept einmal, daneben alle, die es herstellen können – wer online ist, steht grün vorne. Im Tooltip siehst du den Gegenstand wie im Spiel und die nötigen Materialien; ein Klick zeigt alle Hersteller, dort schickst du per Klick einen Auftrag.
 - **Nach Rüstungsplatz** (Knopf „Alle Plätze“): zeigt nur Rezepte für einen Platz – zum Beispiel alles für den Kopf, zusammen mit dem Berufsfilter etwa alle Leder-Kopfteile der Lederverarbeitung. In der Rezeptliste steht der Platz in einer eigenen Spalte (bei Rüstung und Waffen mit der Art, z. B. „Kopf · Leder“); „Nach Platz sortieren“ ordnet die Liste von Kopf bis Fuß. „Verschiedenes“ zeigt alles, was man nicht anlegt (Rüstungssets, Tränke, Verzauberungen …).
@@ -266,7 +271,7 @@ Klick auf ein Rezept (in der Suche oder in der Rezeptliste eines Charakters) sch
 
 ## Gildenbank
 
-Reiter „Gilde“ » „Gildenbank“ (`/ea bank`): Was liegt in der Gildenbank – und etwas davon bei der Leitung anfragen.
+Reiter „Handel“ » „Gildenbank“ (`/ea bank`): Was liegt in der Gildenbank – und etwas davon bei der Leitung anfragen.
 
 - **Bestand:** Öffnet jemand mit Addon die Gildenbank, liest das Addon die Fächer, die er sehen darf, und verteilt sie an alle (je Fach mit Datum; der neueste Stand gilt). Auslesen geht nur bei offener Bank.
 - **Anfragen:** Gegenstand anklicken, Menge und optional „wofür“ eintragen, „Bei der Leitung anfragen“. Das dürfen alle ab dem Rang „Mitglied“ (Twinks mit dem Rang ihres Mains). Die Anfrage kommt auch an, wenn gerade niemand von der Leitung online ist; höchstens 10 offene Anfragen pro Person.
@@ -277,7 +282,7 @@ Reiter „Gilde“ » „Gildenbank“ (`/ea bank`): Was liegt in der Gildenbank
 
 ## Gildenmarkt
 
-Ein Auktionshaus nur für die Gilde (Reiter „Berufe“ » „Gildenmarkt“, `/ea markt`; Idee von Philipp Wobakoff). Alles zum Festpreis, ohne Gebühren:
+Ein Auktionshaus nur für die Gilde (Reiter „Handel“ » „Gildenmarkt“, `/ea markt`; Idee von Philipp Wobakoff). Alles zum Festpreis, ohne Gebühren:
 
 - **Schaufenster** – bleibt dauerhaft stehen, Preis pro Stück (z. B. Tränke, Bufffood, Materialien). Den Vorrat zählt das Addon in deinen Taschen und deiner Bank und zeigt ihn an („12 da“, „ausverkauft“). Bist du 30 Tage nicht online, verschwindet es.
 - **Einzelangebot** – ein Gegenstand oder Stapel mit Laufzeit 6, 12, 24 oder 48 Stunden (z. B. Ausrüstung). Der erste Kaufwunsch reserviert es.
@@ -301,7 +306,7 @@ Das schwarze Brett der Gilde (`/ea pinnwand`). Jedes Mitglied heftet Zettel an �
 
 **Gegenstände im Zettel:** Steht der Cursor in der Beschreibung oder im Antwortfeld, fügt ein Umschalt-Klick auf einen Gegenstand (Tasche, Berufsfenster, Chat) ihn in den Text ein – etwa ein gefundenes Muster. Im Zettel erscheint er in der Farbe seiner Qualität: Drüberfahren zeigt den Tooltip, ein Klick zeigt ihn groß, Umschalt-Klick verlinkt ihn im Chat. Auf der Webseite steht der Name hervorgehoben in eckigen Klammern.
 
-**Nur für die Gilde:** Pinnwand, Berufe, Gruppensuche und die Raidtermine im Kalender sieht nur ein Charakter, der in der Gilde ist. Den Reiter Raid (mit Soft-Reserve, Taktik, Loot und Ruhmeshalle) sehen außerdem Gäste, solange sie in einer Gruppe oder einem Schlachtzug sind. Die Daten sind zwar für den ganzen Account gespeichert, ein Charakter ohne Gilde oder in einer anderen Gilde bekommt die Reiter aber nicht zu sehen – und gibt auch nichts davon weiter. Wechselt jemand dauerhaft die Gilde (60 Tage kein Charakter mehr in der alten), beginnt das Addon in der neuen ohne die alten Daten.
+**Nur für die Gilde:** Pinnwand, Berufe, Gruppensuche und die Raidtermine im Kalender sieht nur ein Charakter, der in der Gilde ist. Den Reiter Raid (mit Beute und Taktik) sehen außerdem Gäste, solange sie in einer Gruppe oder einem Schlachtzug sind. Die Daten sind zwar für den ganzen Account gespeichert, ein Charakter ohne Gilde oder in einer anderen Gilde bekommt die Reiter aber nicht zu sehen – und gibt auch nichts davon weiter. Wechselt jemand dauerhaft die Gilde (60 Tage kein Charakter mehr in der alten), beginnt das Addon in der neuen ohne die alten Daten.
 
 - Andere melden sich mit einem Klick („Bin dabei“, „Ich helfe“, „Interesse“ …) oder schreiben eine kurze Antwort dran.
 - Der Ersteller hakt ab oder nimmt den Zettel ab; Offiziere (Rang 1–3) können zusätzlich anpinnen und jeden Zettel abnehmen.
@@ -329,7 +334,7 @@ Die Fünfergruppen für einen Raid plant die Gildenleitung auf der Webseite, das
 
 1. **Webseite:** Im Raidplaner beim Raid (mit Offizierspasswort) den Bereich „Raidgruppen planen“ öffnen. Der Vorschlag stellt Tanks und Nahkämpfer nach vorne, Zauberer nach hinten und verteilt die Heiler. Zum Ändern einen Spieler anklicken und dann den Zielplatz – belegte Plätze tauschen. „Gruppen speichern“ legt die Aufstellung fest; ohne Speichern gilt der Vorschlag.
 2. **Übernehmen:** Den Text unter „Für das Addon Elternabend“ kopieren und im Spiel mit „Raid einfügen“ einfügen – die Gruppen stecken mit drin.
-3. **Im Spiel:** Unter **Raid » Raidgruppen** (`/ea raidgruppen`) stehen die acht Gruppen. Wer fehlt oder in der falschen Gruppe steht, ist markiert.
+3. **Im Spiel:** Unter **Raid » Übersicht » Raidgruppen** (`/ea raidgruppen`) stehen die acht Gruppen. Wer fehlt oder in der falschen Gruppe steht, ist markiert.
    - **Fehlende einladen** lädt geplante Spieler ein, die online, aber noch nicht in der Gruppe sind.
    - **Gruppen bauen** sortiert den Schlachtzug in die geplanten Gruppen (Leitung oder Assistenz nötig). Nicht eingeplante Spieler kommen auf freie Plätze.
    - **Im Raid ansagen** schreibt die Gruppen in den Raidchat.
@@ -351,7 +356,7 @@ Jede Art lässt sich unten rechts ein- und ausblenden. Im Start-Reiter steht, ob
 **Raidtermine ins Spiel holen:** Ein Offizier öffnet auf `gilde-elternabend.de/raidplaner.php` (mit Offizierspasswort) den Bereich „Termine fürs Addon“, kopiert den Text und fügt ihn im Kalender mit **Raidtermine einfügen** ein. Das Addon schickt die Termine an alle in der Gilde; wer später einloggt, holt sie sich von einem anderen Mitglied. Angenommen werden nur Termine von Offizieren, die neueren gewinnen.
 
 ## Notizen
-Im Reiter **Notizen** lassen sich beliebig viele Notizen anlegen. Jede kann als kleines Fenster auf den Bildschirm geheftet werden und bleibt dort, auch wenn das Addon-Fenster zu ist – auch nach dem Neu-Einloggen.
+Über den Knopf **Notizen** oben rechts (`/ea notizen`) lassen sich beliebig viele Notizen anlegen. Jede kann als kleines Fenster auf den Bildschirm geheftet werden und bleibt dort, auch wenn das Addon-Fenster zu ist – auch nach dem Neu-Einloggen.
 - Verschieben mit der Maus, Größe über die Ecke unten rechts.
 - Hintergrund von 100 % (deckend) bis 0 % (ganz durchsichtig); bei wenig Hintergrund bekommt die Schrift einen Rand, damit sie lesbar bleibt.
 - „Fixiert“: Die Notiz lässt Mausklicks durch und zeigt keine Knöpfe – praktisch für den Kampf.
@@ -386,7 +391,7 @@ Neben „Alle Spieler“ steht im Reiter **Gilde** der Knopf **„Alle Stufen“
 Das Wappen erscheint im Addon-Menü, oben links im Fenster und am Minimap-Button. Es liegt als `Media/Wappen.tga` im Addon. Ein neues Wappen: Bild als `Grafik/wappen.webp` ablegen und `python3 Grafik/wappen.py` ausführen.
 
 ## Leitung: Gildenchronik
-Den Reiter **Leitung** (`/ea leitung`) sehen nur Offiziere und Gildenleitung. Er hält fest, was sich in der Gilde tut:
+Den Reiter **Leitung** (`/ea leitung`) sehen nur Offiziere und Gildenleitung – wer nur einladen darf, sieht darin nur „Anfragen“. Unter **Chronik**: Er hält fest, was sich in der Gilde tut:
 
 - **Chronik** mit Filter: Eintritte (mit wem eingeladen hat), Austritte (ausgetreten oder entfernt – und von wem), Rangänderungen, Charaktere mit Stufe 60 und **„Wieder da“** – Spieler, die nach langer Pause wieder online sind. Dann gibt es auch eine Meldung im Chat. Ein Klick auf einen Eintrag öffnet das Flüsterfenster – z. B. um nach einem Austritt nachzufragen (klappt, solange er oder sie online ist). Bei einem **Austritt** zeigt der Tooltip, welche Charaktere des Spielers noch in der Gilde sind (sein Main und die übrigen Twinks, bei einem ausgetretenen Main die Twinks, deren Notiz noch auf ihn zeigt). **Rechtsklick** zeigt genau diese Charaktere in der Mitgliederliste.
 - **Die Gilde in Zahlen:** Spieler, Charaktere, gerade online, Stufe 60, Ein- und Austritte der letzten 30 Tage, Klassenverteilung.
@@ -401,7 +406,7 @@ Der Reiter **Gilde** hat zwei Unterreiter: **Mitglieder** (die Gildenliste) und 
 
 ## Erste Schritte
 ## Raidwünsche
-Unter **Gilde » Raidwünsche** sagt jeder, ob er raiden will („Ja, gern“, „Ab und zu“, „Eher nicht“), in welcher Rolle (Tank, Heiler, DD – mehrere möglich) und an welchen Tagen ab welcher Uhrzeit: 9:00, 10:00, 11:30, 14:00, 17:00, 19:00, 20:00 oder 21:00 Uhr (ein Raid dauert etwa zwei Stunden). Wer eine Zeit ankreuzt, ohne „Ja, gern“ gewählt zu haben, bekommt es automatisch. Die Zahl in jedem Feld zeigt, wie viele dann mitraiden würden; Drüberfahren nennt die Namen mit Rolle. Rechts steht die Auswertung für alle: wie viele raiden wollen, welche Rollen zusammenkommen und die beliebtesten Termine („Sa ab 10:00 · 9 würden mitraiden (1 Tank, 2 Heiler, 6 DD)“). Die Gildenleitung kann sie mit „Auswertung kopieren“ z. B. in den Discord stellen. Im Tooltip der Gildenliste steht der Raidwunsch ebenfalls. Die Startzeiten stehen in `Profile.RAID_TIMES` und lassen sich dort ändern.
+Unter **Raid » Raidwünsche** sagt jeder, ob er raiden will („Ja, gern“, „Ab und zu“, „Eher nicht“), in welcher Rolle (Tank, Heiler, DD – mehrere möglich) und an welchen Tagen ab welcher Uhrzeit: 9:00, 10:00, 11:30, 14:00, 17:00, 19:00, 20:00 oder 21:00 Uhr (ein Raid dauert etwa zwei Stunden). Wer eine Zeit ankreuzt, ohne „Ja, gern“ gewählt zu haben, bekommt es automatisch. Die Zahl in jedem Feld zeigt, wie viele dann mitraiden würden; Drüberfahren nennt die Namen mit Rolle. Rechts steht die Auswertung für alle: wie viele raiden wollen, welche Rollen zusammenkommen und die beliebtesten Termine („Sa ab 10:00 · 9 würden mitraiden (1 Tank, 2 Heiler, 6 DD)“). Die Gildenleitung kann sie mit „Auswertung kopieren“ z. B. in den Discord stellen. Im Tooltip der Gildenliste steht der Raidwunsch ebenfalls. Die Startzeiten stehen in `Profile.RAID_TIMES` und lassen sich dort ändern.
 
 Für Neue gibt es auf der Startseite die Zeile **Erste Schritte** (oder `/ea schritte`): Discord beitreten, Main festlegen, Berufe erfassen, Spielzeiten eintragen, Raidtermine ansehen. Main, Berufe und Spielzeiten haken sich von selbst ab; die Zeile verschwindet, sobald alles erledigt ist. Die Gildenleitung sieht im Tooltip der Gildenliste und unter **Leitung » „Erste Schritte“**, wer noch etwas offen hat – und welche Neuen der letzten 30 Tage sich noch gar nicht gemeldet haben (kein Addon oder eine ältere Version).
 
@@ -413,14 +418,14 @@ Oben rechts im Fenster öffnet **„Einstellungen“** (oder `/ea einstellungen`
 - **Töne:** „Töne, wenn jemand auf dich wartet“ (deine Soft-Reserve wird ausgewürfelt, Pause, jemand will in deine Gruppe) und „Übrige Töne“ (Aufträge, Zettel an dich, Taktikbild, Raid-Erinnerung, Gildenanfragen).
 
 Drei Knöpfe stellen alles auf einmal:
-- **„Ruhig“:** Information ja, Unterbrechung nein. Nichts öffnet sich von selbst (Quiz und Gildenanfragen warten auf `/ea quiz` bzw. den Reiter Invite), kein Knopf an der Minimap, der Elternknopf nur, solange jemand weg ist, die Raid-Erinnerung als Zeile im Chat, Töne nur, wenn jemand auf dich wartet. Twinks im Chat, Zettel an dich, Gruppengesuche, Soft-Reserves im Tooltip und das Taktikbild der Leitung bleiben.
+- **„Ruhig“:** Information ja, Unterbrechung nein. Nichts öffnet sich von selbst (Quiz und Gildenanfragen warten auf `/ea quiz` bzw. den Leitung » Anfragen), kein Knopf an der Minimap, der Elternknopf nur, solange jemand weg ist, die Raid-Erinnerung als Zeile im Chat, Töne nur, wenn jemand auf dich wartet. Twinks im Chat, Zettel an dich, Gruppengesuche, Soft-Reserves im Tooltip und das Taktikbild der Leitung bleiben.
 - **„Alles an“:** wie bisher.
 - **„Alles aus“:** ein reines Gildenfenster, das sich nur noch mit `/ea` öffnet.
 
 Der Austausch mit der Gilde (Berufe, Twinks, Pinnwand, Kalender, Antworten auf Bereitschafts- und Versionsabfragen) läuft in jedem Fall weiter. Wer vor dieser Version „Töne“ oder die Pinnwand-Meldungen abgeschaltet hatte, hat danach beide neuen Teile davon aus.
 
 ## Abstimmung
-Unter **Raid » Abstimmung** stellt die Leitung der Gruppe (im Schlachtzug Leiter oder Assistent) eine Frage – frei oder per Schnellwahl („Noch ein Boss?“, „Kurze Pause?“, „Nächste Woche weiter?“). Auf Wunsch steht die Frage auch im Raidchat. Bei allen mit Addon geht ein kleines Fenster mit drei Knöpfen auf: **Dafür**, **Dagegen**, **Passt beides** (abschaltbar in den Einstellungen, dann nur im Reiter). Umentscheiden geht bis zum Ende. Im Reiter sehen alle, wer wie gestimmt hat (Namen in Klassenfarbe) und wer noch fehlt. Haben alle abgestimmt, gibt das Addon der Leitung Bescheid; **„Ergebnis posten“** schreibt es in den Raidchat, z. B. „Ergebnis der Abstimmung „Noch ein Boss?“: 29 dafür, 1 dagegen, 10 passt beides“. Nach zehn Minuten endet eine Abstimmung von selbst.
+Unter **Raid » Übersicht » Abstimmung** stellt die Leitung der Gruppe (im Schlachtzug Leiter oder Assistent) eine Frage – frei oder per Schnellwahl („Noch ein Boss?“, „Kurze Pause?“, „Nächste Woche weiter?“). Auf Wunsch steht die Frage auch im Raidchat. Bei allen mit Addon geht ein kleines Fenster mit drei Knöpfen auf: **Dafür**, **Dagegen**, **Passt beides** (abschaltbar in den Einstellungen, dann nur im Reiter). Umentscheiden geht bis zum Ende. Im Reiter sehen alle, wer wie gestimmt hat (Namen in Klassenfarbe) und wer noch fehlt. Haben alle abgestimmt, gibt das Addon der Leitung Bescheid; **„Ergebnis posten“** schreibt es in den Raidchat, z. B. „Ergebnis der Abstimmung „Noch ein Boss?“: 29 dafür, 1 dagegen, 10 passt beides“. Nach zehn Minuten endet eine Abstimmung von selbst.
 
 ## Quiz
 Für Zeltlager, Lagerfeuer und Wartezeiten: Im Reiter **Raid » Übersicht** öffnet „Quiz“ (oder `/ea quiz`) das Quizfenster. Die Leitung der Gruppe (Raidleitung und Assistenten, in der Fünfergruppe der Anführer) startet die Runde für alle: Das Addon zieht zehn Fragen zufällig aus hundert, bei allen mit Addon geht das Fenster auf, und jeder beantwortet dieselben Fragen – vier Antworten zur Auswahl, 20 Sekunden je Frage. Die Uhr läuft erst nach dem Klick auf „Los geht's“.
@@ -455,7 +460,7 @@ Unter **Optionen » Tastaturbelegung » Elternabend** (eigener Abschnitt, unten 
 | `/ea berufe` | Berufe und Rezepte der Gilde |
 | `/ea gruppen` | Gruppensuche in der Gilde |
 | `/ea gruppenhinweis` | Neue Gruppengesuche im Chat an/aus |
-| `/ea ruhm` | Ruhmeshalle mit den Erstkills |
+| `/ea ruhm` | Link zur Ruhmeshalle auf der Webseite |
 | `/ea pause [Minuten]` | Pause für den ganzen Raid (Leitung), `/ea weiter` beendet sie |
 | `/ea vorbereitung` | Fläschchen, Essen, Rüstung und Verzauberungen prüfen |
 | `/ea notizen` | Notizen öffnen |
@@ -485,7 +490,7 @@ Unter **Optionen » Tastaturbelegung » Elternabend** (eigener Abschnitt, unten 
 | `/ea schritte` | Die „Ersten Schritte“ für neue Mitglieder zeigen |
 | `/ea einstellungen` | Chat-Zusätze, Knöpfe, Meldungen und Töne einzeln an- und abschalten |
 | `/ea quiz` | Quiz öffnen: in der Gruppe startet es die Leitung für alle, allein ist es eine Proberunde |
-| `/ea anfragen` | Fenster und Ton für Gildenanfragen aus- oder einschalten (Anfragen sammeln sich im Reiter Invite) |
+| `/ea anfragen` | Fenster und Ton für Gildenanfragen aus- oder einschalten (Anfragen sammeln sich unter Leitung » Anfragen) |
 | `/ea abgleich` | Stand des Abgleichs über die Mac-App zeigen und den Raid von der Webseite übernehmen |
 | `/ea lagerfeuer` | Zeigt, welche Lagerfeuer-Buffs das Addon an dir erkennt (mit Zauber-IDs) |
 | `/ea raidgruppen` | Geplante Raidgruppen ansehen und im Schlachtzug bauen |

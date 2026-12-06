@@ -30,7 +30,7 @@ local defaults = {
     softres = { items = {} },
     recruit = {      -- Gildeneinladung per Flüstern
         enabled = true,
-        popup = true,          -- Fenster und Ton bei neuen Anfragen (aus = still im Reiter Invite sammeln)
+        popup = true,          -- Fenster und Ton bei neuen Anfragen (aus = still unter Leitung » Anfragen sammeln)
         quietInstance = true,  -- in Dungeons und Raids automatisch stumm
         keywords = "ginv, gildeninvite, gilde",
         reply = "Die Einladung in die Gilde Elternabend ist unterwegs – einfach annehmen. Willkommen!",
@@ -465,9 +465,9 @@ ns.OPTIONS = {
     { key = "raidReminder", label = "Erinnerung kurz vor dem Raid", hint = "eine Zeile im Chat" },
     { key = "raidReminderScreen", label = "Erinnerung auch groß in der Bildschirmmitte", hint = "mit Ton" },
     { key = "quizOpen", label = "Quizfenster öffnen, wenn die Leitung startet", hint = "sonst mit /ea quiz" },
-    { key = "voteOpen", label = "Abstimmungsfenster öffnen, wenn die Leitung fragt", hint = "sonst unter Raid » Abstimmung" },
+    { key = "voteOpen", label = "Abstimmungsfenster öffnen, wenn die Leitung fragt", hint = "sonst unter Raid » Übersicht » Abstimmung" },
     { key = "recruitPopup", label = "Fenster bei Gildenanfragen",
-        hint = "sonst still im Reiter Invite",
+        hint = "sonst still unter Leitung » Anfragen",
         get = function() return ns.db.recruit.popup ~= false end,
         set = function(on)
             ns.db.recruit.popup = on
@@ -571,7 +571,7 @@ local function Help()
     ns.Print("Befehle:")
     print("  /ea – Fenster öffnen/schließen")
     print("  /ea start | raid | sr | loot | beute | taktik | gruppen | gilde | kalender | pinnwand | berufe | notizen | invite – Bestimmten Reiter öffnen")
-    print("  /ea ruhm – Ruhmeshalle: die Erstkills der Gilde")
+    print("  /ea ruhm – Ruhmeshalle (auf der Webseite)")
     print("  /ea markt – Gildenmarkt: Angebote der Gilde ansehen, kaufen und selbst etwas einstellen")
     print("  /ea bank – Gildenbank: Bestand ansehen und etwas bei der Leitung anfragen")
     print("  /ea einstellungen – Chat-Zusätze, Knöpfe auf dem Bildschirm, Meldungen und Töne einzeln an- und abschalten")
@@ -641,7 +641,7 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns.db.groups.notify = not ns.db.groups.notify
         ns.Print("Neue Gruppengesuche im Chat: " .. (ns.db.groups.notify and "an" or "aus"))
     elseif cmd == "ruhm" or cmd == "ruhmeshalle" then
-        ns.UI:ShowFame()
+        ns.Print("Die Ruhmeshalle steht auf der Webseite: " .. ns.WEBSITE .. "/ruhmeshalle.html")
     elseif cmd == "pause" then
         ns.Pause:Start(tonumber(rest) or 5)
     elseif cmd == "weiter" then

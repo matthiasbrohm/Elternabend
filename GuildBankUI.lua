@@ -1,4 +1,4 @@
--- Elternabend: Reiter „Gilde“ » „Gildenbank“
+-- Elternabend: Reiter „Handel“ » „Gildenbank“
 -- Links Bestand oder Anfragen (umschaltbar), rechts das Anfrageformular bzw. die gewählte Anfrage mit den
 -- Knöpfen für Offiziere (Freigeben, Ablehnen, Aus der Bank holen, Brief vorbereiten, Erledigt).
 local _, ns = ...
@@ -582,7 +582,7 @@ function UI:ShowBankPickup()
             end, function(got, failed)
                 f.go:SetEnabled(true)
                 if failed == 0 then
-                    f.status:SetText(T.Hex("green", "Alles in deinen Taschen.") .. " Weiter am Briefkasten: Gilde » Gildenbank » Anfragen » „Brief vorbereiten“.")
+                    f.status:SetText(T.Hex("green", "Alles in deinen Taschen.") .. " Weiter am Briefkasten: Handel » Gildenbank » Anfragen » „Brief vorbereiten“.")
                     f.go:Hide()
                     f.close:SetText("Schließen")
                 else
