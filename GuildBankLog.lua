@@ -32,6 +32,7 @@ local function DB()
     db.tabs = db.tabs or {}     -- [Fach] = { Einträge, älteste zuerst }
     db.money = db.money or {}
     db.tabNames = db.tabNames or {}
+    if not next(db.tabs) and not db.money[1] then db.v = db.v or 2 end -- neu: gleich aktuelles Format
     return db
 end
 Log.DB = DB
@@ -47,6 +48,21 @@ end
 local function ItemKey(link)
     return tostring(link or ""):match("|H(item:[%-%d:]+)") or tostring(link or "")
 end
+
+-- Kennung eines Gegenstands fürs Zusammenführen: Gegenstands-ID und Zufallswert („… des Bären“).
+-- Nicht der ganze Itemstring – der enthält Stufe und Spezialisierung dessen, der das Protokoll liest,
+-- und wäre bei jedem Charakter anders (dann doppelte Einträge).
+function Log.ItemSig(item)
+    item = tostring(item or "")
+    local id, suffix = item:match("item:(%-?%d+):[^:]*:[^:]*:[^:]*:[^:]*:[^:]*:([%-%d]*)")
+    if not id then id = item:match("item:(%-?%d+)") end
+    return (id or item) .. ":" .. (suffix or "")
+end
+
+local function ItemEntrySig(e)
+    return table.concat({ e.kind, e.who, Log.ItemSig(e.item), e.count, tostring(e.from), tostring(e.to) }, "|")
+end
+Log.ItemEntrySig = ItemEntrySig
 
 function Log.ItemName(link)
     return tostring(link or ""):match("|h%[(.-)%]|h") or "?"
@@ -113,7 +129,7 @@ function Log:ReadTab(tab)
             local age, slack = Log.Age(y, mo, d, h)
             local e = { t = now - age, slack = slack, kind = kind, who = who or "?", item = ItemKey(link),
                 name = Log.ItemName(link), count = tonumber(count) or 1, tab = tab, from = tonumber(tab1), to = tonumber(tab2) }
-            e.sig = table.concat({ kind, e.who, e.item, e.count, tostring(tab1), tostring(tab2) }, "|")
+            e.sig = ItemEntrySig(e)
             fresh[#fresh + 1] = e
         end
     end
@@ -215,7 +231,8 @@ function Log:Encode(list)
             out[#out + 1] = table.concat({ "G", e.t, e.kind, Clean(e.who, 50), e.amount }, "^")
         else
             out[#out + 1] = table.concat({ "I", e.tab, e.t, e.kind, Clean(e.who, 50), Clean(e.item, 80), Clean(e.name, 80), e.count,
-                e.from or "", e.to or "", e.req and Clean(e.req.who, 50) or "", e.req and Clean(e.req.note, 80) or "" }, "^")
+                e.from or "", e.to or "", e.req and Clean(e.req.who, 50) or "", e.req and Clean(e.req.note, 80) or "",
+                e.req and Clean(e.req.id or "", 20) or "" }, "^")
         end
     end
     return table.concat(out, "~")
@@ -241,8 +258,8 @@ function Log:Decode(data)
         elseif f[1] == "I" and tonumber(f[2]) and tonumber(f[3]) and f[4] ~= "" then
             local e = { tab = tonumber(f[2]), t = tonumber(f[3]), kind = f[4], who = f[5], item = f[6], name = f[7],
                 count = tonumber(f[8]) or 1, from = tonumber(f[9]), to = tonumber(f[10]) }
-            if f[11] and f[11] ~= "" then e.req = { who = f[11], note = f[12] or "" } end
-            e.sig = table.concat({ e.kind, e.who, e.item, e.count, tostring(e.from), tostring(e.to) }, "|")
+            if f[11] and f[11] ~= "" then e.req = { who = f[11], note = f[12] or "", id = (f[13] ~= "" and f[13]) or nil } end
+            e.sig = ItemEntrySig(e)
             items[#items + 1] = e
         elseif f[1] == "G" and tonumber(f[2]) and f[3] ~= "" then
             local e = { t = tonumber(f[2]), kind = f[3], who = f[4], amount = tonumber(f[5]) or 0 }
@@ -465,7 +482,38 @@ pcall(ns.On, ns, "GUILDBANKLOG_UPDATE", function()
     end)
 end)
 
-ns:Listen("INIT", function() Log:Prune() end)
+-- Einmalig (Version 2): Doppelte aus früheren Versionen entfernen – dort hing die Stufe des Lesers am Gegenstand,
+-- dieselbe Bewegung kam also von jedem Charakter einmal. Gleiche Lesart (gleicher Itemstring) bleibt einzeln
+-- (echte Mehrfach-Bewegungen), verschiedene Lesarten werden gepaart. Anfrage-Verknüpfungen werden neu gesetzt.
+function Log:Migrate()
+    local db = DB()
+    if (db.v or 1) >= 2 then return end
+    for tab, list in pairs(db.tabs) do
+        local groups, order = {}, {}
+        for _, e in ipairs(list) do
+            local key = e.item or ""
+            if not groups[key] then groups[key] = {}; table.insert(order, key) end
+            e.sig = ItemEntrySig(e)
+            e.req = nil
+            table.insert(groups[key], e)
+        end
+        table.sort(order, function(a, b) return #groups[a] > #groups[b] end)
+        local fresh = {}
+        for _, key in ipairs(order) do
+            table.sort(groups[key], function(a, b) return a.t < b.t end)
+            Log.Absorb(fresh, groups[key], MAX_ITEMS)
+        end
+        db.tabs[tab] = fresh
+    end
+    for _, e in ipairs(db.money) do e.sig = table.concat({ e.kind, e.who, e.amount }, "|") end
+    db.v = 2
+    self:Annotate()
+end
+
+ns:Listen("INIT", function()
+    Log:Migrate()
+    Log:Prune()
+end)
 
 ns:On("PLAYER_LOGIN", function()
     C_Timer.After(60 + math.random() * 30, function() Log:RequestSync() end)

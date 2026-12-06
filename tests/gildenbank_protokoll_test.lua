@@ -197,3 +197,40 @@ test("Gildenbank-Protokoll: Entnahme für eine Anfrage zeigt, für wen und wofü
     check(p.det.info:GetText():find("Für die Anfrage von Beta Lux", 1, true), p.det.info:GetText())
     noErrors(w)
 end)
+
+test("Gildenbank-Protokoll: gleiche Bewegung, von Charakteren mit anderer Stufe gelesen, zählt nur einmal", function()
+    local w = Welt()
+    local L = w.ns.GuildBankLog
+    local BAG60 = "|cffffffff|Hitem:5763::::::::60:::::|h[Rote Wolltasche]|h|r"
+    local BAG23 = "|cffffffff|Hitem:5763::::::::23:::::|h[Rote Wolltasche]|h|r"
+    local logs = { { { "deposit", "Yuuki Lutschkiesel", BAG60, 1, 1, nil, 0, 0, 0, 3 }, { "deposit", "Yuuki Lutschkiesel", BAG60, 1, 1, nil, 0, 0, 0, 3 } } }
+    Bank(w, logs, {})
+    Open(w)
+    equal(#L:Items(), 2)
+    -- derselbe Spieler auf einem Twink mit Stufe 23 liest dasselbe Protokoll
+    logs[1] = { { "deposit", "Yuuki Lutschkiesel", BAG23, 1, 1, nil, 0, 0, 0, 3 }, { "deposit", "Yuuki Lutschkiesel", BAG23, 1, 1, nil, 0, 0, 0, 3 } }
+    Open(w)
+    equal(#L:Items(), 2)
+    -- und von einem anderen Spieler geschickt
+    equal(L:Receive(L:Encode(L:Items())), 0)
+    noErrors(w)
+end)
+
+test("Gildenbank-Protokoll: Doppelte aus älteren Versionen werden einmalig entfernt", function()
+    local w = Welt()
+    local L = w.ns.GuildBankLog
+    local now = w.env.time()
+    local function E(item, t) return { kind = "deposit", who = "Yuuki Lutschkiesel", item = item, name = "Rote Wolltasche", count = 1, tab = 1, t = t,
+        sig = "alt|" .. item } end
+    local db = L.DB()
+    db.v = nil
+    db.tabs[1] = {
+        E("item:5763::::::::60:::::", now - 3 * 3600), E("item:5763::::::::60:::::", now - 3 * 3600), E("item:5763::::::::60:::::", now - 3 * 3600),
+        E("item:5763::::::::23:::::", now - 3 * 3600), E("item:5763::::::::23:::::", now - 3 * 3600),
+        E("item:5763::::::::41:::::", now - 2 * 3600),
+    }
+    L:Migrate()
+    equal(#L:Items(), 3) -- drei echte Einlagerungen, der Rest doppelt
+    equal(db.v, 2)
+    noErrors(w)
+end)
