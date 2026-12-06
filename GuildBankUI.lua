@@ -396,22 +396,49 @@ function UI:CreateGuildBankPanel()
             Place(d.only, 14, y)
             return
         end
-        d.kicker:SetText("ENTNAHMEN FÜR ANFRAGEN")
+        d.kicker:SetText("ENTNAHMEN FÜR ANFRAGEN · 14 TAGE")
         d.icon:SetTexture(nil)
         d.name:SetText("Für wen wurde was geholt?")
+        -- Nach Empfänger gruppiert, gleiche Gegenstände zusammengezählt; der Anlass („Wofür“) klein darunter
         local since = time() - 14 * 86400
-        local list = L:Items(function(x) return x.req and x.t >= since end)
-        for i, x in ipairs(list) do
-            if i > 10 then table.insert(lines, T.Hex("muted", "… und " .. (#list - 10) .. " weitere")); break end
-            table.insert(lines, T.Hex("red", "−" .. x.count) .. " " .. x.name .. T.Hex("muted", "  →  ") .. T.Hex("goldBright", ns.ShortName(x.req.who)))
-            if x.req.note ~= "" then table.insert(lines, T.Hex("muted", "     „" .. x.req.note .. "“")) end
+        local byWho, order = {}, {}
+        for _, x in ipairs(L:Items(function(x) return x.req and x.kind == "withdraw" and x.t >= since end)) do
+            local who = ns.ShortName(x.req.who) or "?"
+            local g = byWho[who]
+            if not g then
+                g = { who = who, items = {}, list = {}, t = x.t }
+                byWho[who] = g
+                table.insert(order, g)
+            end
+            local key = x.name .. "|" .. (x.req.note or "")
+            local it = g.items[key]
+            if not it then
+                it = { name = x.name, note = x.req.note or "", n = 0 }
+                g.items[key] = it
+                table.insert(g.list, it)
+            end
+            it.n = it.n + x.count
         end
-        if #list == 0 then
+        local MAX_LINES = 18
+        for gi, g in ipairs(order) do
+            if #lines >= MAX_LINES then
+                table.insert(lines, T.Hex("muted", "… und " .. (#order - gi + 1) .. " weitere – Suche nach dem Namen zeigt alles"))
+                break
+            end
+            if gi > 1 then table.insert(lines, " ") end
+            table.insert(lines, T.Hex("goldBright", g.who) .. T.Hex("muted", "  ·  " .. L.When(g.t)))
+            for _, it in ipairs(g.list) do
+                local name = it.name
+                if #name > 38 then name = name:sub(1, 36):gsub("[\192-\255][\128-\191]*$", "") .. "…" end
+                table.insert(lines, "   " .. it.n .. "x  " .. name)
+                if it.note ~= "" then table.insert(lines, T.Hex("muted", "       „" .. it.note .. "“")) end
+            end
+        end
+        if #order == 0 then
             table.insert(lines, T.Hex("muted", "In den letzten 14 Tagen nichts für Anfragen entnommen."))
         end
         table.insert(lines, " ")
-        table.insert(lines, T.Hex("muted", "Das Spiel speichert keine Kommentare zu Bewegungen. Holt die Leitung einen angefragten Gegenstand "
-            .. "heraus, verknüpft das Addon die Entnahme mit der Anfrage – mit dem Text aus „Wofür“.\n\nLinks eine Zeile anklicken: Einzelheiten."))
+        table.insert(lines, T.Hex("muted", "Links eine Zeile anklicken: Einzelheiten."))
         d.info:SetText(table.concat(lines, "\n"))
         if p.person then
             d.only:SetText("Alle zeigen")

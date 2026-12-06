@@ -32,7 +32,7 @@ local function DB()
     db.tabs = db.tabs or {}     -- [Fach] = { Einträge, älteste zuerst }
     db.money = db.money or {}
     db.tabNames = db.tabNames or {}
-    if not next(db.tabs) and not db.money[1] then db.v = db.v or 2 end -- neu: gleich aktuelles Format
+    if not next(db.tabs) and not db.money[1] then db.v = db.v or 3 end -- neu: gleich aktuelles Format
     return db
 end
 Log.DB = DB
@@ -59,8 +59,17 @@ function Log.ItemSig(item)
     return (id or item) .. ":" .. (suffix or "")
 end
 
+-- Wer: ohne Realm und Groß-/Kleinschreibung – je nach Client steht „Name“ oder „Name-Realm“ im Protokoll
+local function WhoSig(who)
+    return ns.Lower(ns.ShortName(tostring(who or "?")) or "?")
+end
+
 local function ItemEntrySig(e)
-    return table.concat({ e.kind, e.who, Log.ItemSig(e.item), e.count, tostring(e.from), tostring(e.to) }, "|")
+    return table.concat({ e.kind, WhoSig(e.who), Log.ItemSig(e.item), e.count, tostring(e.from), tostring(e.to) }, "|")
+end
+
+local function MoneyEntrySig(e)
+    return table.concat({ e.kind, WhoSig(e.who), e.amount }, "|")
 end
 Log.ItemEntrySig = ItemEntrySig
 
@@ -71,7 +80,7 @@ end
 -- Wie weit dürfen die Zeiten desselben Eintrags auseinanderliegen? (so grob, wie das Spiel sie angibt)
 local function Tolerance(t, now)
     local age = now - t
-    if age < 20 * 3600 then return 2.5 * 3600 end
+    if age < 20 * 3600 then return 3 * 3600 end
     if age < 25 * 86400 then return 27 * 3600 end
     return 33 * 86400
 end
@@ -149,7 +158,7 @@ function Log:ReadMoney()
         if kind then
             local age, slack = Log.Age(y, mo, d, h)
             local e = { t = now - age, slack = slack, prec = slack > 3 * 3600 and "d" or nil, kind = kind, who = who or "?", amount = tonumber(amount) or 0 }
-            e.sig = table.concat({ kind, e.who, e.amount }, "|")
+            e.sig = MoneyEntrySig(e)
             fresh[#fresh + 1] = e
         end
     end
@@ -171,7 +180,15 @@ function Log:Annotate()
     -- schon verknüpfte Mengen abziehen
     for _, e in ipairs(items) do
         if e.req then
-            for _, q in ipairs(reqs) do if q.r.id == e.req.id then q.left = q.left - e.count end end
+            for _, q in ipairs(reqs) do
+                -- von anderen ohne Anfrage-ID geschickt: über Empfänger, Gegenstand und Text zuordnen
+                local same = e.req.id and q.r.id == e.req.id
+                    or not e.req.id and q.id == ns.Market.ItemID(e.item) and ns.SameName(q.r.who, e.req.who) and (q.r.note or "") == (e.req.note or "")
+                if same then
+                    q.left = q.left - e.count
+                    break
+                end
+            end
         end
     end
     -- erst genau passende Mengen, dann Teilmengen (geteilte Stapel); älteste zuerst
@@ -266,7 +283,7 @@ function Log:Decode(data)
             items[#items + 1] = e
         elseif f[1] == "G" and tonumber(f[2]) and f[3] ~= "" then
             local e = { t = tonumber(f[2]), kind = f[3], who = f[4], amount = tonumber(f[5]) or 0, prec = f[6] == "d" and "d" or nil }
-            e.sig = table.concat({ e.kind, e.who, e.amount }, "|")
+            e.sig = MoneyEntrySig(e)
             money[#money + 1] = e
         end
     end
@@ -496,16 +513,16 @@ pcall(ns.On, ns, "GUILDBANKLOG_UPDATE", function()
     end)
 end)
 
--- Einmalig (Version 2): Doppelte aus früheren Versionen entfernen – dort hing die Stufe des Lesers am Gegenstand,
+-- Einmalig (Version 3): Doppelte aus früheren Versionen entfernen – Itemstring mit Stufe des Lesers, Name mit/ohne Realm – dort hing die Stufe des Lesers am Gegenstand,
 -- dieselbe Bewegung kam also von jedem Charakter einmal. Gleiche Lesart (gleicher Itemstring) bleibt einzeln
 -- (echte Mehrfach-Bewegungen), verschiedene Lesarten werden gepaart. Anfrage-Verknüpfungen werden neu gesetzt.
 function Log:Migrate()
     local db = DB()
-    if (db.v or 1) >= 2 then return end
+    if (db.v or 1) >= 3 then return end
     for tab, list in pairs(db.tabs) do
         local groups, order = {}, {}
         for _, e in ipairs(list) do
-            local key = e.item or ""
+            local key = (e.item or "") .. "|" .. tostring(e.who)
             if not groups[key] then groups[key] = {}; table.insert(order, key) end
             e.sig = ItemEntrySig(e)
             e.req = nil
@@ -519,8 +536,22 @@ function Log:Migrate()
         end
         db.tabs[tab] = fresh
     end
-    for _, e in ipairs(db.money) do e.sig = table.concat({ e.kind, e.who, e.amount }, "|") end
-    db.v = 2
+    -- Gold genauso: verschiedene Schreibweisen des Namens paaren
+    local mgroups, morder = {}, {}
+    for _, e in ipairs(db.money) do
+        local key = tostring(e.who)
+        if not mgroups[key] then mgroups[key] = {}; table.insert(morder, key) end
+        e.sig = MoneyEntrySig(e)
+        table.insert(mgroups[key], e)
+    end
+    table.sort(morder, function(a, b) return #mgroups[a] > #mgroups[b] end)
+    local money = {}
+    for _, key in ipairs(morder) do
+        table.sort(mgroups[key], function(a, b) return a.t < b.t end)
+        Log.Absorb(money, mgroups[key], MAX_MONEY)
+    end
+    db.money = money
+    db.v = 3
     self:Annotate()
 end
 

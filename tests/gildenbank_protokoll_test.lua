@@ -237,6 +237,45 @@ test("Gildenbank-Protokoll: Doppelte aus älteren Versionen werden einmalig entf
     }
     L:Migrate()
     equal(#L:Items(), 3) -- drei echte Einlagerungen, der Rest doppelt
-    equal(db.v, 2)
+    equal(db.v, 3)
+    noErrors(w)
+end)
+
+test("Gildenbank-Protokoll: Name mit oder ohne Realm zählt als dieselbe Bewegung", function()
+    local w = Welt()
+    local L = w.ns.GuildBankLog
+    Bank(w, { { { "withdraw", "Alpha Elternabend", LEATHER, 1, 1, nil, 0, 0, 0, 1 } } }, { { "deposit", "Alpha Elternabend", 500, 0, 0, 0, 1 } })
+    Open(w)
+    equal(#L:Items(), 1)
+    local items = L:Items()
+    local copy = { { tab = 1, t = items[1].t, kind = "withdraw", who = "Alpha Elternabend-WoWForever", item = items[1].item, name = items[1].name, count = 1, from = 1 } }
+    copy[1].sig = L.ItemEntrySig(copy[1])
+    equal(L:Receive(L:Encode(copy)), 0)
+    -- alte Daten mit Realm-Doppel werden beim Umstellen bereinigt
+    local db = L.DB()
+    table.insert(db.tabs[1], { tab = 1, t = items[1].t, kind = "withdraw", who = "Alpha Elternabend-WoWForever", item = items[1].item, name = items[1].name, count = 1, from = 1, sig = "alt" })
+    table.insert(db.money, { t = L:Money()[1].t, kind = "deposit", who = "Alpha Elternabend-WoWForever", amount = 500, sig = "alt" })
+    db.v = 2
+    L:Migrate()
+    equal(#L:Items(), 1)
+    equal(#L:Money(), 1)
+    noErrors(w)
+end)
+
+test("Gildenbank-Protokoll: rechts nach Empfänger gruppiert und zusammengezählt", function()
+    local w = Welt()
+    local now = w.env.time()
+    w.ns.db.guildbank.records["r9"] = { kind = "R", id = "r9", who = "Beta Lux", created = now - 5 * 3600, updated = now - 1800,
+        item = "item:8170::::::::60:::::", name = "Unverwüstliches Leder", quality = 1, qty = 2, note = "für Taschen",
+        st = "versandt", by = "Anna Sturmwind" }
+    Bank(w, { { { "withdraw", "Anna Sturmwind", LEATHER, 1, 1, nil, 0, 0, 0, 2 }, { "withdraw", "Anna Sturmwind", LEATHER, 1, 1, nil, 0, 0, 0, 2 } } }, {})
+    Open(w)
+    w.ns.UI:Show("gildenbank")
+    local p = w.ns.UI.panels.gildenbank
+    p.view = "protokoll"
+    p:Refresh()
+    local info = p.det.info:GetText()
+    check(info:find("Beta Lux", 1, true) and info:find("2x  Unverwüstliches Leder", 1, true), info)
+    check(not info:find("→", 1, true), info)
     noErrors(w)
 end)
