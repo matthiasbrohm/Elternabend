@@ -25,6 +25,13 @@ local function Tresor(w, tabs)
     w.env.QueryGuildBankTab = function() end
     w.env.GetGuildBankItemLink = function(tab, slot) local s = tabs[tab].slots[slot] return s and s[1] end
     w.env.GetGuildBankItemInfo = function(tab, slot) local s = tabs[tab].slots[slot] return 0, s and s[2] end
+    -- Protokolle wie im Spiel (leer), damit auch das Auslesen der Protokolle mitläuft
+    w.env.QueryGuildBankLog = function() end
+    w.env.GetNumGuildBankTransactions = function() return 0 end
+    w.env.GetGuildBankTransaction = function() return nil end
+    w.env.GetNumGuildBankMoneyTransactions = function() return 0 end
+    w.env.GetGuildBankMoneyTransaction = function() return nil end
+    w.env.GetGuildBankMoney = function() return 0 end
 end
 
 local function Send(from, to, id)
@@ -258,4 +265,30 @@ test("Gildenbank: verständlicher Hinweis, warum man nicht anfragen darf", funct
     local twink = B:RequestBlock("Ragna Goldlicht")
     check(twink and twink:find("keinem Main zugeordnet", 1, true), tostring(twink))
     noErrors(w)
+end)
+
+test("Gildenbank: /ea holen öffnet das Fenster von Hand oder sagt, warum nicht", function()
+    local officer = Welt("Anna Sturmwind")
+    Tresor(officer, { { name = "Mats", slots = { [1] = { LEATHER, 20 } } } })
+    officer:clear()
+    officer:slash("/ea holen")
+    seen(officer, "print", "Öffne zuerst die Gildenbank")
+    officer:fire("GUILDBANKFRAME_OPENED")
+    officer:advance(5)
+    officer:clear()
+    officer:slash("/ea holen")
+    seen(officer, "print", "Keine freigegebene Anfrage")
+    local member = Welt("Beta Lux")
+    Send(officer, member, "t1")
+    local _, r = member.ns.GuildBank:Ask(member.ns.GuildBank:Stock()[1].item, 2)
+    Send(member, officer, r.id)
+    officer:clear()
+    officer:slash("/ea holen")
+    seen(officer, "print", "warten noch auf „Freigeben“")
+    officer.ns.GuildBank:Decide(r.id, "frei")
+    officer.ns.GuildBank.taken = { [r.id] = true } -- schon geholt in dieser Sitzung
+    officer:slash("/ea holen")
+    local f = officer.ns.UI.bankPickup
+    check(f and f:IsShown(), "Fenster fehlt")
+    noErrors(officer)
 end)

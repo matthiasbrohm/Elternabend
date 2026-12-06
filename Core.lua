@@ -574,6 +574,7 @@ local function Help()
     print("  /ea ruhm – Ruhmeshalle (auf der Webseite)")
     print("  /ea markt – Gildenmarkt: Angebote der Gilde ansehen, kaufen und selbst etwas einstellen")
     print("  /ea bank – Gildenbank: Bestand ansehen und etwas bei der Leitung anfragen")
+    print("  /ea holen – an der Gildenbank (Offiziere): Fenster „Alles holen“ öffnen bzw. sagen, warum es nicht kommt")
     print("  /ea einstellungen – Chat-Zusätze, Knöpfe auf dem Bildschirm, Meldungen und Töne einzeln an- und abschalten")
     print("  /ea design – Design des Addons wählen (Elternabend, Allianz, Horde, Klassisch)")
     print("  /ea pause [Minuten] – Pause für den ganzen Raid (Leitung), /ea weiter beendet sie")
@@ -709,6 +710,8 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns.Post:Debug()
     elseif cmd == "bank" or cmd == "gildenbank" then
         ns.UI:Show("gildenbank")
+    elseif cmd == "holen" then
+        ns.GuildBank:PickupCommand()
     elseif cmd == "fertigkeiten" then
         ns.Professions:DebugSkills()
     elseif cmd == "markt" or cmd == "gildenmarkt" or cmd == "ah" then

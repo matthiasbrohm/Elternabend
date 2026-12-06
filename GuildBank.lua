@@ -324,7 +324,15 @@ function Bank:BankOpened()
     if ns.GuildBankLog then ns.GuildBankLog:Query() end
     ns:Fire("GUILDBANK_UPDATE")
     -- Nach dem Auslesen: freigegebene Anfragen zum Holen anbieten (Fenster neben der Bank)
-    C_Timer.After(3.5, function() if Bank.bankOpen then ns:Fire("GUILDBANK_READY") end end)
+    C_Timer.After(3.5, function()
+        if not Bank.bankOpen then return end
+        local n = #Bank:ToTake()
+        if n > 0 and not Bank.pickupHinted then
+            Bank.pickupHinted = true
+            ns.Print(n .. (n == 1 and " freigegebene Anfrage" or " freigegebene Anfragen") .. " zum Holen – Fenster „Alles holen“ neben der Gildenbank (sonst /ea holen).")
+        end
+        ns:Fire("GUILDBANK_READY")
+    end)
 end
 
 -- Freigegebene Anfragen, die noch nicht in dieser Sitzung geholt wurden
@@ -366,6 +374,25 @@ function Bank:TakeAll(list, progress, done)
     end
     self.taken = self.taken or {}
     Next()
+end
+
+-- /ea holen: Fenster „Alles holen“ von Hand öffnen – oder sagen, warum es nichts zu holen gibt
+function Bank:PickupCommand()
+    if not self:AmOfficer() then ns.Print("Aus der Gildenbank holen dürfen nur Offiziere und Gildenleitung.") return end
+    if not self.bankOpen then ns.Print("Öffne zuerst die Gildenbank.") return end
+    local free = self:Requests(function(r) return r.st == "frei" end)
+    local list = self:ToTake()
+    if #free == 0 then
+        local new = #self:Requests(function(r) return r.st == "neu" end)
+        ns.Print("Keine freigegebene Anfrage zum Holen." .. (new > 0 and (" " .. new .. " Anfrage(n) warten noch auf „Freigeben“ (Handel » Gildenbank » Anfragen).") or ""))
+        return
+    end
+    if #list == 0 then
+        -- Schon in dieser Sitzung geholt: noch einmal anbieten (z. B. wenn danach etwas schiefging)
+        self.taken = {}
+        list = self:ToTake()
+    end
+    ns:Fire("GUILDBANK_READY")
 end
 
 function Bank:BankClosed()
