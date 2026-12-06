@@ -165,9 +165,15 @@ test("Gildenbank-Protokoll: Münzen und Zeitangaben", function()
     local L = w.ns.GuildBankLog
     check(L.Coins(1234567):find("^123"), L.Coins(1234567))
     check(L.Coins(5):find("^5"), L.Coins(5))
-    local now = 1800000000
-    equal(L.When(now - 3 * 3600, now), "vor 3 Std")
-    equal(L.When(now - 30 * 3600, now), "vor 1 Tag")
+    local now = w.env.time()
+    local h = tonumber(w.env.date("%H", now - 3 * 3600))
+    if h >= 1 then
+        equal(L.When(now - 3 * 3600, now), "heute " .. (h - 1) .. "–" .. h .. " Uhr")
+    end
+    check(L.When(now - 30 * 3600, now):find("Uhr", 1, true), L.When(now - 30 * 3600, now))
+    check(L.When(now - 10 * 86400, now):match("^%d%d%.%d%d%. "), L.When(now - 10 * 86400, now))
+    -- nur auf den Tag bekannt: keine Uhrzeit vortäuschen
+    equal(L.When(now - 10 * 86400, now, "d"), w.env.date("%d.%m.", now - 10 * 86400))
     noErrors(w)
 end)
 

@@ -83,22 +83,22 @@ function UI:CreateGuildBankPanel()
     p.reqList = MakeList(reqCols)
     -- Protokoll (für alle): Gegenstände über alle Fächer und Gold
     p.logList = MakeList({
-        { key = "when", label = "Wann", x = 4, w = 80 },
-        { key = "who", label = "Wer", x = 88, w = 120 },
-        { key = "icon", x = 212, icon = true },
-        { key = "name", label = "Gegenstand", x = 236, w = 330 },
-        { key = "tab", label = "Fach", x = 570 },
+        { key = "when", label = "Wann", x = 4, w = 128 },
+        { key = "who", label = "Wer", x = 136, w = 120 },
+        { key = "icon", x = 260, icon = true },
+        { key = "name", label = "Gegenstand", x = 284, w = 300 },
+        { key = "tab", label = "Fach", x = 590 },
     })
     p.goldList = MakeList({
-        { key = "when", label = "Wann", x = 4, w = 80 },
-        { key = "who", label = "Wer", x = 88, w = 140 },
-        { key = "what", label = "Was", x = 232, w = 120 },
-        { key = "amount", label = "Betrag", x = 356 },
+        { key = "when", label = "Wann", x = 4, w = 128 },
+        { key = "who", label = "Wer", x = 136, w = 140 },
+        { key = "what", label = "Was", x = 280, w = 110 },
+        { key = "amount", label = "Betrag", x = 394 },
     })
     p.goldList.onEnter = function(row, e)
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
         GameTooltip:AddLine((L.MONEY_LABEL[e.kind] or e.kind) .. ": " .. L.Coins(e.amount))
-        GameTooltip:AddLine(ns.ShortName(e.who) .. "  ·  " .. date("%d.%m. %H:%M", e.t) .. " (ungefähr)", 1, 1, 1)
+        GameTooltip:AddLine(ns.ShortName(e.who) .. "  ·  " .. L.When(e.t, nil, e.prec), 1, 1, 1)
         GameTooltip:AddLine("Klick: Übersicht für " .. ns.ShortName(e.who), 0.84, 0.69, 0.35)
         GameTooltip:Show()
     end
@@ -107,7 +107,7 @@ function UI:CreateGuildBankPanel()
         logEnter(row, e)
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(ns.ShortName(e.who) .. " – " .. (L.ITEM_LABEL[e.kind] or e.kind) .. ", " .. e.count .. "x", 1, 1, 1)
-        GameTooltip:AddLine(date("%d.%m. %H:%M", e.t) .. " (ungefähr)  ·  " .. L:TabName(e.tab), 0.6, 0.6, 0.6)
+        GameTooltip:AddLine(L.When(e.t, nil, e.prec) .. "  ·  " .. L:TabName(e.tab), 0.6, 0.6, 0.6)
         if e.req then
             GameTooltip:AddLine("Anfrage von " .. ns.ShortName(e.req.who) .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or ""), 0.4, 0.85, 0.4, true)
         end
@@ -373,7 +373,7 @@ function UI:CreateGuildBankPanel()
             d.icon:SetTexture(M:Icon(e))
             d.name:SetText((e.count > 1 and (e.count .. "x ") or "") .. M:Link(e))
             table.insert(lines, "Wer: " .. T.Hex("goldBright", ns.ShortName(e.who)))
-            table.insert(lines, "Wann: " .. date("%d.%m. %H:%M", e.t) .. T.Hex("muted", " (ungefähr)"))
+            table.insert(lines, "Wann: " .. L.When(e.t, nil, e.prec))
             table.insert(lines, "Fach: " .. (e.kind == "move" and (L:TabName(e.from) .. " → " .. L:TabName(e.to)) or L:TabName(e.tab)))
             table.insert(lines, " ")
             if e.req then
@@ -447,7 +447,7 @@ function UI:CreateGuildBankPanel()
             if self.view == "gold" then
                 data = L:Money(Match)
                 self.goldList:SetData(data, function(row, e)
-                    row.cols.when:SetText(T.Hex("muted", L.When(e.t)))
+                    row.cols.when:SetText(T.Hex("muted", L.When(e.t, nil, e.prec)))
                     row.cols.who:SetText(ns.ShortName(e.who))
                     row.cols.what:SetText(L.MONEY_LABEL[e.kind] or e.kind)
                     local plus = L.MONEY_IN[e.kind]
@@ -456,7 +456,7 @@ function UI:CreateGuildBankPanel()
             else
                 data = L:Items(Match)
                 self.logList:SetData(data, function(row, e)
-                    row.cols.when:SetText(T.Hex("muted", L.When(e.t)))
+                    row.cols.when:SetText(T.Hex("muted", L.When(e.t, nil, e.prec)))
                     row.cols.who:SetText(ns.ShortName(e.who))
                     row.cols.icon:SetTexture(M:Icon(e))
                     local sign = e.kind == "deposit" and T.Hex("green", "+" .. e.count) or e.kind == "withdraw" and T.Hex("red", "−" .. e.count)

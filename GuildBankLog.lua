@@ -96,6 +96,8 @@ function Log.Absorb(list, incoming, max)
         if best then
             paired[best] = true
             if x.req and not best.req then best.req = x.req end
+            -- genauere Zeit übernehmen (auf die Stunde statt nur auf den Tag)
+            if best.prec == "d" and not x.prec then best.t, best.prec = x.t, nil end
         else
             table.insert(list, x)
             paired[x] = true
@@ -127,7 +129,7 @@ function Log:ReadTab(tab)
         local kind, who, link, count, tab1, tab2, y, mo, d, h = GetGuildBankTransaction(tab, i)
         if kind then
             local age, slack = Log.Age(y, mo, d, h)
-            local e = { t = now - age, slack = slack, kind = kind, who = who or "?", item = ItemKey(link),
+            local e = { t = now - age, slack = slack, prec = slack > 3 * 3600 and "d" or nil, kind = kind, who = who or "?", item = ItemKey(link),
                 name = Log.ItemName(link), count = tonumber(count) or 1, tab = tab, from = tonumber(tab1), to = tonumber(tab2) }
             e.sig = ItemEntrySig(e)
             fresh[#fresh + 1] = e
@@ -146,7 +148,7 @@ function Log:ReadMoney()
         local kind, who, amount, y, mo, d, h = GetGuildBankMoneyTransaction(i)
         if kind then
             local age, slack = Log.Age(y, mo, d, h)
-            local e = { t = now - age, slack = slack, kind = kind, who = who or "?", amount = tonumber(amount) or 0 }
+            local e = { t = now - age, slack = slack, prec = slack > 3 * 3600 and "d" or nil, kind = kind, who = who or "?", amount = tonumber(amount) or 0 }
             e.sig = table.concat({ kind, e.who, e.amount }, "|")
             fresh[#fresh + 1] = e
         end
@@ -228,11 +230,11 @@ function Log:Encode(list)
     out[1] = table.concat({ "H", db.balance and db.balance.money or 0, db.balance and db.balance.t or 0, table.concat(names, "|") }, "^")
     for _, e in ipairs(list) do
         if e.amount then
-            out[#out + 1] = table.concat({ "G", e.t, e.kind, Clean(e.who, 50), e.amount }, "^")
+            out[#out + 1] = table.concat({ "G", e.t, e.kind, Clean(e.who, 50), e.amount, e.prec or "" }, "^")
         else
             out[#out + 1] = table.concat({ "I", e.tab, e.t, e.kind, Clean(e.who, 50), Clean(e.item, 80), Clean(e.name, 80), e.count,
                 e.from or "", e.to or "", e.req and Clean(e.req.who, 50) or "", e.req and Clean(e.req.note, 80) or "",
-                e.req and Clean(e.req.id or "", 20) or "" }, "^")
+                e.req and Clean(e.req.id or "", 20) or "", e.prec or "" }, "^")
         end
     end
     return table.concat(out, "~")
@@ -259,10 +261,11 @@ function Log:Decode(data)
             local e = { tab = tonumber(f[2]), t = tonumber(f[3]), kind = f[4], who = f[5], item = f[6], name = f[7],
                 count = tonumber(f[8]) or 1, from = tonumber(f[9]), to = tonumber(f[10]) }
             if f[11] and f[11] ~= "" then e.req = { who = f[11], note = f[12] or "", id = (f[13] ~= "" and f[13]) or nil } end
+            if f[14] == "d" then e.prec = "d" end
             e.sig = ItemEntrySig(e)
             items[#items + 1] = e
         elseif f[1] == "G" and tonumber(f[2]) and f[3] ~= "" then
-            local e = { t = tonumber(f[2]), kind = f[3], who = f[4], amount = tonumber(f[5]) or 0 }
+            local e = { t = tonumber(f[2]), kind = f[3], who = f[4], amount = tonumber(f[5]) or 0, prec = f[6] == "d" and "d" or nil }
             e.sig = table.concat({ e.kind, e.who, e.amount }, "|")
             money[#money + 1] = e
         end
@@ -463,13 +466,24 @@ function Log.Coins(copper)
 end
 
 -- „vor 3 Std“, „gestern 20 Uhr“, „12.11.“ – so genau, wie das Spiel es hergibt
-function Log.When(t, now)
+-- Uhrzeit wie in der Chronik – so genau, wie das Spiel sie hergibt: Es nennt das Alter auf die Stunde
+-- („vor 3 Std“), die Bewegung war also in der Stunde davor. „heute 13–14 Uhr“, „gestern 20–21 Uhr“, „05.12. 13–14 Uhr“
+function Log.When(t, now, prec)
     now = now or time()
-    local age = now - t
-    if age < 3600 then return "vor < 1 Std" end
-    if age < 24 * 3600 then return "vor " .. math.floor(age / 3600) .. " Std" end
-    if age < 7 * 86400 then return "vor " .. math.floor(age / 86400) .. (age < 2 * 86400 and " Tag" or " Tagen") end
-    return date("%d.%m.", t)
+    -- zuerst gelesen, als das Spiel nur noch „vor x Tagen“ sagte: nur der Tag
+    if prec == "d" then
+        if date("%Y%m%d", t) == date("%Y%m%d", now) then return "heute" end
+        if date("%Y%m%d", t) == date("%Y%m%d", now - 86400) then return "gestern" end
+        return date("%d.%m.", t)
+    end
+    local from = t - 3600
+    local hours = string.format("%d–%d Uhr", tonumber(date("%H", from)), tonumber(date("%H", t)))
+    if date("%H", t) == "00" then hours = string.format("%d–24 Uhr", tonumber(date("%H", from))) end
+    local day = date("%Y%m%d", from)
+    if day == date("%Y%m%d", now) then return "heute " .. hours end
+    if day == date("%Y%m%d", now - 86400) then return "gestern " .. hours end
+    if now - t > 300 * 86400 then return date("%d.%m.%y", from) end
+    return date("%d.%m.", from) .. " " .. hours
 end
 
 -- Events ------------------------------------------------------------------------------------------------------
