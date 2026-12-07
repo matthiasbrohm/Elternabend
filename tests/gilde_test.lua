@@ -181,3 +181,24 @@ test("Mitgliederliste: Filter nach Klasse – Spieler mit einem Charakter dieser
     equal(Namen(), "Gamma Grau")
     noErrors(w)
 end)
+
+test("Mitgliederliste: Stufe 60 ist ein eigener Stufenbereich", function()
+    local w = login({ guild = "Elternabend", roster = {
+        { name = "Beta Lux", online = true, level = 60 },
+        { name = "Gamma Grau", online = false, level = 59 },
+        { name = "Delta Klein", online = false, level = 12 },
+    } })
+    w:advance(30)
+    local M = w.ns.Members
+    equal(M.LEVEL_RANGES[M.LevelRange(60)], "60")
+    equal(M.LEVEL_RANGES[M.LevelRange(59)], "51–59")
+    equal(M.LEVEL_RANGES[M.LevelRange(12)], "11–20")
+    local p = w.ns.UI.panels.mitglieder
+    w.ns.UI:Show("mitglieder")
+    p.levelRange = #M.LEVEL_RANGES
+    p:Refresh()
+    local out = {}
+    for _, row in ipairs(p.list.rows) do if row:IsShown() and row.data then table.insert(out, row.data.name) end end
+    equal(table.concat(out, ","), "Beta Lux")
+    noErrors(w)
+end)

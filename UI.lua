@@ -1180,7 +1180,7 @@ function UI:CreateMembersPanel()
     end)
 
     -- Stufenbereich: wer hat einen Charakter in meiner Nähe (zum gemeinsamen Leveln)?
-    p.levelRange = nil -- nil = alle, sonst 1–6 (siehe Members.LEVEL_RANGES)
+    p.levelRange = nil -- nil = alle, sonst 1–7 (siehe Members.LEVEL_RANGES; 7 = Stufe 60)
     local LEVEL_W = 130
     local levelBtn = T.Button(p, "Alle Stufen", LEVEL_W)
     levelBtn:SetPoint("RIGHT", filterBtn, "LEFT", -8, 0)

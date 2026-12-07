@@ -33,12 +33,15 @@ local RANK_EXCEPTIONS = { ["gildenleitung"] = true, ["gildenmeister"] = true }
 
 -- Rechte ------------------------------------------------------------------------
 -- Stufenbereiche wie in der Klassenliste der Webseite: 1 = 1–10 … 6 = 51–60
-Members.LEVEL_RANGES = { "1–10", "11–20", "21–30", "31–40", "41–50", "51–60" }
+-- Stufe 60 als eigener Bereich (wer ist schon fertig?)
+Members.LEVEL_RANGES = { "1–10", "11–20", "21–30", "31–40", "41–50", "51–59", "60" }
+Members.MAX_LEVEL = 60
 
 function Members.LevelRange(level)
     level = tonumber(level) or 0
     if level < 1 then return nil end
-    return math.min(#Members.LEVEL_RANGES, math.floor((level - 1) / 10) + 1)
+    if level >= Members.MAX_LEVEL then return #Members.LEVEL_RANGES end
+    return math.min(#Members.LEVEL_RANGES - 1, math.floor((level - 1) / 10) + 1)
 end
 
 -- Wie viele Charaktere der Gilde in jedem Stufenbereich sind
