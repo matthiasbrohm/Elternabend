@@ -67,7 +67,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 |---|---|
 | **Gilde** | Mitglieder · Spielzeiten |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
-| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Loot) · Taktik · Raidwünsche · Webseite (Leitung und Raidleitung) |
+| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Beute-Bericht) · Taktik · Raidwünsche · Webseite (Leitung und Raidleitung) |
 | **Handel** | Gildenbank · Gildenmarkt · Berufe |
 | **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Quiz |
 
@@ -76,7 +76,8 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 | **Raid » Übersicht** | Kacheln für Raid, Anwesenheit (Klassen im Tooltip), Beutemethode und Wunschliste (bei Soft-Reserve-Raids die Soft-Reserves, bei DKP die Bieterrunde). Liste aller Spieler mit Gruppe, Rolle, Klasse, Rang, Anmeldung (dabei, Ersatzbank, fehlt noch, nicht angemeldet), Status, Addon-Version, Vorbereitung und ihren Wünschen (`#1 Item, #2 …`). Knöpfe für Bereitschaftscheck, Rollenabfrage (nur Leitung und Assistenten), Vorbereitung, Pause, **Countdown** 5 oder 10 Sekunden, fehlende Anmeldungen und fehlende Wunschlisten. |
 | **Raid » Beute » Wunschliste** | Jedes gewünschte Item mit Prio (Reihenfolge, `#` = Platz auf der Wunschliste) und wer im Raid als Nächstes dran ist, mit Suche und „Meine Wünsche“. Bei Soft-Reserve-Raids heißt die Ansicht „Soft-Reserve“ und zeigt die Reservierungen. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
 | **Raid » Beute » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
-| **Raid » Beute » Loot** | Alle im Raid vergebenen Items, als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
+| **Raid » Beute » Plündermeister** (Wunschliste) | Beim Öffnen einer Leiche steht bei jedem Item, wer laut Wunschliste als Nächstes dran ist; „An Prio“ vergibt es direkt (Art „Wunschliste“). Items ohne Wunsch: „Würfeln“, Hauptspec `/roll 100` vor Off-Spec und Twinks `/roll 99`. |
+| **Raid » Beute » Beute-Bericht** | Alle im Raid vergebenen Items (Art: Wunschliste, Wurf, SR, DKP), als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
 | **Raid » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen – für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid). |
 | **Leitung » Quiz** | Öffnet das Quiz (zehn Fragen für die ganze Gruppe, mit Rangliste); geht auch mit `/ea quiz`. |
 

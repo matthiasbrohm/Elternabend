@@ -29,7 +29,7 @@ local IN_RAID_GROUP = { raid = true, raidgruppen = true, abstimmung = true, sr =
 -- Ansichten innerhalb eines Unterreiters: rechts in der Unterleiste umschaltbar
 local VIEW_SETS = {
     { owner = "raid", views = { { key = "raid", label = "Übersicht" }, { key = "raidgruppen", label = "Raidgruppen" }, { key = "abstimmung", label = "Abstimmung" } } },
-    { owner = "sr", views = { { key = "sr", label = "Wunschliste" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Loot" } } },
+    { owner = "sr", views = { { key = "sr", label = "Wunschliste" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Beute-Bericht" } } },
 }
 local VIEW_SET = {}
 for _, set in ipairs(VIEW_SETS) do
@@ -2467,14 +2467,14 @@ function UI:CreateLootPanel()
 
     p.mlInfo = T.Text(p, "body")
     p.mlInfo:SetPoint("TOPLEFT", 2, -2)
+    -- Regeln rechts oben: je nach Lootregel des Raids (Wunschliste, Soft-Reserve oder DKP)
     local rules = T.Text(p, "muted", "RIGHT")
     rules:SetPoint("TOPRIGHT", 0, -2)
-    rules:SetText("Reserviert: nur SR würfelt, bei einer Person direkt  ·  Wunschliste: „An Prio“  ·  sonst Hauptspec vor Off-Spec & Twinks")
 
     local lootColumns = {
         { key = "icon", x = 4, icon = true },
         { key = "item", label = "Beute", x = 26, w = 270 },
-        { key = "sr", label = "Soft-Reserve / Prio", x = 300, right = -190 },
+        { key = "sr", label = "Wunschliste – als Nächstes dran", x = 300, right = -190 },
     }
     local lootList = CreateList(p, lootColumns, function(row)
         row.rollBtn = T.Button(row, "Würfeln", 84, "primary")
@@ -2532,7 +2532,7 @@ function UI:CreateLootPanel()
         { key = "name", label = "Spieler", x = 28, w = 150 },
         { key = "roll", label = "Wurf", x = 180, w = 50 },
         { key = "type", label = "Art", x = 232, w = 80 },
-        { key = "sr", label = "SR", x = 314, w = 40 },
+        { key = "sr", label = "SR", x = 314, w = 40 }, -- nur bei Soft-Reserve-Raids
         { key = "note", label = "Hinweis", x = 356 },
     }
     local rollList = CreateList(p, rollColumns)
@@ -2571,6 +2571,21 @@ function UI:CreateLootPanel()
             p.mlInfo:SetText(T.Hex("goldBright", "Kein Plündermeister aktiv") .. T.Hex("muted", " – Würfelrunden per /ea roll gehen trotzdem."))
         end
 
+        local mode = ns.Web:LootMode()
+        if mode == "wunschliste" then
+            rules:SetText("Auf der Wunschliste: „An Prio“ gibt es dem Nächsten in der Prio  ·  ohne Wunsch: Hauptspec /roll 100 vor Off-Spec & Twinks /roll 99")
+            lootColumns[3].head:SetText("WUNSCHLISTE – ALS NÄCHSTES DRAN")
+            rollColumns[5].head:SetText("")
+        elseif mode == "dkp" then
+            rules:SetText("DKP: Bieterrunde, das höchste Gebot gewinnt  ·  ohne Gebot: Hauptspec vor Off-Spec & Twinks")
+            lootColumns[3].head:SetText("SOFT-RESERVE / PRIO")
+            rollColumns[5].head:SetText("SR")
+        else
+            rules:SetText("Reserviert: nur SR würfelt, bei einer Person direkt  ·  sonst Hauptspec vor Off-Spec & Twinks")
+            lootColumns[3].head:SetText("SOFT-RESERVE")
+            rollColumns[5].head:SetText("SR")
+        end
+
         local rolling = ns.Loot.current and ns.Loot.current.active
         lootList:SetData(ns.Loot.items, function(row, d)
             local _, _, _, icon = ItemInfo(d.itemId)
@@ -2586,7 +2601,7 @@ function UI:CreateLootPanel()
             elseif prioLabel then
                 row.cols.sr:SetText(T.Hex("goldBright", "Prio: ") .. T.Hex("green", prioLabel))
             else
-                row.cols.sr:SetText(T.Hex("dim", "–"))
+                row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
             end
             d.srWinner = #present == 1 and present[1] or nil
             if not d.srWinner and #present == 0 then
@@ -2620,7 +2635,7 @@ function UI:CreateLootPanel()
             col.roll:SetText(T.Hex("goldBright", r.roll))
             local typeColor = r.label == "SR" and "green" or (r.label == "MS" and "cream" or (r.valid and "muted" or "red"))
             col.type:SetText(T.Hex(typeColor, r.label))
-            col.sr:SetText(r.sr and T.Hex("green", "ja") or "")
+            col.sr:SetText(mode ~= "wunschliste" and r.sr and T.Hex("green", "ja") or "")
             local notes = {}
             if not r.valid then table.insert(notes, string.format("Bereich %d-%d", r.min, r.max)) end
             if r.rerolls then table.insert(notes, "mehrfach gewürfelt (" .. (r.rerolls + 1) .. "x)") end
@@ -2631,7 +2646,7 @@ function UI:CreateLootPanel()
     return p
 end
 
--- Reiter: Verlauf ----------------------------------------------------------
+-- Reiter: Beute » Beute-Bericht (alles, was im Raid vergeben wurde) ------------
 function UI:CreateHistoryPanel()
     local p = self:NewPanel()
 
@@ -2672,7 +2687,7 @@ function UI:CreateHistoryPanel()
             col.time:SetText(T.Hex("muted", date("%d.%m. %H:%M", h.time)))
             col.item:SetText(h.link)
             col.winner:SetText(h.winner)
-            col.type:SetText(h.sr and T.Hex("green", "SR") or h.label)
+            col.type:SetText(h.sr and T.Hex("green", "SR") or (h.label == "Wunschliste" and T.Hex("goldBright", h.label) or h.label))
             col.roll:SetText(h.roll or "")
             local notes = {}
             if h.trade then table.insert(notes, T.Hex("goldBright", "per Handel")) end

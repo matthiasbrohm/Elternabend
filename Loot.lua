@@ -264,11 +264,16 @@ function Loot:Award(name, item)
     if price then ns.DKP:Spend(displayName, price) end
     local sr = ns.SR:HasReserved(cur.itemId, key)
     if sr then ns.SR:MarkWon(cur.itemId, key) end
+    -- Stand der Gewinner für dieses Item auf der Wunschliste? Dann heißt die Art „Wunschliste“ (auch im Raid-Bericht)
+    local viaWishlist = false
+    for _, q in ipairs(ns.WL:Prio(cur.itemId)) do
+        if q.key == key then viaWishlist = true break end
+    end
     ns.WL:MarkWon(cur.itemId, key)
 
     table.insert(ns.db.history, 1, {
         time = time(), itemId = cur.itemId, link = cur.link, winner = displayName,
-        roll = roll and roll.roll, label = roll and roll.label or "direkt",
+        roll = roll and roll.roll, label = (roll and roll.label) or (viaWishlist and "Wunschliste") or "direkt",
         sr = sr, trade = viaTrade, zone = GetRealZoneText(),
         session = ns.Web:IsRunning() and ns.db.session.id or nil,
     })

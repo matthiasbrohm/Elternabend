@@ -77,3 +77,17 @@ test("Lootregel: älterer Raid-Text ohne loot-Zeile – Standard ist die Wunschl
     equal(ns.Web:LootMode(), "wunschliste")
     noErrors(w)
 end)
+
+test("Lootregel: Plündermeister zeigt bei Wunschliste die Prio-Regel, Vergabe an Prio heißt „Wunschliste“", function()
+    local w = Welt()
+    local ns = w.ns
+    ns.Web:Import(RAID_WL)
+    local UI = ns.UI
+    UI:Show("loot")
+    equal(UI.viewTabs.history:GetText(), "Beute-Bericht")
+    -- Direkt vergeben an jemanden aus der Prio → Art „Wunschliste“
+    ns.Loot.current = { itemId = 278914, link = "[Crystalheart Skullcap]", rolls = {} }
+    ns.Loot:Award("Beta Lux")
+    equal(ns.db.history[1].label, "Wunschliste")
+    noErrors(w)
+end)
