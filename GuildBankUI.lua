@@ -48,6 +48,26 @@ function UI:CreateGuildBankPanel()
         end)
         p.viewButtons[key]:HookScript("OnLeave", GameTooltip_Hide)
     end
+    -- Protokoll und Gold: alle Bewegungen, nur rein oder nur raus
+    local DIRS = { { key = nil, label = "Rein & raus" }, { key = "in", label = T.Hex("green", "Nur rein") }, { key = "out", label = T.Hex("red", "Nur raus") } }
+    p.dirButton = T.Button(p, DIRS[1].label, 110)
+    p.dirButton:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+    p.dirButton:SetScript("OnClick", function()
+        local i = 1
+        for k, v in ipairs(DIRS) do if v.key == p.dir then i = k end end
+        local nxt = DIRS[i % #DIRS + 1]
+        p.dir, p.logSel = nxt.key, nil
+        p.dirButton:SetText(nxt.label)
+        p:Refresh()
+    end)
+    p.dirButton:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Filter")
+        GameTooltip:AddLine("Klick wechselt: alle Bewegungen · nur Eingelagertes bzw. Einzahlungen · nur Entnommenes bzw. Abhebungen.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    p.dirButton:HookScript("OnLeave", GameTooltip_Hide)
+    p.goldButton = prev
     p.stand = T.Text(p, "muted")
     p.stand:SetPoint("LEFT", prev, "RIGHT", 12, 0)
     p.stand:SetPoint("RIGHT", p, "RIGHT", 0, 0)
@@ -111,7 +131,8 @@ function UI:CreateGuildBankPanel()
         if e.req then
             GameTooltip:AddLine("Anfrage von " .. ns.ShortName(e.req.who) .. (e.req.note ~= "" and (": „" .. e.req.note .. "“") or ""), 0.4, 0.85, 0.4, true)
         end
-        GameTooltip:AddLine("Klick: Einzelheiten rechts", 0.84, 0.69, 0.35)
+        GameTooltip:AddLine(e.kind == "withdraw" and "Klick: rechts, wer es eingelagert hat"
+            or e.kind == "deposit" and "Klick: rechts, wer es geholt hat" or "Klick: Einzelheiten rechts", 0.84, 0.69, 0.35)
         GameTooltip:Show()
     end
     p.logList.onClick = function(_, e)
@@ -390,55 +411,51 @@ function UI:CreateGuildBankPanel()
             elseif e.kind == "withdraw" then
                 table.insert(lines, T.Hex("muted", "Keine passende Anfrage – ohne Kommentar entnommen."))
             end
+            if e.kind == "withdraw" or e.kind == "deposit" then
+                local parts, unknown = L:Trace(e)
+                if e.req or e.kind == "withdraw" then table.insert(lines, " ") end
+                table.insert(lines, T.Hex("goldBright", e.kind == "withdraw" and "Eingelagert hatte es" or "Geholt hat es"))
+                local shown = 0
+                for i, s in ipairs(parts) do
+                    if i > 8 then table.insert(lines, T.Hex("muted", "   … und " .. (#parts - 8) .. " weitere")); break end
+                    table.insert(lines, "   " .. s.n .. "x  " .. T.Hex("goldBright", ns.ShortName(s.who)) .. T.Hex("muted", "  ·  " .. L.When(s.t)))
+                    shown = shown + s.n
+                end
+                if e.kind == "withdraw" then
+                    if unknown > 0 then
+                        table.insert(lines, "   " .. unknown .. "x  " .. T.Hex("muted", "eingelagert vor Beginn des Protokolls"))
+                    end
+                else
+                    local left = e.count - shown
+                    if #parts == 0 then table.insert(lines, T.Hex("muted", "   noch niemand – liegt in der Bank"))
+                    elseif left > 0 then table.insert(lines, "   " .. left .. "x  " .. T.Hex("muted", "noch in der Bank")) end
+                end
+                if #parts > 1 or (#parts > 0 and (unknown > 0 or e.kind == "deposit")) then
+                    table.insert(lines, T.Hex("muted", "Geschätzt: Was zuerst eingelagert wurde, geht zuerst raus."))
+                end
+            end
             d.info:SetText(table.concat(lines, "\n"))
             local y = -(30 + 36 + 12 + d.info:GetStringHeight() + 16)
             d.only:SetText(p.person and "Alle zeigen" or ("Nur " .. ns.ShortName(e.who) .. " zeigen"))
             Place(d.only, 14, y)
             return
         end
-        d.kicker:SetText("ENTNAHMEN FÜR ANFRAGEN · 14 TAGE")
+        d.kicker:SetText("LETZTE 7 TAGE")
         d.icon:SetTexture(nil)
-        d.name:SetText("Für wen wurde was geholt?")
-        -- Nach Empfänger gruppiert, gleiche Gegenstände zusammengezählt; der Anlass („Wofür“) klein darunter
-        local since = time() - 14 * 86400
-        local byWho, order = {}, {}
-        for _, x in ipairs(L:Items(function(x) return x.req and x.kind == "withdraw" and x.t >= since end)) do
-            local who = ns.ShortName(x.req.who) or "?"
-            local g = byWho[who]
-            if not g then
-                g = { who = who, items = {}, list = {}, t = x.t }
-                byWho[who] = g
-                table.insert(order, g)
-            end
-            local key = x.name .. "|" .. (x.req.note or "")
-            local it = g.items[key]
-            if not it then
-                it = { name = x.name, note = x.req.note or "", n = 0 }
-                g.items[key] = it
-                table.insert(g.list, it)
-            end
-            it.n = it.n + x.count
+        d.name:SetText(p.person and ns.ShortName(p.person) or "Gegenstände der Gildenbank")
+        local since = time() - 7 * 86400
+        local inn, out, nIn, nOut = 0, 0, 0, 0
+        for _, x in ipairs(L:Items(function(x) return x.t >= since and (not p.person or ns.SameName(x.who, p.person)) end)) do
+            if x.kind == "deposit" then inn, nIn = inn + x.count, nIn + 1 elseif x.kind == "withdraw" then out, nOut = out + x.count, nOut + 1 end
         end
-        local MAX_LINES = 18
-        for gi, g in ipairs(order) do
-            if #lines >= MAX_LINES then
-                table.insert(lines, T.Hex("muted", "… und " .. (#order - gi + 1) .. " weitere – Suche nach dem Namen zeigt alles"))
-                break
-            end
-            if gi > 1 then table.insert(lines, " ") end
-            table.insert(lines, T.Hex("goldBright", g.who) .. T.Hex("muted", "  ·  " .. L.When(g.t)))
-            for _, it in ipairs(g.list) do
-                local name = it.name
-                if #name > 38 then name = name:sub(1, 36):gsub("[\192-\255][\128-\191]*$", "") .. "…" end
-                table.insert(lines, "   " .. it.n .. "x  " .. name)
-                if it.note ~= "" then table.insert(lines, T.Hex("muted", "       „" .. it.note .. "“")) end
-            end
-        end
-        if #order == 0 then
-            table.insert(lines, T.Hex("muted", "In den letzten 14 Tagen nichts für Anfragen entnommen."))
-        end
+        table.insert(lines, "Eingelagert: " .. T.Hex("green", inn .. " Stück") .. T.Hex("muted", " (" .. nIn .. "×)"))
+        table.insert(lines, "Entnommen: " .. T.Hex("red", out .. " Stück") .. T.Hex("muted", " (" .. nOut .. "×)"))
         table.insert(lines, " ")
-        table.insert(lines, T.Hex("muted", "Links eine Zeile anklicken: Einzelheiten."))
+        table.insert(lines, "Klick auf eine " .. T.Hex("red", "Entnahme") .. ": hier steht, wer den Gegenstand eingelagert hatte.")
+        table.insert(lines, " ")
+        table.insert(lines, "Klick auf eine " .. T.Hex("green", "Einlagerung") .. ": hier steht, wer ihn geholt hat.")
+        table.insert(lines, " ")
+        table.insert(lines, T.Hex("muted", "„Rein & raus“ oben filtert auf Einlagerungen oder Entnahmen."))
         d.info:SetText(table.concat(lines, "\n"))
         if p.person then
             d.only:SetText("Alle zeigen")
@@ -455,6 +472,10 @@ function UI:CreateGuildBankPanel()
         local text = search:GetText() or ""
         local stockView = self.view == "bestand"
         local logView = self.view == "protokoll" or self.view == "gold"
+        self.dirButton:SetShown(logView)
+        self.stand:ClearAllPoints()
+        self.stand:SetPoint("LEFT", logView and self.dirButton or self.goldButton, "RIGHT", 12, 0)
+        self.stand:SetPoint("RIGHT", self, "RIGHT", 0, 0)
         self.stockList.panel:SetShown(stockView)
         self.reqList.panel:SetShown(self.view == "anfragen")
         self.logList.panel:SetShown(self.view == "protokoll")
@@ -467,8 +488,14 @@ function UI:CreateGuildBankPanel()
             local lower = ns.Lower(strtrim(text))
             if lower == "" and self.lastSearch ~= "" then self.person = nil end
             self.lastSearch = lower
+            local dir = self.dir
             local function Match(e)
                 if self.person and not ns.SameName(e.who, self.person) then return false end
+                if dir then
+                    local inn = e.amount and L.MONEY_IN[e.kind] or e.kind == "deposit"
+                    local out = e.amount and not L.MONEY_IN[e.kind] or e.kind == "withdraw"
+                    if (dir == "in" and not inn) or (dir == "out" and not out) then return false end
+                end
                 return lower == "" or ns.Lower(ns.ShortName(e.who)):find(lower, 1, true) or (e.name and ns.Lower(e.name):find(lower, 1, true))
             end
             if self.view == "gold" then

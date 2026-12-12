@@ -133,7 +133,7 @@ test("Gildenbank-Protokoll: Ansicht mit Einzelheiten, Filter pro Person und Gold
     local shown = 0
     for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then shown = shown + 1 end end
     equal(shown, 2)
-    check(p.det.name:GetText():find("Für wen", 1, true), p.det.name:GetText())
+    check(p.det.name:GetText():find("Gegenstände der Gildenbank", 1, true), p.det.name:GetText())
     -- Klick auf eine Zeile: Einzelheiten rechts; „Nur … zeigen“ filtert, nochmal: alle
     local beta = w.ns.GuildBankLog:Items()[2]
     w:call(p.logList.onClick, {}, beta)
@@ -198,7 +198,6 @@ test("Gildenbank-Protokoll: Entnahme für eine Anfrage zeigt, für wen und wofü
         if row:IsShown() and row.cols.name:GetText():find("für Beta Lux: „für den Raid Mittwoch“", 1, true) then found = true end
     end
     check(found, "Kommentar fehlt in der Liste")
-    check(p.det.info:GetText():find("für den Raid Mittwoch", 1, true), p.det.info:GetText())
     w:call(p.logList.onClick, {}, items[1])
     check(p.det.info:GetText():find("Für die Anfrage von Beta Lux", 1, true), p.det.info:GetText())
     noErrors(w)
@@ -262,20 +261,57 @@ test("Gildenbank-Protokoll: Name mit oder ohne Realm zählt als dieselbe Bewegun
     noErrors(w)
 end)
 
-test("Gildenbank-Protokoll: rechts nach Empfänger gruppiert und zusammengezählt", function()
+test("Gildenbank-Protokoll: Entnahme zeigt, wer es eingelagert hatte – Einlagerung, wer es geholt hat", function()
     local w = Welt()
-    local now = w.env.time()
-    w.ns.db.guildbank.records["r9"] = { kind = "R", id = "r9", who = "Beta Lux", created = now - 5 * 3600, updated = now - 1800,
-        item = "item:8170::::::::60:::::", name = "Unverwüstliches Leder", quality = 1, qty = 2, note = "für Taschen",
-        st = "versandt", by = "Anna Sturmwind" }
-    Bank(w, { { { "withdraw", "Anna Sturmwind", LEATHER, 1, 1, nil, 0, 0, 0, 2 }, { "withdraw", "Anna Sturmwind", LEATHER, 1, 1, nil, 0, 0, 0, 2 } } }, {})
+    -- neueste zuerst: Anna holt 25 (vor 2 Std), Anna legt 10 ein (vor 4 Std), Beta legt 20 ein (vor 5 Std)
+    Bank(w, { { { "withdraw", "Anna Sturmwind", LEATHER, 25, 1, nil, 0, 0, 0, 2 },
+                { "deposit", "Anna Sturmwind", LEATHER, 10, 1, nil, 0, 0, 0, 4 },
+                { "deposit", "Beta Lux", LEATHER, 20, 1, nil, 0, 0, 0, 5 } },
+              { { "withdraw", "Beta Lux", FLASK, 2, 2, nil, 0, 0, 0, 1 } } }, {})
     Open(w)
+    local L = w.ns.GuildBankLog
+    local function find(kind, who, item)
+        for _, e in ipairs(L:Items()) do if e.kind == kind and e.who:find(who, 1, true) and e.name == item then return e end end
+    end
+    local take = find("withdraw", "Anna", "Unverwüstliches Leder")
+    local parts, unknown = L:Trace(take)
+    equal(#parts, 2)
+    equal(parts[1].n, 20, "zuerst Betas Leder")
+    equal(parts[2].n, 5)
+    equal(unknown, 0)
+    local _, before = L:Trace(find("withdraw", "Beta", "Fläschchen der Titanen"))
+    equal(before, 2, "Fläschchen lag schon vorher in der Bank")
+
     w.ns.UI:Show("gildenbank")
     local p = w.ns.UI.panels.gildenbank
     p.view = "protokoll"
     p:Refresh()
+    check(p.det.info:GetText():find("Entnahme", 1, true), p.det.info:GetText())
+    w:call(p.logList.onClick, {}, take)
     local info = p.det.info:GetText()
-    check(info:find("Beta Lux", 1, true) and info:find("2x  Unverwüstliches Leder", 1, true), info)
-    check(not info:find("→", 1, true), info)
+    check(info:find("Eingelagert hatte es", 1, true) and info:find("20x  |cfff3dc9aBeta Lux", 1, true), info)
+    w:call(p.logList.onClick, {}, find("deposit", "Anna", "Unverwüstliches Leder"))
+    info = p.det.info:GetText()
+    check(info:find("Geholt hat es", 1, true) and info:find("5x  |cfff3dc9aAnna Sturmwind", 1, true) and info:find("5x  |cffc8beadnoch in der Bank", 1, true), info)
+    w:call(p.logList.onClick, {}, find("withdraw", "Beta", "Fläschchen der Titanen"))
+    check(p.det.info:GetText():find("vor Beginn des Protokolls", 1, true), p.det.info:GetText())
+
+    -- Filter: nur rein, nur raus, wieder alle
+    local function rows()
+        local n = 0
+        for _, row in ipairs(p.logList.rows) do if row:IsShown() and row.data then n = n + 1 end end
+        return n
+    end
+    equal(rows(), 4)
+    check(p.dirButton:IsShown(), "Filterknopf fehlt")
+    w:call(p.dirButton:GetScript("OnClick"), p.dirButton)
+    equal(rows(), 2, "nur rein")
+    w:call(p.dirButton:GetScript("OnClick"), p.dirButton)
+    equal(rows(), 2, "nur raus")
+    w:call(p.dirButton:GetScript("OnClick"), p.dirButton)
+    equal(rows(), 4, "alle")
+    p.view = "bestand"
+    p:Refresh()
+    check(not p.dirButton:IsShown(), "Filterknopf im Bestand")
     noErrors(w)
 end)

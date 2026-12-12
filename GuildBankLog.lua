@@ -457,6 +457,45 @@ function Log:Totals(kind, since)
     return out
 end
 
+-- Woher kam eine Entnahme, wohin ging eine Einlagerung? Das Spiel merkt sich das nicht – das Addon schätzt es:
+-- Was zuerst eingelagert wurde, geht zuerst wieder raus (gleicher Gegenstand, alle Fächer, Verschieben zählt nicht).
+-- Rückgabe: { {who, n, t}, … } und die Stückzahl, die vor Beginn des Protokolls schon in der Bank lag (nur bei Entnahmen).
+function Log:Trace(sel)
+    if not sel or (sel.kind ~= "deposit" and sel.kind ~= "withdraw") then return {}, 0 end
+    local list = self:Items(function(x) return x.item == sel.item and (x.kind == "deposit" or x.kind == "withdraw") end)
+    -- aufsteigend; zur selben Zeit (Stundengenauigkeit) erst einlagern, dann entnehmen
+    table.sort(list, function(a, b)
+        if a.t ~= b.t then return a.t < b.t end
+        if a.kind ~= b.kind then return a.kind == "deposit" end
+        return false
+    end)
+    local queue, head = {}, 1
+    local parts, unknown = {}, 0
+    for _, x in ipairs(list) do
+        if x.kind == "deposit" then
+            queue[#queue + 1] = { e = x, left = x.count }
+        else
+            local need = x.count
+            while need > 0 and queue[head] do
+                local q = queue[head]
+                local n = math.min(need, q.left)
+                q.left, need = q.left - n, need - n
+                if x == sel then parts[#parts + 1] = { who = q.e.who, n = n, t = q.e.t } end
+                if q.e == sel then parts[#parts + 1] = { who = x.who, n = n, t = x.t } end
+                if q.left == 0 then head = head + 1 end
+            end
+            if x == sel then unknown = need end
+        end
+    end
+    -- gleiche Person zusammenfassen
+    local merged, by = {}, {}
+    for _, s in ipairs(parts) do
+        local key = ns.ShortName(s.who)
+        if by[key] then by[key].n = by[key].n + s.n else by[key] = { who = s.who, n = s.n, t = s.t }; merged[#merged + 1] = by[key] end
+    end
+    return merged, unknown
+end
+
 -- Was hat eine Person entnommen/eingelagert? { name, item, inn, out } je Gegenstand
 function Log:PersonItems(who, since)
     local by = {}
