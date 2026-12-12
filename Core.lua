@@ -21,7 +21,7 @@ local defaults = {
         raidWarning = true,  -- Würfelrunden als Schlachtzugswarnung ansagen
         autoOpenLoot = true, -- Fenster beim Looten automatisch öffnen
         srPriority = true,   -- SR-Würfe gewinnen vor normalen Würfen
-        autoSession = true,  -- Raid-Protokoll beim Betreten einer Raid-Instanz starten
+        autoSession = true,  -- Raid-Bericht beim Betreten einer Raid-Instanz starten (beendet wird er nur von Hand)
         minimapAngle = 220,
         minimapHidden = false,
         guildButtonHidden = false,
@@ -435,7 +435,7 @@ ns.OPTIONS = {
         get = function() return ns.db.away.announce end,
         set = function(on) ns.db.away.announce = on end },
     { key = "notices", label = "Statusmeldungen",
-        hint = "„Raid-Protokoll läuft“, Pings anderer, ganze Soft-Reserve-Liste" },
+        hint = "„Raid-Bericht schreibt mit“, Pings anderer, ganze Soft-Reserve-Liste" },
     { group = "AUF DEM BILDSCHIRM" },
     { key = "awayButton", label = "Elternknopf, solange du in einer Gruppe bist",
         get = function() return ns.db.away.showButton end,

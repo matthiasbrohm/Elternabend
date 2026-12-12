@@ -192,7 +192,7 @@ function Web:StartSession(silent)
         bosses = {},
     }
     self:Track()
-    if not silent then ns.Print("Raid-Protokoll gestartet. Anwesenheit, Bosse und Beute werden mitgeschrieben.") end
+    if not silent then ns.Print("Raid-Bericht gestartet. Anwesenheit, Bosse und Beute werden mitgeschrieben – beenden unter Raid » Webseite.") end
     ns:Fire("SESSION_UPDATE")
 end
 
@@ -200,7 +200,11 @@ function Web:EndSession()
     local s = ns.db.session
     if not s or s.ended then return end
     s.ended = time()
-    ns.Print("Raid-Protokoll beendet. Den Bericht für die Webseite findest du unter „Bericht für die Webseite“.")
+    if ns.Sync:HasApp() and ns.UI:IsLeader() and s.raidId and s.raidId ~= "" then
+        ns.Print("Raid-Bericht beendet. Die App überträgt ihn nach dem Ausloggen von selbst an die Webseite.")
+    else
+        ns.Print("Raid-Bericht beendet. Unter Raid » Webseite „Bericht erzeugen“ klicken und im Raidplaner einfügen.")
+    end
     ns:Fire("SESSION_UPDATE")
 end
 
@@ -216,6 +220,9 @@ function Web:Track()
     s.last = time()
     local name, instanceType = GetInstanceInfo()
     if instanceType == "raid" and not s.instance then s.instance = name end
+    if instanceType == "raid" then s.inRaid = true end
+    -- Wer im Raid Leiter oder Assistent war, bekommt beim Verlassen den Hinweis zum Beenden
+    if ns.IsTrusted(ns.UnitFullName("player")) then s.lead = true end
     for _, m in ipairs(ns.Raid.members) do
         if m.online then
             local p = s.players[m.key]
@@ -235,14 +242,60 @@ local function CheckAutoStart()
     local s = ns.db.session
     if s and not s.ended and time() - (s.last or 0) < SESSION_TIMEOUT then return end
     Web:StartSession(true)
-    if ns.Opt("notices") then ns.Print("Raid-Instanz betreten – das Raid-Protokoll läuft.") end
+    if ns.Opt("notices") then ns.Print("Raid-Instanz betreten – der Raid-Bericht schreibt mit.") end
 end
 
 ns:Listen("INIT", function()
     C_Timer.NewTicker(60, function() Web:Track() end)
 end)
-ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, CheckAutoStart) end)
-ns:On("ZONE_CHANGED_NEW_AREA", function() C_Timer.After(3, CheckAutoStart) end)
+-- Hinweis statt automatischem Ende: Wer den Raid verlässt (Gruppe verlassen oder 5 Minuten außerhalb der Instanz),
+-- wird gefragt, ob der Raid-Bericht beendet werden soll. Nie von selbst – rein und raus, ein Absturz oder ein
+-- Neustart beenden nichts. Nur für Gildenleitung und Raidleitung; höchstens alle 20 Minuten.
+local ASK_AFTER_LEAVE = 5 * 60
+local ASK_PAUSE = 20 * 60
+function Web:AskEnd(reason)
+    local s = ns.db and ns.db.session
+    if not s or s.ended then return end
+    if not (s.lead or ns.UI:IsLeader()) then return end
+    if s.asked and time() - s.asked < ASK_PAUSE then return end
+    s.asked = time()
+    StaticPopup_Show("ELTERNABEND_END_REPORT", reason)
+end
+
+local function CheckLeftInstance()
+    local s = ns.db and ns.db.session
+    if not s or s.ended or not s.inRaid then return end
+    local _, instanceType = GetInstanceInfo()
+    if instanceType == "raid" then return end
+    local stamp = time()
+    s.leftAt = stamp
+    C_Timer.After(ASK_AFTER_LEAVE, function()
+        local cur = ns.db.session
+        local _, now = GetInstanceInfo()
+        if cur == s and not s.ended and s.leftAt == stamp and now ~= "raid" then
+            Web:AskEnd("Du bist seit ein paar Minuten nicht mehr in der Raid-Instanz.")
+        end
+    end)
+end
+
+ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, CheckAutoStart) C_Timer.After(4, CheckLeftInstance) end)
+ns:On("ZONE_CHANGED_NEW_AREA", function() C_Timer.After(3, CheckAutoStart) C_Timer.After(4, CheckLeftInstance) end)
+ns:On("GROUP_LEFT", function()
+    C_Timer.After(2, function() Web:AskEnd("Du hast die Raidgruppe verlassen.") end)
+end)
+
+StaticPopupDialogs["ELTERNABEND_END_REPORT"] = {
+    text = "%s\n\nIst der Raid vorbei? Dann den Raid-Bericht beenden, damit Anwesenheit und Beute auf die Webseite kommen.",
+    button1 = "Raid-Bericht beenden",
+    button2 = "Läuft weiter",
+    OnAccept = function()
+        Web:EndSession()
+        if not (ns.Sync:HasApp() and ns.UI:IsLeader()) then ns.UI:ShowReport() end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
 
 ns:On("ENCOUNTER_END", function(encounterID, encounterName, difficultyID, groupSize, success)
     local s = ns.db and ns.db.session

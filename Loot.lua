@@ -279,7 +279,9 @@ function Loot:Award(name, item)
     })
 
     ns.Announce(string.format("%s erhält %s%s", displayName, cur.link, viaTrade and " (per Handel)" or ""))
-    ns.Comm:Send("AWARD", cur.link .. "\t" .. displayName .. (price and ("\t" .. price) or ""))
+    -- An alle: Wunschliste/SR abhaken – und in ihren Beute-Bericht übernehmen (Art und Wurf mitschicken)
+    ns.Comm:Send("AWARD", table.concat({ cur.link, displayName, price and tostring(price) or "",
+        (ns.db.history[1].label or ""):gsub("\t", " "), roll and roll.roll and tostring(roll.roll) or "" }, "\t"))
     self.current = nil
     ns:Fire("ROLL_UPDATE")
     ns:Fire("HISTORY_UPDATE")
@@ -348,6 +350,23 @@ ns.Comm.handlers.AWARD = function(sender, parts)
     if itemId and winner then
         ns.SR:MarkWon(itemId, ns.NameKey(winner))
         ns.WL:MarkWon(itemId, winner)
-        if parts[4] and not ns.SameName(sender, ns.UnitFullName("player")) then ns.DKP:Spend(winner, tonumber(parts[4])) end
+        local fromMe = ns.SameName(sender, ns.UnitFullName("player"))
+        if tonumber(parts[4]) and not fromMe then ns.DKP:Spend(winner, tonumber(parts[4])) end
+        -- In den eigenen Beute-Bericht übernehmen: so ist der Raid-Bericht jedes Offiziers vollständig,
+        -- egal wer die Beute verteilt hat (nicht doppelt, wenn es schon drinsteht)
+        if not fromMe then
+            local now = time()
+            for i = 1, math.min(#ns.db.history, 20) do
+                local h = ns.db.history[i]
+                if h.itemId == itemId and ns.SameName(h.winner, winner) and now - (h.time or 0) < 300 then return end
+            end
+            local label = parts[5] ~= nil and parts[5] ~= "" and parts[5] or (tonumber(parts[4]) and "DKP" or "direkt")
+            table.insert(ns.db.history, 1, {
+                time = now, itemId = itemId, link = link, winner = winner, roll = tonumber(parts[6]),
+                label = label, sr = label == "SR", by = ns.ShortName(sender), zone = GetRealZoneText(),
+                session = ns.Web:IsRunning() and ns.db.session.id or nil,
+            })
+            ns:Fire("HISTORY_UPDATE")
+        end
     end
 end

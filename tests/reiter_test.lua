@@ -31,7 +31,7 @@ test("Reiter: Mitglied sieht 7 Reiter, Leitung 8; Handel und Beute mit Unterreit
     UI:Show("raid")
     check(UI.viewTabs.raidgruppen:IsShown() and UI.viewTabs.abstimmung:IsShown(), "Ansichten der Übersicht fehlen")
     check(not UI.viewTabs.sr:IsShown(), "Ansichten der Beute bei Übersicht")
-    check(UI.subTabs.raidwunsch:IsShown(), "Raidwünsche fehlen unter Raid")
+    check(UI.subTabs.raidwunsch == nil and UI.panels.raidwunsch == nil, "Raidwünsche noch da")
     -- Beute merkt sich die Ansicht
     UI:Show("history")
     UI:Show("taktik")

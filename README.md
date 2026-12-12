@@ -67,7 +67,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 |---|---|
 | **Gilde** | Mitglieder · Spielzeiten |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
-| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Beute-Bericht) · Taktik · Raidwünsche · Webseite (Leitung und Raidleitung) |
+| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Beute-Bericht) · Taktik · Webseite (Leitung und Raidleitung) |
 | **Handel** | Gildenbank · Gildenmarkt · Berufe |
 | **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Quiz |
 
@@ -78,7 +78,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 | **Raid » Beute » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
 | **Raid » Beute » Plündermeister** (Wunschliste) | Beim Öffnen einer Leiche steht bei jedem Item, wer laut Wunschliste als Nächstes dran ist; „An Prio“ vergibt es direkt (Art „Wunschliste“). Items ohne Wunsch: „Würfeln“, Hauptspec `/roll 100` vor Off-Spec und Twinks `/roll 99`. |
 | **Raid » Beute » Beute-Bericht** | Alle im Raid vergebenen Items (Art: Wunschliste, Wurf, SR, DKP), als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
-| **Raid » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen – für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid). |
+| **Raid » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. Der Raid-Bericht startet von selbst in der Raid-Instanz und endet nur von Hand („Raid-Bericht beenden“); wer als Leitung oder Raidleitung die Gruppe verlässt oder 5 Minuten außerhalb der Instanz ist, wird gefragt (höchstens alle 20 Minuten). Vergebene Beute kommt bei allen mit Addon in den Beute-Bericht – für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid). |
 | **Leitung » Quiz** | Öffnet das Quiz (zehn Fragen für die ganze Gruppe, mit Rangliste); geht auch mit `/ea quiz`. |
 
 Die Ruhmeshalle gibt es nur noch auf der Webseite (`/ea ruhm` nennt den Link).
@@ -410,7 +410,7 @@ Der Reiter **Gilde** hat zwei Unterreiter: **Mitglieder** (die Gildenliste) und 
 
 ## Erste Schritte
 ## Raidwünsche
-Unter **Raid » Raidwünsche** sagt jeder, ob er raiden will („Ja, gern“, „Ab und zu“, „Eher nicht“), in welcher Rolle (Tank, Heiler, DD – mehrere möglich) und an welchen Tagen ab welcher Uhrzeit: 9:00, 10:00, 11:30, 14:00, 17:00, 19:00, 20:00 oder 21:00 Uhr (ein Raid dauert etwa zwei Stunden). Wer eine Zeit ankreuzt, ohne „Ja, gern“ gewählt zu haben, bekommt es automatisch. Die Zahl in jedem Feld zeigt, wie viele dann mitraiden würden; Drüberfahren nennt die Namen mit Rolle. Rechts steht die Auswertung für alle: wie viele raiden wollen, welche Rollen zusammenkommen und die beliebtesten Termine („Sa ab 10:00 · 9 würden mitraiden (1 Tank, 2 Heiler, 6 DD)“). Die Gildenleitung kann sie mit „Auswertung kopieren“ z. B. in den Discord stellen. Im Tooltip der Gildenliste steht der Raidwunsch ebenfalls. Die Startzeiten stehen in `Profile.RAID_TIMES` und lassen sich dort ändern.
+Der Reiter **Raidwünsche** ist entfernt (die Raidzeiten stehen fest). Ältere Addons schicken einen gespeicherten Raidwunsch weiter im Profil mit; er steht noch im Tooltip der Gildenliste.
 
 Für Neue gibt es auf der Startseite die Zeile **Erste Schritte** (oder `/ea schritte`): Discord beitreten, Main festlegen, Berufe erfassen, Spielzeiten eintragen, Raidtermine ansehen. Main, Berufe und Spielzeiten haken sich von selbst ab; die Zeile verschwindet, sobald alles erledigt ist. Die Gildenleitung sieht im Tooltip der Gildenliste und unter **Leitung » „Erste Schritte“**, wer noch etwas offen hat – und welche Neuen der letzten 30 Tage sich noch gar nicht gemeldet haben (kein Addon oder eine ältere Version).
 
@@ -444,7 +444,7 @@ Offene Gruppensuchen aus dem Discord und dem Dungeonfinder der Webseite stehen i
 ## Abgleich mit der Webseite über die Mac-App
 Ein Addon kann nicht ins Internet – deshalb läuft der Austausch mit gilde-elternabend.de sonst über Kopieren und Einfügen. Die kleine Mac-App **Elternabend Abgleich** (Ordner `Mac-App`, für die Gildenleitung) nimmt das ab:
 
-- **Spiel → Webseite:** Beim Ausloggen und bei `/reload` legt das Addon Klassenliste, Pinnwand, Berufe und den Raid-Bericht (sobald das Raid-Protokoll beendet ist) in die gespeicherte Variable `ElternabendSync`. Die App lädt hoch, was sich geändert hat.
+- **Spiel → Webseite:** Beim Ausloggen und bei `/reload` legt das Addon Klassenliste, Pinnwand, Berufe und den Raid-Bericht (sobald er unter Raid » Webseite beendet ist) in die gespeicherte Variable `ElternabendSync`. Die App lädt hoch, was sich geändert hat.
 - **Webseite → Spiel:** Die App schreibt den nächsten Raid (Anmeldungen, Raidgruppen, Soft-Reserves, Termine) und die offenen Gruppensuchen aus Discord und Dungeonfinder in die Datei `Abgleich.lua` im Addon-Ordner. Das Addon übernimmt ihn beim Einloggen oder nach `/reload` – aber nicht von selbst, solange ein Raid läuft. `/ea abgleich` zeigt den Stand und holt die Daten von Hand. Die App sieht alle 2 Minuten nach Neuem (ab Mac-App 1.2 / Windows-App 1.1.0). Im Reiter **Raid** zeigt die Kachel „Raid“ dann den Stand der Daten im Spiel („Stand 21:14“, ab 15 Minuten orange); der Knopf **„Neu laden“** daneben macht ein `/reload` und holt so die neuesten Anmeldungen ins Spiel.
 
 Ohne die App passiert nichts davon: `Abgleich.lua` bleibt leer, und es wird nichts zusätzlich gespeichert. Hochgeladen wird nur mit einem Charakter der Gildenleitung.
