@@ -67,17 +67,18 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 |---|---|
 | **Gilde** | Mitglieder · Spielzeiten |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
-| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Soft-Reserve, Plündermeister, Loot) · Taktik · Raidwünsche |
+| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Loot) · Taktik · Raidwünsche · Webseite (Leitung und Raidleitung) |
 | **Handel** | Gildenbank · Gildenmarkt · Berufe |
-| **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Webseite |
+| **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Quiz |
 
 | Ansicht | Inhalt |
 |---|---|
-| **Raid » Übersicht** | Kacheln für Raid, Anwesenheit (Klassen im Tooltip), Beutemethode und Soft-Reserves. Liste aller Spieler mit Gruppe, Rolle, Klasse, Rang, Anmeldung (dabei, Ersatzbank, fehlt noch, nicht angemeldet), Status, Addon-Version, Vorbereitung und Soft-Reserves. Knöpfe für Bereitschaftscheck, Rollenabfrage (nur Leitung und Assistenten), Vorbereitung, Pause und **Countdown** 5 oder 10 Sekunden. |
-| **Raid » Beute » Soft-Reserve** | Alle Reservierungen nach Boss, mit Suche. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
+| **Raid » Übersicht** | Kacheln für Raid, Anwesenheit (Klassen im Tooltip), Beutemethode und Wunschliste (bei Soft-Reserve-Raids die Soft-Reserves, bei DKP die Bieterrunde). Liste aller Spieler mit Gruppe, Rolle, Klasse, Rang, Anmeldung (dabei, Ersatzbank, fehlt noch, nicht angemeldet), Status, Addon-Version, Vorbereitung und ihren Wünschen (`#1 Item, #2 …`). Knöpfe für Bereitschaftscheck, Rollenabfrage (nur Leitung und Assistenten), Vorbereitung, Pause, **Countdown** 5 oder 10 Sekunden, fehlende Anmeldungen und fehlende Wunschlisten. |
+| **Raid » Beute » Wunschliste** | Jedes gewünschte Item mit Prio (Reihenfolge, `#` = Platz auf der Wunschliste) und wer im Raid als Nächstes dran ist, mit Suche und „Meine Wünsche“. Bei Soft-Reserve-Raids heißt die Ansicht „Soft-Reserve“ und zeigt die Reservierungen. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
 | **Raid » Beute » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
 | **Raid » Beute » Loot** | Alle im Raid vergebenen Items, als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
-| **Leitung » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. |
+| **Raid » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen – für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid). |
+| **Leitung » Quiz** | Öffnet das Quiz (zehn Fragen für die ganze Gruppe, mit Rangliste); geht auch mit `/ea quiz`. |
 
 Die Ruhmeshalle gibt es nur noch auf der Webseite (`/ea ruhm` nennt den Link).
 
@@ -89,11 +90,12 @@ Die Würfelregeln entsprechen dem Raidplaner:
 Ein Addon kann im Spiel nicht ins Internet. Der Austausch läuft deshalb über Text zum Kopieren und Einfügen. Felder sind mit `;` getrennt, eine Zeile pro Eintrag. Unbekannte Zeilen werden ignoriert, damit das Format später wachsen kann.
 
 ### Webseite → Addon (Raid aus dem Raidplaner)
-Der Raidplaner gibt für einen Raid diesen Text aus; im Spiel unter **Leitung » Webseite → Raid einfügen**:
+Der Raidplaner gibt für einen Raid diesen Text aus; im Spiel unter **Raid » Webseite → Raid einfügen**:
 
 ```
 #ELTERNABEND-RAID 1
 raid;42;Hyjal Summit;hyjal;2026-11-12 21:00
+loot;wunschliste
 spieler;Deltana;Paladin;tank;dabei
 spieler;Beta;Priester;heal;dabei
 spieler;Ronbuhjaa;Jäger;dd;ersatz
@@ -111,6 +113,7 @@ termin;42;Hyjal Summit;1794517200;180;12;20;offen
 | Zeile | Felder |
 |---|---|
 | `raid` | Raid-ID, Titel, Vorlage (`barrow`, `hyjal`, `onyxia`), Datum und Uhrzeit |
+| `loot` | Lootregel des Raids: `wunschliste`, `sr` (Soft-Reserve) oder `dkp` – danach zeigt das Addon Wünsche, Soft-Reserves oder Punktestände. Fehlt die Zeile, gilt die Wunschliste (außer es kamen nur Soft-Reserves mit) |
 | `spieler` | Charaktername, Klasse (deutsch oder englisch), Rolle (`tank`, `heal`, `dd`), Status (`dabei`, `ersatz`, `vielleicht`, `abgemeldet`) |
 | `sr` | Charaktername, Item-ID, Itemname, Boss (optional) |
 | `gruppe` | Nummer der Raidgruppe (1–8), danach bis zu fünf Charakternamen |
@@ -120,10 +123,10 @@ termin;42;Hyjal Summit;1794517200;180;12;20;offen
 | `dkp` | DKP: Charaktername, Punktestand |
 | `termin` | Raid-ID, Titel, Start (Unix-Zeit), Dauer in Minuten, Zusagen, Plätze, Status – alle kommenden Raids, für den Kalender |
 
-**Ein Text für alles:** Dieser eine Text bringt Aufstellung, Raidgruppen, Soft-Reserves und die Raidtermine für den Kalender mit. Fügt ihn ein Offizier ein, verteilt das Addon die Termine gleich an die Gilde (nur wenn sich etwas geändert hat). Beide Einfüge-Fenster – „Raid einfügen“ und „Raidtermine einfügen“ – nehmen beide Texte an.
+**Ein Text für alles:** Dieser eine Text bringt Aufstellung, Raidgruppen, Wunschliste (bzw. Soft-Reserves) und die Raidtermine für den Kalender mit. Fügt ihn ein Offizier ein, verteilt das Addon die Termine gleich an die Gilde (nur wenn sich etwas geändert hat). Beide Einfüge-Fenster – „Raid einfügen“ und „Raidtermine einfügen“ – nehmen beide Texte an.
 
 ### Addon → Webseite (Raid-Bericht)
-Das Addon schreibt im Raid automatisch mit (startet beim Betreten einer Raid-Instanz). Unter **Leitung » Webseite → Bericht erzeugen** entsteht:
+Das Addon schreibt im Raid automatisch mit (startet beim Betreten einer Raid-Instanz). Unter **Raid » Webseite → Bericht erzeugen** entsteht:
 
 ```
 #ELTERNABEND-BERICHT 1

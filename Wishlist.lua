@@ -55,6 +55,40 @@ function WL:Clear()
     ns:Fire("WISHLIST_UPDATE")
 end
 
+-- Aktive Wünsche eines Spielers (aus dem Raid-Text), nach Platz sortiert: { { itemId, rank, won }, … }
+function WL:PlayerItems(key)
+    local d, out = self:Data(), {}
+    if not d or not key then return out end
+    for itemId, list in pairs(d.wishes) do
+        for _, w in ipairs(list) do
+            if ns.NameKey(w.name) == key then
+                table.insert(out, { itemId = itemId, rank = w.rank, won = d.won[itemId] and d.won[itemId][key] or nil })
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        if (a.rank or 99) ~= (b.rank or 99) then return (a.rank or 99) < (b.rank or 99) end
+        return a.itemId < b.itemId
+    end)
+    return out
+end
+
+-- Anzahl Wünsche und Spieler mit Wünschen
+function WL:WishCount()
+    local d, n, players = self:Data(), 0, {}
+    if not d then return 0, 0 end
+    for _, list in pairs(d.wishes) do
+        for _, w in ipairs(list) do
+            n = n + 1
+            local key = ns.NameKey(w.name)
+            if key then players[key] = true end
+        end
+    end
+    local p = 0
+    for _ in pairs(players) do p = p + 1 end
+    return n, p
+end
+
 -- Platz auf der Wunschliste (1 = am wichtigsten) oder nil
 function WL:Rank(itemId, key)
     local d = self:Data()

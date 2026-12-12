@@ -3,7 +3,7 @@
 -- Ein Addon kann im Spiel nicht ins Internet. Der Austausch läuft deshalb über
 -- Texte zum Kopieren und Einfügen:
 --   Webseite → Addon: Der Raidplaner gibt einen Raid mit Anmeldungen und
---                     Soft-Reserves als Text aus ("#ELTERNABEND-RAID").
+--                     Wunschliste (bzw. Soft-Reserves) als Text aus ("#ELTERNABEND-RAID").
 --   Addon → Webseite: Nach dem Raid erzeugt das Addon einen Bericht mit
 --                     Anwesenheit, Bossen und Beute ("#ELTERNABEND-BERICHT").
 -- Das genaue Format steht in der README.md.
@@ -52,6 +52,9 @@ function Web:ImportPlan(text, opts)
         local kind = (f[1] or ""):lower()
         if kind == "raid" then
             plan.id, plan.title, plan.template, plan.date = f[2], f[3], f[4], f[5]
+        elseif kind == "loot" and f[2] and f[2] ~= "" then
+            -- loot;wunschliste|sr|dkp – nach welcher Regel die Beute in diesem Raid verteilt wird
+            plan.loot = f[2]:lower()
         elseif kind == "spieler" and f[2] and f[2] ~= "" then
             local key = ns.NameKey(f[2])
             if key then
@@ -113,17 +116,19 @@ function Web:ImportPlan(text, opts)
     ns.DKP:Set(dkp, dkpMin)
     local count = 0
     for _ in pairs(plan.signups) do count = count + 1 end
+    local lootText = Web:LootMode() == "wunschliste" and string.format("%d Wünsche", ns.WL:WishCount())
+        or string.format("%d Soft-Reserves", #entries)
     if opts.from then
         -- Von der Raidleitung bekommen: eine Zeile reicht
-        ns.Print(string.format("Raid „%s“ von %s übernommen: %d Anmeldungen, %d Soft-Reserves%s.", plan.title or "?", opts.from,
-            count, #entries, plan.groups and ", Raidgruppen" or ""))
+        ns.Print(string.format("Raid „%s“ von %s übernommen: %d Anmeldungen, %s%s.", plan.title or "?", opts.from,
+            count, lootText, plan.groups and ", Raidgruppen" or ""))
         if prioCount > 0 then ns.WL:PrintOwn() end
         if dkpCount > 0 then ns.DKP:PrintOwn() end
         ns:Fire("ROSTER_UPDATE")
         ns:Fire("PLAN_IMPORTED")
         return true
     end
-    ns.Print(string.format("Raid „%s“ geladen: %d Anmeldungen, %d Soft-Reserves%s%s.", plan.title or "?", count, #entries,
+    ns.Print(string.format("Raid „%s“ geladen: %d Anmeldungen, %s%s%s.", plan.title or "?", count, lootText,
         prioCount > 0 and (", Wunschliste mit Prio für " .. prioCount .. (prioCount == 1 and " Item" or " Items")) or "",
         plan.groups and " – mit Raidgruppen (Raid » Übersicht » Raidgruppen)" or ""))
     if prioCount > 0 then ns.WL:PrintOwn() end
@@ -146,6 +151,17 @@ function Web:ImportPlan(text, opts)
     ns:Fire("ROSTER_UPDATE")
     ns:Fire("PLAN_IMPORTED")
     return true
+end
+
+-- Lootregel des geladenen Raids: „wunschliste“, „sr“ (Soft-Reserve) oder „dkp“.
+-- Steht im Raid-Text („loot;…“); bei älteren Texten aus dem, was mitkam – die Gilde verteilt nach Wunschliste.
+local LOOT_MODES = { wunschliste = true, sr = true, dkp = true }
+function Web:LootMode()
+    local plan = ns.db and ns.db.plan
+    if plan and LOOT_MODES[plan.loot or ""] then return plan.loot end
+    if ns.DKP:Active() then return "dkp" end
+    if ns.SR:Count() > 0 and not ns.WL:Data() then return "sr" end
+    return "wunschliste"
 end
 
 -- Raid an die Gruppe: Die Raidleitung schickt den ganzen Raid-Text (wie aus dem Raidplaner), alle in der Gruppe

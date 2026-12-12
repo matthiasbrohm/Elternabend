@@ -118,6 +118,7 @@ function Raid:GetOverview()
 end
 
 function Raid:AnnounceMissingSR()
+    if ns.Web:LootMode() == "wunschliste" then return self:AnnounceMissingWishlists() end
     if ns.SR:Count() == 0 then
         ns.Print("Keine Soft-Reserve-Liste geladen.")
         return
@@ -132,6 +133,25 @@ function Raid:AnnounceMissingSR()
         ns.Announce("Alle haben ihre Soft-Reserves eingetragen!")
     else
         ns.AnnounceList("Noch keine Soft-Reserve: ", missing)
+    end
+end
+
+-- Wunschlisten-Raid: Wer in der Gruppe hat (noch) nichts auf seiner Wunschliste?
+function Raid:AnnounceMissingWishlists()
+    if not ns.WL:Data() then
+        ns.Print("Keine Wunschliste geladen. Raid » Webseite » „Raid einfügen“ – oder es hat noch niemand etwas eingetragen.")
+        return
+    end
+    local missing = {}
+    for _, m in ipairs(self.members) do
+        if #ns.WL:PlayerItems(m.key) == 0 then
+            table.insert(missing, ns.ShortName(m.name))
+        end
+    end
+    if #missing == 0 then
+        ns.Announce("Alle haben etwas auf ihrer Wunschliste!")
+    else
+        ns.AnnounceList("Noch nichts auf der Wunschliste (" .. ns.WEBSITE .. "/wunschliste.php): ", missing)
     end
 end
 

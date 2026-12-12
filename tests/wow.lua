@@ -486,7 +486,7 @@ function M.new(opts)
     env.RAID_CLASS_COLORS = setmetatable({}, { __index = function() return { colorStr = "ffffffff", r = 1, g = 1, b = 1 } end })
     env.GetGuildRosterMOTD = function() return opts.motd or "" end
     env.GetItemInfo = function() return nil end
-    env.C_Item = { GetItemInfo = function() return nil end, GetItemInfoInstant = function() return nil end }
+    env.C_Item = { GetItemInfo = function() return nil end, GetItemInfoInstant = function() return nil end, GetItemIconByID = function() return nil end }
 
     w.version = opts.version or "dev"
     return w

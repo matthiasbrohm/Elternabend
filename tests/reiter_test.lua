@@ -45,7 +45,7 @@ test("Reiter: Mitglied sieht 7 Reiter, Leitung 8; Handel und Beute mit Unterreit
     noErrors(w)
 end)
 
-test("Reiter: Leitung mit Chronik, Anfragen und Webseite", function()
+test("Reiter: Leitung mit Chronik, Anfragen und Quiz – Webseite unter Raid", function()
     local w = login({ guild = "Elternabend", officer = true, rank = "Gildenleitung", rankIndex = 0,
         roster = { { name = "Anna Sturmwind", online = true } } })
     w:advance(30)
@@ -54,7 +54,37 @@ test("Reiter: Leitung mit Chronik, Anfragen und Webseite", function()
     equal(Sichtbar(UI), "start,mitglieder,kalender,gruppen,raid,gildenbank,pinnwand,leitung")
     w:call(UI.tabs.leitung:GetScript("OnClick"), UI.tabs.leitung)
     equal(UI.currentTab, "leitung")
-    check(UI.subTabs.web:IsShown(), "Webseite fehlt unter Leitung")
+    check(UI.subTabs.quiz:IsShown(), "Quiz fehlt unter Leitung")
+    check(not UI.subTabs.web:IsShown(), "Webseite noch unter Leitung")
+    -- Quiz öffnet sein Fenster, der Reiter bleibt
+    local opened = false
+    w.ns.Quiz.Open = function() opened = true end
+    w:call(UI.subTabs.quiz:GetScript("OnClick"), UI.subTabs.quiz)
+    check(opened, "Quiz nicht geöffnet")
+    equal(UI.currentTab, "leitung")
+    -- Webseite jetzt unter Raid
+    UI:Show("raid")
+    check(UI.subTabs.web:IsShown(), "Webseite fehlt unter Raid")
+    UI:Show("web")
+    equal(UI.currentTab, "web")
+    check(UI.subTabs.raid:IsShown() and UI.tabs.raid.underline:IsShown(), "Webseite gehört nicht zum Raid")
+    noErrors(w)
+end)
+
+test("Reiter: Raid » Webseite nur für Leitung und Raidleitung, nicht für Mitglieder", function()
+    local w = login({ guild = "Elternabend", raid = true, roster = { { name = "Anna Sturmwind", online = true } } })
+    w:advance(30)
+    local UI, ns = w.ns.UI, w.ns
+    UI:Show("raid")
+    ns.IsTrusted = function() return false end
+    UI:Show("raid")
+    check(not UI.subTabs.web:IsShown(), "Webseite für Mitglied sichtbar")
+    UI:Show("web")
+    check(UI.currentTab ~= "web", "Webseite für Mitglied geöffnet")
+    -- Assistent im Raid (Raidleitung ohne Offiziersrang)
+    ns.IsTrusted = function() return true end
+    UI:Show("raid")
+    check(UI.subTabs.web:IsShown(), "Webseite fehlt für Raidleitung")
     noErrors(w)
 end)
 
@@ -67,7 +97,7 @@ test("Reiter: Wer nur einladen darf, sieht unter Leitung nur die Anfragen", func
     check(UI.tabs.leitung:IsShown(), "Leitung fehlt für Einlader")
     w:call(UI.tabs.leitung:GetScript("OnClick"), UI.tabs.leitung)
     equal(UI.currentTab, "gilde")
-    check(not UI.subTabs.leitung:IsShown() and not UI.subTabs.web:IsShown(), "Chronik/Webseite für Einlader sichtbar")
+    check(not UI.subTabs.leitung:IsShown() and not UI.subTabs.quiz:IsShown(), "Chronik/Quiz für Einlader sichtbar")
     UI:Show("leitung")
     check(UI.currentTab ~= "leitung", "Chronik für Einlader geöffnet")
     noErrors(w)

@@ -22,12 +22,14 @@ local RAID_TABS = {
     { key = "sr", label = "Beute" },
     { key = "taktik", label = "Taktik" },
     { key = "raidwunsch", label = "Raidwünsche" },
+    { key = "web", label = "Webseite" }, -- Raid einfügen und Raid-Bericht: Gildenleitung und Raidleitung
 }
-local IN_RAID_GROUP = { raid = true, raidgruppen = true, abstimmung = true, sr = true, loot = true, history = true, taktik = true, raidwunsch = true }
+local IN_RAID_GROUP = { raid = true, raidgruppen = true, abstimmung = true, sr = true, loot = true, history = true, taktik = true,
+    raidwunsch = true, web = true }
 -- Ansichten innerhalb eines Unterreiters: rechts in der Unterleiste umschaltbar
 local VIEW_SETS = {
     { owner = "raid", views = { { key = "raid", label = "Übersicht" }, { key = "raidgruppen", label = "Raidgruppen" }, { key = "abstimmung", label = "Abstimmung" } } },
-    { owner = "sr", views = { { key = "sr", label = "Soft-Reserve" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Loot" } } },
+    { owner = "sr", views = { { key = "sr", label = "Wunschliste" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Loot" } } },
 }
 local VIEW_SET = {}
 for _, set in ipairs(VIEW_SETS) do
@@ -52,13 +54,13 @@ local PROF_TABS = {
     { key = "berufe", label = "Berufe" },
 }
 local IN_PROF = { gildenbank = true, markt = true, berufe = true }
--- Unterreiter von „Leitung“: Chronik, Gildenanfragen (Invite) und Webseite
+-- Unterreiter von „Leitung“: Chronik, Gildenanfragen (Invite) und das Quiz (öffnet sein eigenes Fenster)
 local LEAD_TABS = {
     { key = "leitung", label = "Chronik" },
     { key = "gilde", label = "Anfragen" },
-    { key = "web", label = "Webseite" },
+    { key = "quiz", label = "Quiz", action = function() ns.Quiz:Open() end },
 }
-local IN_LEAD = { leitung = true, gilde = true, web = true }
+local IN_LEAD = { leitung = true, gilde = true, quiz = true }
 -- Welche Unterleiste zu welchem Hauptreiter gehört
 local SUB_SETS = {
     { tabs = RAID_TABS, keys = IN_RAID_GROUP, parent = "raid" },
@@ -343,7 +345,10 @@ function UI:Create()
         for _, tab in ipairs(set.tabs) do
             local b = T.NavButton(subnav, tab.label)
             -- Unterreiter mit Ansichten (Übersicht, Beute) öffnen die zuletzt benutzte Ansicht
-            b:SetScript("OnClick", function() UI:Show(UI.lastView[tab.key] or tab.key) end)
+            b:SetScript("OnClick", function()
+                if tab.action then tab.action() return end -- z. B. Quiz: eigenes Fenster, kein Reiter
+                UI:Show(UI.lastView[tab.key] or tab.key)
+            end)
             self.subTabs[tab.key] = b
         end
     end
@@ -417,9 +422,11 @@ function UI:Create()
     end
     for key in pairs(below) do
         local p = self.panels[key]
+        if p then -- „Quiz“ hat keinen eigenen Reiter, nur ein Fenster
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", 18, -(PANEL_TOP + SUBNAV_H))
         p:SetPoint("BOTTOMRIGHT", -18, 36)
+        end
     end
 
     f:SetScript("OnShow", function() UI:Refresh() end)
@@ -458,6 +465,8 @@ function UI:CanSee(key)
     local tab = TAB_BY_KEY[key]
     -- Raidwünsche: nur für die Gilde
     if key == "raidwunsch" then return ns.Info:AtHome() end
+    -- Raid » Webseite (Raid einfügen, Raid-Bericht): Gildenleitung – und wer im Raid Leiter oder Assistent ist
+    if key == "web" then return self:IsLeader() or (IsInGroup() and ns.IsTrusted(ns.UnitFullName("player"))) or false end
     -- „Raid“ mit seinen Unterreitern (Beute, Taktik …): für die Gilde – und für Gäste,
     -- solange sie in einer Gruppe oder einem Schlachtzug sind (wir nehmen Gäste mit in den Raid)
     if (tab and tab.guests) or (not tab and IN_RAID_GROUP[key]) then
@@ -480,7 +489,16 @@ function UI:TabVisible(tab)
 end
 
 -- Reiter von rechts nach links anordnen; Unterreiter von links, ausgeblendete überspringen
+local function SetNavText(b, text)
+    if b and b:GetText() ~= text then
+        b:SetText(text)
+        b:SetWidth(b:GetFontString():GetStringWidth() + 18)
+    end
+end
+
 function UI:LayoutTabs()
+    -- Beute: je nach Lootregel des Raids „Wunschliste“ oder „Soft-Reserve“
+    SetNavText(self.viewTabs.sr, ns.Web:LootMode() == "sr" and "Soft-Reserve" or "Wunschliste")
     local prev
     for i = #TABS, 1, -1 do
         local tab = TABS[i]
@@ -534,6 +552,7 @@ function UI:Show(key)
     if key and not self:CanSee(key) then
         ns.Print(key == "gilde" and "Die Gildenanfragen (Leitung » Anfragen) sieht nur, wer in die Gilde einladen darf."
             or key == "raidwunsch" and "Raidwünsche gibt es nur für Charaktere in der Gilde."
+            or key == "web" and "Raid » Webseite ist für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid)."
             or IN_RAID_GROUP[key] and "Den Reiter „Raid“ sehen Charaktere außerhalb der Gilde nur, solange sie in einer Gruppe oder einem Schlachtzug sind."
             or (key == "pinnwand" or IN_PROF[key] or IN_GROUPS[key]) and "Pinnwand, Handel und Gruppensuche gibt es nur für Charaktere in der Gilde."
             or "Dieser Reiter ist nur für Offiziere und Gildenleitung.")
@@ -1918,7 +1937,7 @@ function UI:CreateRaidPanel()
     -- Vier Kacheln wie auf der Startseite der Webseite
     local cards = {}
     local cardW = (CONTENT_W - 3 * 12) / 4
-    for i, label in ipairs({ "Raid", "Anwesend", "Beute", "Soft-Reserves" }) do
+    for i, label in ipairs({ "Raid", "Anwesend", "Beute", "Wunschliste" }) do
         local card = T.Card(p, label)
         card:SetSize(cardW, 66)
         card:SetPoint("TOPLEFT", (i - 1) * (cardW + 12), 0)
@@ -1973,8 +1992,10 @@ function UI:CreateRaidPanel()
     end)
     local ms = T.Button(p, "Fehlende Anmeldungen", 160)
     ms:SetScript("OnClick", function() ns.Raid:AnnounceMissingSignups() end)
-    local msr = T.Button(p, "Fehlende SR ansagen", 150)
+    -- Je nach Lootregel: wer hat noch nichts auf der Wunschliste (oder keine Soft-Reserve)?
+    local msr = T.Button(p, "Fehlende Wunschlisten", 180)
     msr:SetScript("OnClick", function() ns.Raid:AnnounceMissingSR() end)
+    p.msr = msr
     -- Countdown für alle (z. B. vor dem Pull): 5 oder 10 Sekunden
     local function CountdownTip(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
@@ -1991,17 +2012,7 @@ function UI:CreateRaidPanel()
         b:SetScript("OnEnter", CountdownTip)
         b:SetScript("OnLeave", GameTooltip_Hide)
     end
-    local quiz = T.Button(p, "Quiz", 70)
-    quiz:SetScript("OnClick", function() ns.Quiz:Open() end)
-    quiz:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine("Quiz")
-        GameTooltip:AddLine("Zehn Fragen, zufällig aus hundert. Die Leitung startet es für die ganze Gruppe, "
-            .. "am Ende gibt es eine Rangliste.", 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    quiz:SetScript("OnLeave", GameTooltip_Hide)
-    Row(p, 0, -78, { rc, roles, prep, p.pause, cd5, cd10, ms, msr, quiz })
+    Row(p, 0, -78, { rc, roles, prep, p.pause, cd5, cd10, ms, msr })
 
     -- Klassenverteilung im Tooltip der Kachel „Anwesend“
     cards[2]:EnableMouse(true)
@@ -2025,7 +2036,7 @@ function UI:CreateRaidPanel()
         { key = "addon", label = "Addon", x = 574, w = 42 },
         { key = "prep", label = "Vorbereitung", x = 618, w = 92 },
         { key = "camp", label = "Lagerfeuer", x = 712, w = 78 },
-        { key = "sr", label = "Soft-Reserve", x = 792 },
+        { key = "sr", label = "Wunschliste", x = 792 },
     }
     local list = CreateList(p, columns)
     list.panel:SetPoint("TOPLEFT", 0, -114)
@@ -2048,11 +2059,23 @@ function UI:CreateRaidPanel()
             local camp = ns.Ready.CampLine(state)
             if camp then GameTooltip:AddLine(camp, 0.78, 0.75, 0.68, true) end
         end
-        local items = ns.SR:GetPlayerItems(r.key)
-        if #items == 0 then
-            GameTooltip:AddLine("Keine Soft-Reserve", 0.6, 0.6, 0.6)
+        if ns.Web:LootMode() == "wunschliste" then
+            local wishes = ns.WL:PlayerItems(r.key)
+            if #wishes == 0 then
+                GameTooltip:AddLine("Nichts auf der Wunschliste", 0.6, 0.6, 0.6)
+            else
+                GameTooltip:AddLine("Wunschliste:", 0.95, 0.86, 0.6)
+                for _, w in ipairs(wishes) do
+                    GameTooltip:AddLine("#" .. (w.rank or "?") .. "  " .. ItemLabel(w.itemId) .. (w.won and " (erhalten)" or ""))
+                end
+            end
         else
-            for _, itemId in ipairs(items) do GameTooltip:AddLine(ItemLabel(itemId)) end
+            local items = ns.SR:GetPlayerItems(r.key)
+            if #items == 0 then
+                GameTooltip:AddLine("Keine Soft-Reserve", 0.6, 0.6, 0.6)
+            else
+                for _, itemId in ipairs(items) do GameTooltip:AddLine(ItemLabel(itemId)) end
+            end
         end
         GameTooltip:Show()
     end
@@ -2087,7 +2110,7 @@ function UI:CreateRaidPanel()
             cards[1].sub:SetText(plan.date or "aus dem Raidplaner")
         else
             cards[1].value:SetText(instType == "raid" and instName or "Kein Raid geladen")
-            cards[1].sub:SetText(instType == "raid" and (diffName or "") or "Raidplaner: Leitung » Webseite")
+            cards[1].sub:SetText(instType == "raid" and (diffName or "") or "Raidplaner: Raid » Webseite")
         end
 
         local stamp = ns.Sync:HasApp() and ns.Sync:Stamp() or nil
@@ -2113,10 +2136,28 @@ function UI:CreateRaidPanel()
         cards[3].value:SetText(LOOT_METHODS[method] or method or "–")
         cards[3].sub:SetText(ml and ns.ShortName(ml) or " ")
 
-        local players = 0
-        for _ in pairs(ns.SR.byPlayer) do players = players + 1 end
-        cards[4].value:SetText(hasSR and ns.SR:Count() or "–")
-        cards[4].sub:SetText(hasSR and (players .. " Spieler") or "noch keine Liste")
+        -- Vierte Kachel und Spalte nach der Lootregel des Raids: Wunschliste, Soft-Reserve oder DKP
+        local mode = ns.Web:LootMode()
+        local wl = mode == "wunschliste"
+        if wl then
+            local wishes, wishers = ns.WL:WishCount()
+            cards[4].kicker:SetText("WUNSCHLISTE")
+            cards[4].value:SetText(wishes > 0 and (wishes .. (wishes == 1 and " Wunsch" or " Wünsche")) or "–")
+            cards[4].sub:SetText(wishes > 0 and (wishers .. " Spieler  ·  " .. ns.WL:Count() .. " Items mit Prio") or "noch keine Wünsche geladen")
+        elseif mode == "dkp" then
+            cards[4].kicker:SetText("DKP")
+            cards[4].value:SetText("Bieterrunde")
+            cards[4].sub:SetText("Punktestände in der Liste")
+        else
+            local players = 0
+            for _ in pairs(ns.SR.byPlayer) do players = players + 1 end
+            cards[4].kicker:SetText("SOFT-RESERVES")
+            cards[4].value:SetText(hasSR and ns.SR:Count() or "–")
+            cards[4].sub:SetText(hasSR and (players .. " Spieler") or "noch keine Liste")
+        end
+        p.msr:SetText(wl and "Fehlende Wunschlisten" or "Fehlende SR ansagen")
+        p.msr:SetShown(mode ~= "dkp")
+        local hasWL = wl and ns.WL:Data() ~= nil
 
         local parts = {}
         for classFile, n in pairs(classCount) do
@@ -2129,7 +2170,7 @@ function UI:CreateRaidPanel()
         p.pause:SetEnabled(ns.Pause:CanControl())
 
         local dkp = ns.DKP:Active()
-        if columns[11].head then columns[11].head:SetText(dkp and "DKP" or "SOFT-RESERVE") end
+        if columns[11].head then columns[11].head:SetText(dkp and "DKP" or (wl and "WUNSCHLISTE" or "SOFT-RESERVE")) end
         local rows = ns.Raid:GetOverview()
         table.sort(rows, function(a, b)
             local ga = a.member and a.member.group or 99
@@ -2205,6 +2246,19 @@ function UI:CreateRaidPanel()
             local points = dkp and ns.DKP:Points(r.name)
             if dkp then
                 col.sr:SetText(points and T.Hex("goldBright", points .. " DKP") or T.Hex("dim", "–"))
+            elseif wl then
+                -- Wunschliste: die aktiven Wünsche mit Platz („#1 Hexcalibur, #2 …“)
+                local wishes = ns.WL:PlayerItems(r.key)
+                if #wishes > 0 then
+                    local names = {}
+                    for _, w in ipairs(wishes) do
+                        local label = "#" .. (w.rank or "?") .. " " .. (ItemInfo(w.itemId) or ("Item " .. w.itemId))
+                        table.insert(names, w.won and T.Hex("dim", label) or label)
+                    end
+                    col.sr:SetText(T.Hex("goldBright", table.concat(names, ", ")))
+                else
+                    col.sr:SetText(hasWL and T.Hex("red", "keine") or "")
+                end
             elseif #items > 0 then
                 local names = {}
                 for _, itemId in ipairs(items) do
@@ -2220,7 +2274,7 @@ function UI:CreateRaidPanel()
     return p
 end
 
--- Reiter: Soft-Reserve -----------------------------------------------------
+-- Reiter: Beute » Wunschliste (bzw. Soft-Reserve, je nach Lootregel des Raids) ----
 function UI:CreateSRPanel()
     local p = self:NewPanel()
 
@@ -2229,10 +2283,9 @@ function UI:CreateSRPanel()
     local send = T.Button(p, "An Gruppe senden", 140)
     send:SetScript("OnClick", function() ns.SR:Broadcast() end)
     -- Umschalter: nur die Items zeigen, die einer meiner Charaktere reserviert hat
-    local mine = T.Button(p, "Meine Reserves", 120)
+    local mine = T.Button(p, "Meine Wünsche", 120)
     mine:SetScript("OnClick", function()
         p.onlyMine = not p.onlyMine
-        mine:SetText(p.onlyMine and "Alle Reserves" or "Meine Reserves")
         p:Refresh()
     end)
     local clear = T.Button(p, "Leeren", 80)
@@ -2262,9 +2315,87 @@ function UI:CreateSRPanel()
         if link then HandleModifiedItemClick(link) end
     end
 
+    -- Wunschliste: je Item die Prio (wer es in welcher Reihenfolge bekommt) und wer als Nächstes dran ist
+    local function RefreshWishlist(filter)
+        columns[3].head:SetText("ALS NÄCHSTES")
+        columns[4].head:SetText("PRIO  (#  = PLATZ AUF DER WUNSCHLISTE)")
+        mine:SetText(p.onlyMine and "Alle Wünsche" or "Meine Wünsche")
+        clear:Hide()
+        local d = ns.WL:Data()
+        local rows = {}
+        for itemId, wishes in pairs(d and d.wishes or {}) do
+            local name = ItemInfo(itemId) or ("Item " .. itemId)
+            local prio = ns.WL:Prio(itemId)
+            local won = {}
+            for key in pairs(d.won[itemId] or {}) do
+                for _, w in ipairs(wishes) do
+                    if ns.NameKey(w.name) == key then table.insert(won, w.name) break end
+                end
+            end
+            local match = filter == "" or ns.Lower(name):find(filter, 1, true)
+            if not match then
+                for _, w in ipairs(wishes) do
+                    if ns.Lower(w.name):find(filter, 1, true) then match = true break end
+                end
+            end
+            if match and p.onlyMine then
+                match = false
+                for _, w in ipairs(wishes) do
+                    if ns.Board:IsMine(w.name) then match = true break end
+                end
+            end
+            if match then
+                table.insert(rows, { itemId = itemId, name = name, prio = prio, won = won, nextUp = ns.WL:Next(itemId) })
+            end
+        end
+        table.sort(rows, function(a, b)
+            if (a.nextUp ~= nil) ~= (b.nextUp ~= nil) then return a.nextUp ~= nil end
+            return a.name < b.name
+        end)
+        local wishCount, wishers = ns.WL:WishCount()
+        if not d then
+            p.info:SetText("Noch keine Wunschliste geladen. „Raid einfügen“ und den Text aus dem Raidplaner einfügen – "
+                .. "eintragen geht auf " .. ns.WEBSITE .. "/wunschliste.php.")
+        elseif p.onlyMine then
+            p.info:SetText(#rows == 0 and T.Hex("orange", "Du hast für diesen Raid nichts auf der Wunschliste – weder mit diesem Charakter noch mit einem Twink.")
+                or T.Hex("goldBright", "Nur deine Wünsche: " .. #rows .. (#rows == 1 and " Item" or " Items"))
+                .. "  ·  „Alle Wünsche“ zeigt wieder die ganze Liste")
+        else
+            p.info:SetText(string.format("%d Wünsche von %d Spielern auf %d Items  ·  zuerst, was jemand im Raid bekommen kann  ·  %s",
+                wishCount, wishers, #rows, d.importedAt and date("%d.%m. %H:%M", d.importedAt) or "?"))
+        end
+        list:SetData(rows, function(row, r)
+            local _, _, _, icon = ItemInfo(r.itemId)
+            row.cols.icon:SetTexture(icon or 134400)
+            row.cols.item:SetText(ItemLabel(r.itemId, r.name))
+            if r.nextUp then
+                local m = ns.Raid:Find(r.nextUp.key)
+                row.cols.boss:SetText("|c" .. ClassHex(m and m.classFile) .. ns.ShortName(r.nextUp.name) .. "|r")
+            else
+                row.cols.boss:SetText(T.Hex("dim", "niemand im Raid"))
+            end
+            local parts = {}
+            for i, q in ipairs(r.prio) do
+                local label = i .. ". " .. ns.ShortName(q.name) .. (q.rank and (" #" .. q.rank) or "") .. (q.tonight and " (heute schon)" or "")
+                if ns.Raid:IsMember(q.key) and not q.tonight then
+                    table.insert(parts, "|c" .. ClassHex(ns.Raid:Find(q.key).classFile) .. label .. "|r")
+                else
+                    table.insert(parts, T.Hex("dim", label))
+                end
+            end
+            for _, n in ipairs(r.won) do table.insert(parts, T.Hex("dim", ns.ShortName(n) .. " (erhalten)")) end
+            row.cols.who:SetText(table.concat(parts, ", "))
+        end)
+    end
+
     function p:Refresh()
-        local data = ns.SR:Data()
         local filter = ns.Lower(strtrim(search:GetText() or ""))
+        if ns.Web:LootMode() == "wunschliste" then return RefreshWishlist(filter) end
+        columns[3].head:SetText("BOSS")
+        columns[4].head:SetText("RESERVIERT VON")
+        mine:SetText(p.onlyMine and "Alle Reserves" or "Meine Reserves")
+        clear:Show()
+        local data = ns.SR:Data()
         local rows = {}
         for itemId, entries in pairs(data.items) do
             local name = ItemInfo(itemId) or entries[1].itemName or ("Item " .. itemId)
@@ -2743,7 +2874,7 @@ function UI:CreateWebPanel()
         "1.  Auf " .. ns.WEBSITE .. " den Raidplaner öffnen.\n" ..
         "2.  Beim Raid den Text „Für das Addon“ kopieren.\n" ..
         "3.  Hier „Raid einfügen“ klicken und mit Strg+V einfügen.\n\n" ..
-        T.Hex("muted", "Danach siehst du Anmeldungen, Ersatzbank und Soft-Reserves direkt im Spiel – " ..
+        T.Hex("muted", "Danach siehst du Anmeldungen, Ersatzbank und Wunschlisten direkt im Spiel – " ..
         "und wer angemeldet ist, aber noch fehlt."))
     left:SetPoint("TOPLEFT")
     left:SetPoint("BOTTOMLEFT")
@@ -2782,8 +2913,10 @@ function UI:CreateWebPanel()
             local counts = {}
             for _, s in pairs(plan.signups) do counts[s.status] = (counts[s.status] or 0) + 1 end
             left.status:SetText(T.Hex("goldBright", plan.title or "Raid") .. "  " .. T.Hex("muted", plan.date or "") .. "\n" ..
-                string.format("%d dabei  ·  %d Ersatzbank  ·  %d vielleicht  ·  %d Soft-Reserves",
-                    counts.dabei or 0, counts.ersatz or 0, counts.vielleicht or 0, ns.SR:Count()))
+                string.format("%d dabei  ·  %d Ersatzbank  ·  %d vielleicht  ·  %s",
+                    counts.dabei or 0, counts.ersatz or 0, counts.vielleicht or 0,
+                    ns.Web:LootMode() == "wunschliste" and (select(1, ns.WL:WishCount()) .. " Wünsche")
+                        or (ns.SR:Count() .. " Soft-Reserves")))
         else
             left.status:SetText(T.Hex("dim", "Noch kein Raid geladen."))
         end
@@ -7297,7 +7430,7 @@ end
 function UI:ShowImport()
     self:TextDialog("Raid einfügen",
         "Im Raidplaner auf " .. ns.WEBSITE .. " den Text „Für das Addon“ kopieren und hier mit Strg+V einfügen.\n" ..
-        "Ein Text für alles: Aufstellung, Raidgruppen, Soft-Reserves und die Raidtermine für den Kalender. Ein CSV-Export von softres.it geht auch.",
+        "Ein Text für alles: Aufstellung, Raidgruppen, Wunschliste (oder Soft-Reserves) und die Raidtermine für den Kalender. Ein CSV-Export von softres.it geht auch.",
         "", function(text)
             -- Versehentlich die Termine eingefügt? Dann in den Kalender damit
             if strtrim(text or ""):sub(1, 5) == "EART1" then

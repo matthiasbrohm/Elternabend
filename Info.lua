@@ -16,7 +16,7 @@ Info.GUILD = {
         "Dungeons, Raids und gemeinsames Vorankommen. Bei uns zählen Spaß, Zusammenhalt und ein " ..
         "freundlicher Umgangston – und ruft ein Kind, ist AFK völlig in Ordnung.",
     raidTimes = "Raids starten ab 21 Uhr – wenn im Kinderzimmer Ruhe ist.",
-    raidHint = "Termine, Anmeldung und Soft-Reserves: Raidplaner auf der Webseite oder im Discord.",
+    raidHint = "Termine, Anmeldung und Wunschliste: Raidplaner auf der Webseite oder im Discord.",
     discord = "https://discord.gg/elternabend",
     website = "https://www.gilde-elternabend.de",
 }
