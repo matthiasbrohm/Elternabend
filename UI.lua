@@ -2644,13 +2644,13 @@ end
 function UI:CreateHistoryPanel()
     local p = self:NewPanel()
 
-    local export = T.Button(p, "Raid-Bericht erzeugen", 190, "primary")
-    export:SetScript("OnClick", function() UI:ShowReport() end)
-    local csv = T.Button(p, "Als CSV", 90)
-    csv:SetScript("OnClick", function() UI:ShowExport() end)
+    -- Nur die Liste; den Raid-Bericht für die Webseite gibt es unter Raid » Webseite
     local clear = T.Button(p, "Leeren", 80)
     clear:SetScript("OnClick", function() StaticPopup_Show("ELTERNABEND_CLEAR_HISTORY") end)
-    Row(p, 0, 0, { export, csv, clear })
+    Row(p, 0, 0, { clear })
+    local hint = T.Text(p, "muted")
+    hint:SetPoint("LEFT", clear, "RIGHT", 12, 0)
+    hint:SetText("Was im Raid vergeben wurde – steht automatisch im Raid-Bericht (Raid » Webseite).")
 
     local columns = {
         { key = "time", label = "Zeit", x = 4, w = 96 },
@@ -2670,11 +2670,6 @@ function UI:CreateHistoryPanel()
     p.empty:SetText("Noch keine Beute vergeben. Was im Raid verteilt wird, steht hier.")
 
     function p:Refresh()
-        -- Den Bericht für die Webseite erstellt die Leitung
-        local leader = UI:IsLeader()
-        export:SetShown(leader)
-        csv:ClearAllPoints()
-        if leader then csv:SetPoint("LEFT", export, "RIGHT", 8, 0) else csv:SetPoint("TOPLEFT", 0, 0) end
         p.empty:SetShown(#ns.db.history == 0)
         list:SetData(ns.db.history, function(row, h)
             local col = row.cols
@@ -7208,18 +7203,6 @@ function UI:ShowRoster()
         " unter Gilde » Klassenliste bei „Für die Gildenleitung“ einfügen.\n" ..
         "Enthält Name, Klasse, Stufe, Rang und Main/Twink – nicht, wann jemand zuletzt online war.",
         text)
-end
-
-function UI:ShowExport()
-    local lines = { "Datum,ItemId,Item,Gewinner,Art,Wurf,SR,Handel,Zone" }
-    for _, h in ipairs(ns.db.history) do
-        local name = (h.link and h.link:match("%[(.-)%]")) or ""
-        local zone = (h.zone or ""):gsub('"', '""')
-        table.insert(lines, string.format('%s,%d,"%s",%s,%s,%s,%s,%s,"%s"',
-            date("%Y-%m-%d %H:%M", h.time), h.itemId or 0, (name:gsub('"', '""')), h.winner or "",
-            h.label or "", h.roll or "", h.sr and "ja" or "nein", h.trade and "ja" or "nein", zone))
-    end
-    self:TextDialog("Loot als CSV", "Mit Strg+C kopieren (der Text ist bereits markiert).", table.concat(lines, "\n"))
 end
 
 -- Bestätigungsdialoge --------------------------------------------------------
