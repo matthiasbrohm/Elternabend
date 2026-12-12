@@ -15,7 +15,7 @@ Das Gilden-Addon von **Elternabend** für **WoW Forever**: Raid, Soft-Reserve, P
 1. Unter [Releases](https://github.com/matthiasbrohm/Elternabend/releases/latest) oder auf [gilde-elternabend.de/addon.php](https://www.gilde-elternabend.de/addon.php) die neueste ZIP-Datei herunterladen.
 2. Entpacken und den Ordner nach `World of Warcraft/_forever_/Interface/AddOns/Elternabend/` kopieren (der Ordnername muss so heißen wie die Datei `Elternabend.toc`).
 
-Am besten installieren es alle Raidmitglieder: Dann sehen alle die Soft-Reserves im Tooltip und bekommen einen Hinweis, wenn ihr Item ausgewürfelt wird.
+Am besten installieren es alle Raidmitglieder: Dann sehen alle im Tooltip, wer laut Wunschliste als Nächstes dran ist (bei Soft-Reserve-Raids die Reservierungen und einen Hinweis, wenn ihr Item ausgewürfelt wird).
 
 ### Neue Version veröffentlichen (Gildenleitung)
 1. Versionsnummer in `Elternabend.toc` (`## Version:`) erhöhen, z. B. auf `4.2.2`.
@@ -227,7 +227,7 @@ Solange du in einer Gruppe bist, steht der **Elternknopf** auf dem Bildschirm (v
 
 ## Loot-Wunschlisten (Prio)
 Neben Soft-Reserve kann ein Raid auch nach **Wunschliste** verteilt werden (Vorbild „That's My BiS“): Auf der Webseite (`wunschliste.php`) sortiert jeder pro Raid seine Wunsch-Items, die Gildenleitung legt pro Item die Reihenfolge fest. Steht in `raids.php` bei der Raid-Vorlage `'loot' => 'wunschliste'`, bringt der Raid-Text die Zeilen `wunsch` und `prio` mit. Im Spiel:
-- **Tooltip** jedes Items: „Prio (Wunschliste): 1. Beta Lux #1, 2. Mira Mondschein #3 …“ – grün, wer gerade in der Gruppe ist (Einstellung „Soft-Reserves im Tooltip“).
+- **Tooltip** jedes Items: „Prio (Wunschliste): 1. Beta Lux #1, 2. Mira Mondschein #3 …“ – grün, wer gerade in der Gruppe ist (Einstellung „Wunschliste im Tooltip“).
 - **Reiter Beute:** in der Spalte „Soft-Reserve / Prio“ steht, wer dran ist („Prio: Beta Lux · danach Mira Mondschein“); **„An Prio“** vergibt das Item direkt. Wer etwas bekommen hat, fällt aus der Prio, der Nächste rückt nach.
 - **Höchstens ein Wunschlisten-Item pro Abend:** Wer heute schon ein Item über die Wunschliste bekommen hat, rückt bei allen anderen Items hinter alle, die noch nichts haben (im Tooltip „hat heute schon eins“). Braucht es sonst niemand im Raid, bekommt er es trotzdem. Am nächsten Abend (nach 12 Stunden) steht er wieder auf seinem Platz.
 - **„An Gruppe senden“** schickt Soft-Reserves und Wunschliste zusammen an alle in der Gruppe; jeder bekommt gesagt, wo er als Nächstes dran ist.
@@ -417,12 +417,12 @@ Für Neue gibt es auf der Startseite die Zeile **Erste Schritte** (oder `/ea sch
 ## Einstellungen
 Oben rechts im Fenster öffnet **„Einstellungen“** (oder `/ea einstellungen`) eine Liste mit Schaltern für alles, was das Addon außerhalb seines Fensters am Spiel verändert – wer etwas davon nicht möchte, schaltet es einzeln ab:
 
-- **Im Chat:** Main vor Nachrichten von Twinks, Main hinter der Einlog-Meldung, Zettel an dich (und Antworten auf deine Zettel), neue Zettel an alle, neue Gruppengesuche, „Kind wach“ im Gruppenchat, Statusmeldungen („Raid-Protokoll läuft“, Pings anderer, die ganze Soft-Reserve-Liste – deine eigenen Reserves kommen immer).
-- **Auf dem Bildschirm:** Elternknopf – immer in der Gruppe oder nur, solange jemand weg ist –, Knopf an der Minimap, Knopf am Gildenfenster, Soft-Reserves im Tooltip, Erinnerung vor dem Raid (als Zeile im Chat und auf Wunsch groß in der Bildschirmmitte), Quizfenster, wenn die Leitung ein Quiz startet, Fenster bei Gildenanfragen, Fenster beim Plündern.
-- **Töne:** „Töne, wenn jemand auf dich wartet“ (deine Soft-Reserve wird ausgewürfelt, Pause, jemand will in deine Gruppe) und „Übrige Töne“ (Aufträge, Zettel an dich, Taktikbild, Raid-Erinnerung, Gildenanfragen).
+- **Im Chat:** Main vor Nachrichten von Twinks, Main hinter der Einlog-Meldung, Zettel an dich (und Antworten auf deine Zettel), neue Zettel an alle, neue Gruppengesuche, „Kind wach“ im Gruppenchat, Statusmeldungen („Raid-Bericht schreibt mit“, Pings anderer, empfangene Listen – deine eigenen Reserves kommen immer).
+- **Auf dem Bildschirm:** Elternknopf – immer in der Gruppe oder nur, solange jemand weg ist –, Knopf an der Minimap, Knopf am Gildenfenster, Wunschliste im Tooltip, Erinnerung vor dem Raid (als Zeile im Chat und auf Wunsch groß in der Bildschirmmitte), Quizfenster, wenn die Leitung ein Quiz startet, Fenster bei Gildenanfragen, Fenster beim Plündern.
+- **Töne:** „Töne, wenn jemand auf dich wartet“ (Pause, jemand will in deine Gruppe, Würfeln um deine Soft-Reserve) und „Übrige Töne“ (Aufträge, Zettel an dich, Taktikbild, Raid-Erinnerung, Gildenanfragen).
 
 Drei Knöpfe stellen alles auf einmal:
-- **„Ruhig“:** Information ja, Unterbrechung nein. Nichts öffnet sich von selbst (Quiz und Gildenanfragen warten auf `/ea quiz` bzw. den Leitung » Anfragen), kein Knopf an der Minimap, der Elternknopf nur, solange jemand weg ist, die Raid-Erinnerung als Zeile im Chat, Töne nur, wenn jemand auf dich wartet. Twinks im Chat, Zettel an dich, Gruppengesuche, Soft-Reserves im Tooltip und das Taktikbild der Leitung bleiben.
+- **„Ruhig“:** Information ja, Unterbrechung nein. Nichts öffnet sich von selbst (Quiz und Gildenanfragen warten auf `/ea quiz` bzw. den Leitung » Anfragen), kein Knopf an der Minimap, der Elternknopf nur, solange jemand weg ist, die Raid-Erinnerung als Zeile im Chat, Töne nur, wenn jemand auf dich wartet. Twinks im Chat, Zettel an dich, Gruppengesuche, die Wunschliste im Tooltip und das Taktikbild der Leitung bleiben.
 - **„Alles an“:** wie bisher.
 - **„Alles aus“:** ein reines Gildenfenster, das sich nur noch mit `/ea` öffnet.
 

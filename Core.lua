@@ -435,7 +435,7 @@ ns.OPTIONS = {
         get = function() return ns.db.away.announce end,
         set = function(on) ns.db.away.announce = on end },
     { key = "notices", label = "Statusmeldungen",
-        hint = "„Raid-Bericht schreibt mit“, Pings anderer, ganze Soft-Reserve-Liste" },
+        hint = "„Raid-Bericht schreibt mit“, Pings anderer, empfangene Listen" },
     { group = "AUF DEM BILDSCHIRM" },
     { key = "awayButton", label = "Elternknopf, solange du in einer Gruppe bist",
         get = function() return ns.db.away.showButton end,
@@ -461,7 +461,8 @@ ns.OPTIONS = {
             ns.db.settings.guildButtonHidden = not on
             ns.GuildButton:Refresh()
         end },
-    { key = "tooltipSR", label = "Soft-Reserves im Tooltip von Gegenständen" },
+    { key = "tooltipSR", label = "Wunschliste im Tooltip von Gegenständen",
+        hint = "wer als Nächstes dran ist – bei Soft-Reserve-Raids die Reservierungen" },
     { key = "raidReminder", label = "Erinnerung kurz vor dem Raid", hint = "eine Zeile im Chat" },
     { key = "raidReminderScreen", label = "Erinnerung auch groß in der Bildschirmmitte", hint = "mit Ton" },
     { key = "quizOpen", label = "Quizfenster öffnen, wenn die Leitung startet", hint = "sonst mit /ea quiz" },
@@ -493,7 +494,7 @@ ns.OPTIONS = {
         set = function(on) ns.db.settings.autoOpenLoot = on end },
     { group = "TÖNE" },
     { key = "soundsWaiting", label = "Töne, wenn jemand auf dich wartet",
-        hint = "Soft-Reserve wird ausgewürfelt, Pause, Gruppenanfrage" },
+        hint = "Pause, Gruppenanfrage, Würfeln um deine Soft-Reserve" },
     { key = "sounds", label = "Übrige Töne",
         hint = "Aufträge, Zettel an dich, Taktikbild, Raid-Erinnerung, Gildenanfragen" },
 }
