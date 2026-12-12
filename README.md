@@ -149,7 +149,7 @@ beute;1794518500;30904;Savior's Grasp;Deltana;SR;87
 Auch ein CSV-Export von softres.it wird weiterhin erkannt.
 
 ## Taktikbilder
-Der Reiter **Taktik** zeigt Taktikbilder zu jedem Boss. „Groß anzeigen“ öffnet das Bild groß, „Dem Raid zeigen“ (Leitung und Assistenten) öffnet es bei allen mit Addon.
+Der Reiter **Taktik** zeigt Taktikbilder zu jedem Boss – zurzeit die Aufstellungen für die fünf offenen Bosse in Barrow Deeps (eigene Zeichnungen). „Groß anzeigen“ öffnet das Bild groß, „Dem Raid zeigen“ (Leitung und Assistenten) öffnet es bei allen mit Addon.
 
 Ein Addon kann keine Bilder aus dem Internet laden oder verschicken. Die Bilder werden deshalb mit dem Addon ausgeliefert:
 1. Bild in den Ordner `Taktik-Werkstatt/bilder/` legen (JPG, PNG oder WebP).
