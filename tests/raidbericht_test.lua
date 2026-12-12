@@ -32,7 +32,7 @@ test("Raid-Bericht: normales Mitglied wird nicht gefragt", function()
     noErrors(w)
 end)
 
-test("Raid-Bericht: Beute, die die Raidleitung vergibt, steht auch im eigenen Beute-Bericht", function()
+test("Raid-Bericht: Beute, die die Raidleitung vergibt, steht auch bei allen unter „Vergeben“", function()
     local w = login({ guild = "Elternabend", officer = true, rankIndex = 0, raid = true })
     w:advance(30)
     local ns = w.ns
@@ -41,7 +41,7 @@ test("Raid-Bericht: Beute, die die Raidleitung vergibt, steht auch im eigenen Be
     local link = "|cffa335ee|Hitem:278914::::::::60:::::|h[Crystalheart Skullcap]|h|r"
     w:receive(table.concat({ "AWARD", link, "Beta Lux", "", "Wunschliste", "" }, "\t"), "RAID", "Greta Glutherz")
     local h = ns.db.history[1]
-    check(h ~= nil, "nicht im Beute-Bericht")
+    check(h ~= nil, "nicht unter Vergeben")
     equal(h.winner, "Beta Lux")
     equal(h.label, "Wunschliste")
     equal(h.by, "Greta Glutherz")

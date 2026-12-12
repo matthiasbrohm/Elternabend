@@ -27,7 +27,7 @@ local IN_RAID_GROUP = { raid = true, raidgruppen = true, abstimmung = true, sr =
 -- Ansichten innerhalb eines Unterreiters: rechts in der Unterleiste umschaltbar
 local VIEW_SETS = {
     { owner = "raid", views = { { key = "raid", label = "Übersicht" }, { key = "raidgruppen", label = "Raidgruppen" }, { key = "abstimmung", label = "Abstimmung" } } },
-    { owner = "sr", views = { { key = "sr", label = "Wunschliste" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Beute-Bericht" } } },
+    { owner = "sr", views = { { key = "sr", label = "Wunschliste" }, { key = "loot", label = "Plündermeister" }, { key = "history", label = "Vergeben" } } },
 }
 local VIEW_SET = {}
 for _, set in ipairs(VIEW_SETS) do
@@ -2640,11 +2640,11 @@ function UI:CreateLootPanel()
     return p
 end
 
--- Reiter: Beute » Beute-Bericht (alles, was im Raid vergeben wurde) ------------
+-- Reiter: Beute » Vergeben (alles, was im Raid vergeben wurde) ------------
 function UI:CreateHistoryPanel()
     local p = self:NewPanel()
 
-    local export = T.Button(p, "Bericht für die Webseite", 190, "primary")
+    local export = T.Button(p, "Raid-Bericht erzeugen", 190, "primary")
     export:SetScript("OnClick", function() UI:ShowReport() end)
     local csv = T.Button(p, "Als CSV", 90)
     csv:SetScript("OnClick", function() UI:ShowExport() end)

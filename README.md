@@ -67,7 +67,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 |---|---|
 | **Gilde** | Mitglieder · Spielzeiten |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
-| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Beute-Bericht) · Taktik · Webseite (Leitung und Raidleitung) |
+| **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Vergeben) · Taktik · Webseite (Leitung und Raidleitung) |
 | **Handel** | Gildenbank · Gildenmarkt · Berufe |
 | **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Quiz |
 
@@ -77,8 +77,8 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 | **Raid » Beute » Wunschliste** | Jedes gewünschte Item mit Prio (Reihenfolge, `#` = Platz auf der Wunschliste) und wer im Raid als Nächstes dran ist, mit Suche und „Meine Wünsche“. Bei Soft-Reserve-Raids heißt die Ansicht „Soft-Reserve“ und zeigt die Reservierungen. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
 | **Raid » Beute » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
 | **Raid » Beute » Plündermeister** (Wunschliste) | Beim Öffnen einer Leiche steht bei jedem Item, wer laut Wunschliste als Nächstes dran ist; „An Prio“ vergibt es direkt (Art „Wunschliste“). Items ohne Wunsch: „Würfeln“, Hauptspec `/roll 100` vor Off-Spec und Twinks `/roll 99`. |
-| **Raid » Beute » Beute-Bericht** | Alle im Raid vergebenen Items (Art: Wunschliste, Wurf, SR, DKP), als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
-| **Raid » Webseite** | Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. Der Raid-Bericht startet von selbst in der Raid-Instanz und endet nur von Hand („Raid-Bericht beenden“); wer als Leitung oder Raidleitung die Gruppe verlässt oder 5 Minuten außerhalb der Instanz ist, wird gefragt (höchstens alle 20 Minuten). Vergebene Beute kommt bei allen mit Addon in den Beute-Bericht – für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid). |
+| **Raid » Beute » Vergeben** | Alle im Raid vergebenen Items (Art: Wunschliste, Wurf, SR, DKP), als CSV; die Leitung erzeugt hier auch den Bericht für die Webseite. |
+| **Raid » Webseite** | Für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid): Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. Der Raid-Bericht startet von selbst in der Raid-Instanz und endet nur von Hand („Raid-Bericht beenden“); wer als Leitung oder Raidleitung die Gruppe verlässt oder 5 Minuten außerhalb der Instanz ist, wird gefragt (höchstens alle 20 Minuten). Vergebene Beute steht bei allen mit Addon unter Beute » Vergeben und damit in jedem Raid-Bericht. |
 | **Leitung » Quiz** | Öffnet das Quiz (zehn Fragen für die ganze Gruppe, mit Rangliste); geht auch mit `/ea quiz`. |
 
 Die Ruhmeshalle gibt es nur noch auf der Webseite (`/ea ruhm` nennt den Link).

@@ -279,7 +279,7 @@ function Loot:Award(name, item)
     })
 
     ns.Announce(string.format("%s erhält %s%s", displayName, cur.link, viaTrade and " (per Handel)" or ""))
-    -- An alle: Wunschliste/SR abhaken – und in ihren Beute-Bericht übernehmen (Art und Wurf mitschicken)
+    -- An alle: Wunschliste/SR abhaken – und in ihre Liste „Vergeben“ übernehmen (Art und Wurf mitschicken)
     ns.Comm:Send("AWARD", table.concat({ cur.link, displayName, price and tostring(price) or "",
         (ns.db.history[1].label or ""):gsub("\t", " "), roll and roll.roll and tostring(roll.roll) or "" }, "\t"))
     self.current = nil
@@ -352,7 +352,7 @@ ns.Comm.handlers.AWARD = function(sender, parts)
         ns.WL:MarkWon(itemId, winner)
         local fromMe = ns.SameName(sender, ns.UnitFullName("player"))
         if tonumber(parts[4]) and not fromMe then ns.DKP:Spend(winner, tonumber(parts[4])) end
-        -- In den eigenen Beute-Bericht übernehmen: so ist der Raid-Bericht jedes Offiziers vollständig,
+        -- In die eigene Liste „Vergeben“ übernehmen: so ist der Raid-Bericht jedes Offiziers vollständig,
         -- egal wer die Beute verteilt hat (nicht doppelt, wenn es schon drinsteht)
         if not fromMe then
             local now = time()

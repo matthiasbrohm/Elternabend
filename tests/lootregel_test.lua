@@ -84,7 +84,7 @@ test("Lootregel: Plündermeister zeigt bei Wunschliste die Prio-Regel, Vergabe a
     ns.Web:Import(RAID_WL)
     local UI = ns.UI
     UI:Show("loot")
-    equal(UI.viewTabs.history:GetText(), "Beute-Bericht")
+    equal(UI.viewTabs.history:GetText(), "Vergeben")
     -- Direkt vergeben an jemanden aus der Prio → Art „Wunschliste“
     ns.Loot.current = { itemId = 278914, link = "[Crystalheart Skullcap]", rolls = {} }
     ns.Loot:Award("Beta Lux")
