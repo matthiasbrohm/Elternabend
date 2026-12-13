@@ -1,5 +1,5 @@
 -- Taktikbilder: Bilder als TGA im Ordner Taktik/ (Breite und Höhe Zweierpotenzen).
--- Die Bilder zu Barrow Deeps und Hyjalgipfel sind eigene Zeichnungen (Quelle: SVG in der Taktik-Werkstatt).
+-- Die Bilder zu Barrow Deeps, Hyjalgipfel und Onyxias Hort sind eigene Zeichnungen (Quelle: SVG in der Taktik-Werkstatt).
 -- Achtung: Taktik-Werkstatt/taktik-bilder.py schreibt diese Datei neu – vorher die Zeilen
 -- dieser Bilder in taktiken.txt ergänzen, sonst fallen sie heraus.
 local _, ns = ...
@@ -59,4 +59,13 @@ ns.TACTICS = {
     { id = "hyjal-wildking", raid = "Hyjalgipfel", boss = "The Wild King", file = "Taktik\\hyjal-13-wildking",
       width = 1024, height = 512, texWidth = 1024, texHeight = 512,
       text = "Tankwechsel bei Dire Laceration, Wild Spirit zum Boss führen und töten. Ab 45 % raus aus Assimilation." },
+    { id = "onyxia-boden", raid = "Onyxias Hort", boss = "Phase 1 · Boden", file = "Taktik\\onyxia-1-boden",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Haupttank dreht sie mit dem Kopf zur Wand. Alle an die Seiten, nie dahinter, weg von den Eiern." },
+    { id = "onyxia-flug", raid = "Onyxias Hort", boss = "Phase 2 · Flug", file = "Taktik\\onyxia-2-flug",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Am Rand verteilen, 10 m Abstand. Tiefer Atem: seitlich raus. Welpen an den Seiten sammeln, ein Tank für die Warder." },
+    { id = "onyxia-landung", raid = "Onyxias Hort", boss = "Phase 3 · Landung", file = "Taktik\\onyxia-3-landung",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Tank übernimmt sofort. Furchtschutz, zwischen den Lavarissen stehen, alle Cooldowns – Enrage nach etwa 12 Minuten." },
 }
