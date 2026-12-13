@@ -1,7 +1,7 @@
 -- Taktikbilder: Bilder als TGA im Ordner Taktik/ (Breite und Höhe Zweierpotenzen).
--- Die Barrow-Deeps-Bilder sind eigene Zeichnungen (Quelle: SVG in der Taktik-Werkstatt).
+-- Die Bilder zu Barrow Deeps und Hyjalgipfel sind eigene Zeichnungen (Quelle: SVG in der Taktik-Werkstatt).
 -- Achtung: Taktik-Werkstatt/taktik-bilder.py schreibt diese Datei neu – vorher die Zeilen
--- der Barrow-Bilder in taktiken.txt ergänzen, sonst fallen sie heraus.
+-- dieser Bilder in taktiken.txt ergänzen, sonst fallen sie heraus.
 local _, ns = ...
 
 ns.TACTICS = {
@@ -20,4 +20,43 @@ ns.TACTICS = {
     { id = "barrow-well", raid = "Barrow Deeps", boss = "Well of Sorrow", file = "Taktik\\barrow-5-well",
       width = 1024, height = 512, texWidth = 1024, texHeight = 512,
       text = "4 Minuten bis Enrage. Locker verteilen, Stapel in den Pfützen abbauen, unter 30 % alles zünden." },
+    { id = "hyjal-bandalar", raid = "Hyjalgipfel", boss = "Bandalar", file = "Taktik\\hyjal-01-bandalar",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Nur der Haupttank vorne, OT holt die Treants zum Boss. Markierte an den Rand, Wurzeln entfernen." },
+    { id = "hyjal-ancient", raid = "Hyjalgipfel", boss = "Ancient of Decay", file = "Taktik\\hyjal-02-ancient",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Boss wegdrehen, Tankwechsel bei Breath of Decay. Mycosis am Rand der sauberen Fläche heilen, weg von Pilzen." },
+    { id = "hyjal-battalion", raid = "Hyjalgipfel", boss = "Time-Lost Battalion", file = "Taktik\\hyjal-03-battalion",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Vaelorian, Basaltus, Astraea – dann einzeln. Nie vor Basaltus stehen, nur den aktiven Kommandanten angreifen." },
+    { id = "hyjal-sylvestris", raid = "Hyjalgipfel", boss = "Sylvestris Dusksong", file = "Taktik\\hyjal-04-sylvestris",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Ein Lebenspool mit dem Vogel. Bei Elune's Grace den Vogel schlagen, verteilen, raus aus Rain of Arrows." },
+    { id = "hyjal-gloomlurker", raid = "Hyjalgipfel", boss = "Old Gloomlurker", file = "Taktik\\hyjal-05-gloomlurker",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Fernkampf 30 m weg. Nach Mournful Blow sofort spotten, Horror vom Boss wegziehen und töten." },
+    { id = "hyjal-gharalis", raid = "Hyjalgipfel", boss = "Gharalis the Abyssal", file = "Taktik\\hyjal-06-gharalis",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Perlen auf die Sockel. Tankwechsel nach Vicious Bite, 10 m verteilen, mit Reeking Miasma ins Wasser." },
+    { id = "hyjal-kathris", raid = "Hyjalgipfel", boss = "Kathris the Haunted", file = "Taktik\\hyjal-07-kathris",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Shriek unterbrechen, Tankwechsel nach Shrouding Bolt. Markierte auf eine Seite, Seelen vor der Ankunft töten." },
+    { id = "hyjal-anara", raid = "Hyjalgipfel", boss = "Anara Chillwind", file = "Taktik\\hyjal-08-anara",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Markierte erst am Rand entfernen, Raid läuft im Kreis. 3 m Abstand bei Starfall, vor Singularity töten." },
+    { id = "hyjal-minderel", raid = "Hyjalgipfel", boss = "Elder Minderel & Ala'ro", file = "Taktik\\hyjal-09-minderel",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Erst Ala'ro voll heilen. 3 Tanks, Druiden der Klaue betäuben, bei Crystallize Cooldowns." },
+    { id = "hyjal-stillwind", raid = "Hyjalgipfel", boss = "Tracker Stillwind", file = "Taktik\\hyjal-10-stillwind",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Weg vom Rand, eng zusammen. Weg von Eisfallen, bei Howling Wind in die Mitte, Tankwechsel bei Pierce Armor." },
+    { id = "hyjal-council", raid = "Hyjalgipfel", boss = "Council of Thorns", file = "Taktik\\hyjal-11-council",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "4 Tanks, Druiden 20 m auseinander. Tranquility unterbrechen, raus aus Hurricane." },
+    { id = "hyjal-nythus", raid = "Hyjalgipfel", boss = "Nythus the Dreambound", file = "Taktik\\hyjal-12-nythus",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Tankwechsel alle 2 Atem-Stapel, in kleinen Gruppen verteilen, Brambles sofort töten. Dreamless Waking: alles zünden." },
+    { id = "hyjal-wildking", raid = "Hyjalgipfel", boss = "The Wild King", file = "Taktik\\hyjal-13-wildking",
+      width = 1024, height = 512, texWidth = 1024, texHeight = 512,
+      text = "Tankwechsel bei Dire Laceration, Wild Spirit zum Boss führen und töten. Ab 45 % raus aus Assimilation." },
 }

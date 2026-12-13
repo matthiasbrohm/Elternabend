@@ -13,7 +13,7 @@ local function Zweierpotenz(n) return n > 0 and math.floor(2 ^ math.floor(math.l
 test("Taktik: Barrow-Deeps-Bilder vorhanden und passend zu Taktik.lua", function()
     local w = login({ guild = "Elternabend" })
     local all = w.ns.Tactics:All()
-    check(#all >= 5, "zu wenige Taktikbilder")
+    check(#all >= 18, "zu wenige Taktikbilder")
     local ids = {}
     for _, t in ipairs(all) do
         check(not ids[t.id], "doppelte ID " .. t.id)
