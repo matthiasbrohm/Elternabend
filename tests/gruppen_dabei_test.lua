@@ -113,3 +113,27 @@ test("Eigene Gruppe: Knopf „Ich gehe mit als“ wechselt Tank, Heiler, DD und 
     equal(w.ns.db.groups.myRole, nil)
     noErrors(w)
 end)
+
+test("Eigene Gruppe: der eigene Platz wird nicht mitgesucht", function()
+    local w = Welt()
+    w.ns.UI:Show("gruppe")
+    local p = w.ns.UI.panels.gruppen
+    local function need() return p.need.tank .. "/" .. p.need.heal .. "/" .. p.need.dd end
+    equal(need(), "1/1/3", "ohne eigene Rolle: volle Gruppe")
+    p.myRole:Click()                 -- Tank
+    equal(need(), "0/1/3")
+    p.myRole:Click()                 -- Heiler
+    equal(need(), "1/0/3")
+    p.myRole:Click()                 -- DD
+    equal(need(), "1/1/2")
+    check(p.needButtons.dd:GetText():find("2", 1, true), p.needButtons.dd:GetText())
+    p.myRole:Click()                 -- keine
+    equal(need(), "1/1/3")
+    p.myRole:Click(); p.myRole:Click(); p.myRole:Click()   -- wieder DD, bleibt gespeichert
+    noErrors(w)
+    w = login({ guild = "Elternabend", db = w.env.ElternabendDB })
+    w.ns.UI:Show("gruppe")
+    p = w.ns.UI.panels.gruppen
+    equal(need(), "1/1/2", "nach /reload mit gespeicherter Rolle DD")
+    noErrors(w)
+end)

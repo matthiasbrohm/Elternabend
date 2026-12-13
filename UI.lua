@@ -4299,8 +4299,12 @@ function UI:CreateGroupsPanel()
         if pickMenu:IsShown() then pickMenu:Hide() else pickMenu:Open() end
     end)
     q:HookScript("OnHide", function() pickMenu:Hide() end)
+    -- Gesucht wird eine volle Fünfergruppe – ohne den Platz, den man selbst belegt („Ich gehe mit als“)
     p.need = { tank = 1, heal = 1, dd = 3 }
     local MAX = { tank = 2, heal = 3, dd = 9 }
+    if ns.db.groups.myRole and p.need[ns.db.groups.myRole] then
+        p.need[ns.db.groups.myRole] = math.max(0, p.need[ns.db.groups.myRole] - 1)
+    end
     p.needButtons = {}
     prev = nil
     for _, role in ipairs({ "tank", "heal", "dd" }) do
@@ -4333,7 +4337,11 @@ function UI:CreateGroupsPanel()
         for i, r in ipairs(MY_ROLES) do if r == cur then index = i end end
         index = index + (button == "RightButton" and -1 or 1)
         if index > #MY_ROLES then index = 1 elseif index < 1 then index = #MY_ROLES end
-        ns.db.groups.myRole = MY_ROLES[index] ~= "" and MY_ROLES[index] or nil
+        local new = MY_ROLES[index] ~= "" and MY_ROLES[index] or nil
+        -- Eigener Platz: bei der alten Rolle wieder suchen, bei der neuen einen weniger
+        if cur ~= "" and p.need[cur] and p.need[cur] < MAX[cur] then p.need[cur] = p.need[cur] + 1 end
+        if new and p.need[new] > 0 then p.need[new] = p.need[new] - 1 end
+        ns.db.groups.myRole = new
         G:SetMyRole(ns.db.groups.myRole)
         p:Refresh()
     end)
