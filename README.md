@@ -68,7 +68,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 | **Gilde** | Mitglieder · Spielzeiten |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
 | **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Vergeben) · Taktik · Webseite (Leitung und Raidleitung) |
-| **Handel** | Gildenbank · Gildenmarkt · Berufe |
+| **Handel** | Gildenmarkt · Gildenbank · Berufe |
 | **Leitung** | Chronik · Anfragen (Gildeneinladungen) · Quiz |
 
 | Ansicht | Inhalt |

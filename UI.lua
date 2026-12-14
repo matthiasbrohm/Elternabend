@@ -45,10 +45,10 @@ local GUILD_TABS = {
     { key = "spielzeiten", label = "Spielzeiten" },
 }
 local IN_GUILD = { mitglieder = true, spielzeiten = true }
--- Unterreiter von „Handel“: alles rund um Gegenstände – Gildenbank (Standard), Gildenmarkt, Berufe
+-- Unterreiter von „Handel“: alles rund um Gegenstände – Gildenmarkt, Gildenbank (Standard beim ersten Öffnen), Berufe
 local PROF_TABS = {
-    { key = "gildenbank", label = "Gildenbank" },
     { key = "markt", label = "Gildenmarkt" },
+    { key = "gildenbank", label = "Gildenbank" },
     { key = "berufe", label = "Berufe" },
 }
 local IN_PROF = { gildenbank = true, markt = true, berufe = true }
