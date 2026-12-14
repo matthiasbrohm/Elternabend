@@ -352,7 +352,8 @@ function Web:BuildReport()
     for key, p in pairs(s.players) do table.insert(players, { key = key, p = p }) end
     table.sort(players, function(a, b) return a.p.name < b.p.name end)
     for _, e in ipairs(players) do
-        local signup = signups[e.key]
+        -- Angemeldet nur mit Vornamen? Dann zählt der Vorname (wie in der Raid-Übersicht)
+        local signup = signups[e.key] or signups[ns.FirstKey(e.key) or ""]
         table.insert(lines, table.concat({ "anwesend", Clean(e.p.name), Clean(e.p.class), e.p.minutes,
             signup and signup.status or "nicht angemeldet" }, ";"))
     end

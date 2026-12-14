@@ -54,3 +54,15 @@ test("Raid-Bericht: Beute, die die Raidleitung vergibt, steht auch bei allen unt
     equal(ns.db.history[1].label, "direkt")
     noErrors(w)
 end)
+
+test("Raid-Bericht: nur mit Vornamen angemeldet zählt trotzdem als angemeldet", function()
+    local w = login({ guild = "Elternabend", officer = true, rankIndex = 0, raid = true, leader = true })
+    w:advance(30)
+    local ns = w.ns
+    ns.Web:Import("#ELTERNABEND-RAID 1\nraid;abcd5678;Barrow Deeps;barrow;2026-12-15 21:00\nspieler;Beta;Paladin;heal;dabei\n#ENDE")
+    ns.Web:StartSession(true)
+    ns.db.session.players["beta lux"] = { name = "Beta Lux", class = "PALADIN", minutes = 90 }
+    local text = ns.Web:BuildReport()
+    check(text:find("anwesend;Beta Lux;PALADIN;90;dabei", 1, true), text)
+    noErrors(w)
+end)
