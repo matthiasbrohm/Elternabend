@@ -41,3 +41,17 @@ test("Taktik: „Dem Raid zeigen“ schickt nur die ID, Großansicht öffnet sic
     w.ns.UI:ShowTactic(w.ns.Tactics:Get("barrow-well"), "Beta Lux")
     noErrors(w)
 end)
+
+test("Taktik: Link zur ausführlichen Taktik auf der Webseite", function()
+    local w = login({ guild = "Elternabend" })
+    for _, t in ipairs(w.ns.Tactics:All()) do
+        check(t.web and t.web:match("^raidinfo%.php%?r=%a+#[a-z0-9%-]+$"), t.id .. ": web fehlt oder falsch")
+    end
+    w.ns.UI:Show("taktik")
+    local p = w.ns.UI.panels.taktik
+    p.selected = "barrow-chillhowl"
+    w:call(p.Refresh, p)
+    equal(p.webLink:GetText(), "https://www.gilde-elternabend.de/raidinfo.php?r=barrow#chillhowl")
+    check(p.webLink:IsShown(), "Link nicht sichtbar")
+    noErrors(w)
+end)

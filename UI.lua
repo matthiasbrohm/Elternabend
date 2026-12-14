@@ -3668,6 +3668,27 @@ function UI:CreateTacticPanel()
     local text = T.Text(view, "body")
     text:SetSpacing(3)
 
+    -- Link zur ausführlichen Taktik auf der Webseite (Addons dürfen keinen Browser öffnen: zum Kopieren)
+    local webLabel = T.Text(view, "muted")
+    webLabel:SetPoint("BOTTOMLEFT", 18, 16)
+    webLabel:SetText("Ausführlich auf der Webseite:")
+    local web = T.EditBox(view, 300)
+    web:SetPoint("LEFT", webLabel, "RIGHT", 10, 0)
+    web:SetPoint("RIGHT", view, "RIGHT", -18, 0)
+    web:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    web:SetScript("OnMouseUp", function(self) self:HighlightText() end)
+    web:SetScript("OnTextChanged", function(self, userInput)
+        if userInput then self:SetText(self.url or ""); self:HighlightText() end
+    end)
+    web:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Link zur Taktik")
+        GameTooltip:AddLine("Reinklicken, mit Strg+C (Mac: Cmd+C) kopieren und im Browser einfügen.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    web:HookScript("OnLeave", GameTooltip_Hide)
+    p.webLink = web
+
     function p:Refresh()
         local all = ns.Tactics:All()
         local current = ns.Tactics:Get(p.selected) or all[1]
@@ -3686,6 +3707,8 @@ function UI:CreateTacticPanel()
             imageButton:Hide()
             show:Hide()
             big:Hide()
+            webLabel:Hide()
+            web:Hide()
             text:SetText(T.Hex("muted", "Sobald die Taktikbilder auf " .. ns.WEBSITE .. " stehen, kommen sie mit einer neuen Addon-Version hierher."))
         else
             p.selected = current.id
@@ -3694,7 +3717,12 @@ function UI:CreateTacticPanel()
             show:Show()
             big:Show()
             show:SetEnabled(IsInGroup() and ns.IsTrusted(ns.UnitFullName("player")))
-            local width, height = view:GetWidth() - 36, view:GetHeight() - top - 80
+            web.url = current.web and ("https://www." .. ns.WEBSITE .. "/" .. current.web) or nil
+            webLabel:SetShown(web.url ~= nil)
+            web:SetShown(web.url ~= nil)
+            web:SetText(web.url or "")
+            web:SetCursorPosition(0)
+            local width, height = view:GetWidth() - 36, view:GetHeight() - top - (web.url and 116 or 80)
             if width <= 0 or height <= 0 then width, height = 600, 300 end
             ns.Tactics:Fit(image, current, width, height)
             image:Show()
