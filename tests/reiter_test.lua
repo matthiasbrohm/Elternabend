@@ -15,10 +15,10 @@ test("Reiter: Mitglied sieht 7 Reiter, Leitung 8; Handel und Beute mit Unterreit
     local UI = w.ns.UI
     UI:Show("start")
     equal(Sichtbar(UI), "start,mitglieder,kalender,gruppen,raid,gildenbank,pinnwand")
-    -- Handel: Gildenbank zuerst, dann Gildenmarkt und Berufe
+    -- Handel: Gildenmarkt zuerst, dann Gildenbank und Berufe
     w:call(UI.tabs.gildenbank:GetScript("OnClick"), UI.tabs.gildenbank)
-    equal(UI.currentTab, "gildenbank")
-    check(UI.subTabs.markt:IsShown() and UI.subTabs.berufe:IsShown(), "Unterreiter von Handel fehlen")
+    equal(UI.currentTab, "markt")
+    check(UI.subTabs.gildenbank:IsShown() and UI.subTabs.berufe:IsShown(), "Unterreiter von Handel fehlen")
     UI:Show("berufe")
     UI:Show("start")
     w:call(UI.tabs.gildenbank:GetScript("OnClick"), UI.tabs.gildenbank)

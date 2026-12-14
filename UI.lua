@@ -12,7 +12,7 @@ local TABS = {
     { key = "kalender", label = "Kalender" },
     { key = "gruppen", label = "Gruppen", home = true }, -- home: nur für Charaktere in der Gilde
     { key = "raid", label = "Raid", guests = true }, -- Gilde – und Gäste, solange sie in der Gruppe sind
-    { key = "gildenbank", label = "Handel", home = true },
+    { key = "gildenbank", label = "Handel", home = true, first = "markt" }, -- first: öffnet beim ersten Mal den Gildenmarkt
     { key = "pinnwand", label = "Pinnwand", home = true },
     { key = "leitung", label = "Leitung", lead = true }, -- Leitung – und wer einladen darf (nur „Anfragen“)
 }
@@ -45,7 +45,7 @@ local GUILD_TABS = {
     { key = "spielzeiten", label = "Spielzeiten" },
 }
 local IN_GUILD = { mitglieder = true, spielzeiten = true }
--- Unterreiter von „Handel“: alles rund um Gegenstände – Gildenmarkt, Gildenbank (Standard beim ersten Öffnen), Berufe
+-- Unterreiter von „Handel“: alles rund um Gegenstände – Gildenmarkt (Standard beim ersten Öffnen), Gildenbank, Berufe
 local PROF_TABS = {
     { key = "markt", label = "Gildenmarkt" },
     { key = "gildenbank", label = "Gildenbank" },
@@ -319,7 +319,7 @@ function UI:Create()
         local b = T.NavButton(header, tab.label)
         -- Reiter mit Unterleiste öffnen den zuletzt benutzten Unterreiter; „Leitung“ ohne Leitungsrechte die Anfragen
         b:SetScript("OnClick", function()
-            local key = UI.lastSub[tab.key] or tab.key
+            local key = UI.lastSub[tab.key] or tab.first or tab.key
             if tab.lead and not UI:CanSee(key) then key = "gilde" end
             UI:Show(key)
         end)
