@@ -2480,6 +2480,11 @@ function UI:CreateLootPanel()
         row.srBtn:SetPoint("RIGHT", row.rollBtn, "LEFT", -6, 0)
         row.srBtn:SetScript("OnClick", function(self)
             local d = self:GetParent().data
+            if d.tie then
+                -- Gleichstand auf der Wunschliste: nur die Betroffenen würfeln
+                ns.Loot:StartRoll(d, { tie = d.tie })
+                return
+            end
             StaticPopup_Show("ELTERNABEND_AWARD", d.link, d.srWinner.label, { name = d.srWinner.name, item = d })
         end)
     end)
@@ -2567,7 +2572,7 @@ function UI:CreateLootPanel()
 
         local mode = ns.Web:LootMode()
         if mode == "wunschliste" then
-            rules:SetText("Auf der Wunschliste: „An Prio“ gibt es dem Nächsten in der Prio  ·  ohne Wunsch: Hauptspec /roll 100 vor Off-Spec & Twinks /roll 99")
+            rules:SetText("Auf der Wunschliste: „An Prio“ gibt es dem Nächsten in der Prio, bei Gleichstand „Auswürfeln“  ·  ohne Wunsch: Hauptspec /roll 100 vor Off-Spec & Twinks /roll 99")
             lootColumns[3].head:SetText("WUNSCHLISTE – ALS NÄCHSTES DRAN")
             rollColumns[5].head:SetText("")
         elseif mode == "dkp" then
@@ -2598,12 +2603,15 @@ function UI:CreateLootPanel()
                 row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
             end
             d.srWinner = #present == 1 and present[1] or nil
+            d.tie = nil
             if not d.srWinner and #present == 0 then
                 local nextUp = ns.WL:Next(d.itemId)
                 d.srWinner = nextUp and { name = nextUp.name, label = ns.ShortName(nextUp.name), prio = true } or nil
+                d.tie = nextUp and nextUp.tie or nil
             end
-            row.srBtn:SetText(d.srWinner and d.srWinner.prio and "An Prio" or "An SR")
+            row.srBtn:SetText(d.tie and "Auswürfeln" or (d.srWinner and d.srWinner.prio and "An Prio" or "An SR"))
             row.srBtn:SetShown(d.srWinner ~= nil)
+            row.srBtn:SetEnabled(not (d.tie and rolling))
             row.rollBtn:SetText(ns.DKP:Active() and "Bieten" or "Würfeln")
             row.rollBtn:SetEnabled(not rolling)
         end)
@@ -2631,7 +2639,11 @@ function UI:CreateLootPanel()
             col.type:SetText(T.Hex(typeColor, r.label))
             col.sr:SetText(mode ~= "wunschliste" and r.sr and T.Hex("green", "ja") or "")
             local notes = {}
-            if not r.valid then table.insert(notes, string.format("Bereich %d-%d", r.min, r.max)) end
+            if r.label == "nicht dabei" then
+                table.insert(notes, "nicht im Gleichstand")
+            elseif not r.valid then
+                table.insert(notes, string.format("Bereich %d-%d", r.min, r.max))
+            end
             if r.rerolls then table.insert(notes, "mehrfach gewürfelt (" .. (r.rerolls + 1) .. "x)") end
             col.note:SetText(T.Hex("orange", table.concat(notes, ", ")))
         end)

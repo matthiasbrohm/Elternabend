@@ -95,7 +95,8 @@ local function NewRound(item)
     return { itemId = item.itemId, link = item.link, slot = item.slot, rolls = {}, order = 0 }
 end
 
-function Loot:StartRoll(item)
+-- opts.tie: Gleichstand auf der Wunschliste – nur diese Spieler würfeln ({ { name, key }, … }, aus WL:Next)
+function Loot:StartRoll(item, opts)
     if self.current and self.current.active then
         ns.Print("Es läuft bereits eine Würfelrunde.")
         return
@@ -110,7 +111,25 @@ function Loot:StartRoll(item)
     self.current = cur
 
     local msg
-    if ns.DKP:Active() then
+    if opts and opts.tie then
+        -- Gleichstand: gleicher Listenplatz, gleich lange eingetragen – nur die Betroffenen würfeln, der höchste Wurf gewinnt
+        cur.hasSR = false
+        cur.tie = {}
+        local names, full = {}, {}
+        for _, q in ipairs(opts.tie) do
+            cur.tie[q.key] = true
+            table.insert(names, ns.ShortName(q.name))
+            table.insert(full, q.name)
+        end
+        msg = string.format("%s – Gleichstand auf der Wunschliste: %s – nur ihr /roll %d (%ds)",
+            item.link, table.concat(names, ", "), s.msMax, s.rollTime)
+        ns.Announce(msg, true)
+        ns.Comm:Send("ROLL", item.link .. "\t" .. s.rollTime .. "\t" .. table.concat(full, ","))
+        self.lastCount = nil
+        self.ticker = C_Timer.NewTicker(0.5, function() Loot:Tick() end)
+        ns:Fire("ROLL_UPDATE")
+        return
+    elseif ns.DKP:Active() then
         -- DKP-Raid: verdeckte Bieterrunde statt Würfeln (siehe DKP.lua)
         cur.dkp, cur.hasSR = true, false
         cur.min = ns.DKP:Min()
@@ -163,6 +182,15 @@ function Loot:GetSortedRolls()
         local tier, label
         if cur.dkp then
             tier, label = r.bid and 1 or 9, r.bid and "DKP" or "ungültig"
+        elseif cur.tie then
+            -- Gleichstand: nur die Betroffenen mit /roll 100 zählen
+            if not cur.tie[r.key] then
+                tier, label = 9, "nicht dabei"
+            elseif r.min ~= 1 or r.max ~= s.msMax then
+                tier, label = 9, "ungültig"
+            else
+                tier, label = 1, "Wunschliste"
+            end
         elseif r.min ~= 1 then
             tier, label = 9, "ungültig"
         elseif r.max == s.msMax then
@@ -337,6 +365,18 @@ ns.Comm.handlers.ROLL = function(sender, parts)
     local link, seconds = parts[2], parts[3]
     local itemId = ns.ItemIDFromLink(link)
     if not itemId then return end
+    -- Gleichstand auf der Wunschliste: nur die genannten Spieler würfeln
+    if parts[4] and parts[4] ~= "" then
+        local me = ns.PlayerKey()
+        for name in parts[4]:gmatch("[^,]+") do
+            if ns.NameKey(strtrim(name)) == me then
+                ns.Print(string.format("|cff40ff40Gleichstand auf der Wunschliste – du würfelst mit:|r %s – /roll %d (%ss)", link, ns.db.settings.msMax, seconds or "?"))
+                ns.Sound(SOUNDKIT.RAID_WARNING, nil, true)
+                break
+            end
+        end
+        return
+    end
     if ns.SR:HasReserved(itemId, ns.PlayerKey()) then
         ns.Print(string.format("|cff40ff40Deine Soft-Reserve wird ausgewürfelt:|r %s – /roll %d (%ss)", link, ns.db.settings.msMax, seconds or "?"))
         ns.Sound(SOUNDKIT.RAID_WARNING, nil, true)

@@ -5,6 +5,8 @@
 -- diese Zeilen mit:
 --   wunsch;Charakter;ItemID;Platz        wer das Item auf welchem Platz seiner Wunschliste hat
 --   prio;ItemID;Charakter,Charakter,…    Reihenfolge, in der es vergeben wird
+--   gleich;ItemID;Charakter,Charakter,…  Gleichstand (gleicher Listenplatz, gleich lange eingetragen): wird im Raid
+--                                        ausgewürfelt – nur diese Spieler würfeln (Loot:StartRoll mit opts.tie)
 -- Das Addon zeigt die Prio im Tooltip und im Reiter Beute („An Prio“), merkt sich, wer schon etwas bekommen hat,
 -- und verteilt die Liste mit „An Gruppe senden“ (zusammen mit den Soft-Reserves) an alle in der Gruppe.
 -- Erhaltene Items landen wie immer im Raid-Bericht – die Webseite hakt sie dort ab.
@@ -41,11 +43,12 @@ function WL:Count()
 end
 
 -- prio: { [ItemID] = { "Name", … } }, wishes: { [ItemID] = { { name = …, rank = … }, … } }
-function WL:Set(prio, wishes, title, importedAt)
+-- ties: { [ItemID] = { { "Name", "Name" }, … } } – Gleichstand-Gruppen, die im Raid ausgewürfelt werden
+function WL:Set(prio, wishes, title, importedAt, ties)
     if next(prio) == nil and next(wishes) == nil then
         ns.db.wishlist = nil
     else
-        ns.db.wishlist = { prio = prio, wishes = wishes, won = {}, title = title, importedAt = importedAt or time() }
+        ns.db.wishlist = { prio = prio, wishes = wishes, ties = ties or {}, won = {}, title = title, importedAt = importedAt or time() }
     end
     ns:Fire("WISHLIST_UPDATE")
 end
@@ -121,10 +124,37 @@ function WL:Prio(itemId)
     return out
 end
 
+-- Gleichstand-Gruppe eines Spielers für ein Item (Schlüssel aller Mitglieder) oder nil
+function WL:TieGroup(itemId, key)
+    local d = self:Data()
+    for _, group in ipairs(d and d.ties and d.ties[itemId] or {}) do
+        for _, name in ipairs(group) do
+            if ns.NameKey(name) == key then return group end
+        end
+    end
+end
+
 -- Wer ist dran? Der Erste in der Prio, der gerade in der Gruppe ist.
+-- Steht er mit anderen Anwesenden im Gleichstand, enthält p.tie alle, die auswürfeln: { { name, key }, … }
 function WL:Next(itemId)
-    for _, p in ipairs(self:Prio(itemId)) do
-        if ns.Raid:IsMember(p.key) then return p end
+    local prio = self:Prio(itemId)
+    for _, p in ipairs(prio) do
+        if ns.Raid:IsMember(p.key) then
+            local group = self:TieGroup(itemId, p.key)
+            if group then
+                local inGroup = {}
+                for _, name in ipairs(group) do inGroup[ns.NameKey(name) or ""] = true end
+                local tie = {}
+                for _, q in ipairs(prio) do
+                    -- nur Anwesende, die es noch nicht haben und heute gleich behandelt werden („hat heute schon eins“)
+                    if inGroup[q.key] and ns.Raid:IsMember(q.key) and (q.tonight or false) == (p.tonight or false) then
+                        table.insert(tie, { name = q.name, key = q.key })
+                    end
+                end
+                if #tie > 1 then p.tie = tie end
+            end
+            return p
+        end
     end
 end
 
@@ -147,6 +177,11 @@ end
 function WL:Label(itemId)
     local nextUp = self:Next(itemId)
     if not nextUp then return nil end
+    if nextUp.tie then
+        local names = {}
+        for _, q in ipairs(nextUp.tie) do table.insert(names, ns.ShortName(q.name)) end
+        return "Gleichstand " .. table.concat(names, " / ") .. " – auswürfeln"
+    end
     local after
     for _, p in ipairs(self:Prio(itemId)) do
         if p.key ~= nextUp.key and ns.Raid:IsMember(p.key) then after = p break end
@@ -155,9 +190,10 @@ function WL:Label(itemId)
 end
 
 -- Sync in der Gruppe -----------------------------------------------------
--- Format: Zeit;ItemID:Name,Name:Name/Platz,Name/Platz;… (Namen ohne Trennzeichen)
+-- Format: Zeit;ItemID:Name,Name:Name/Platz,Name/Platz:Name+Name=Name+Name;… (Namen ohne Trennzeichen;
+-- das letzte Feld sind die Gleichstand-Gruppen – ältere Versionen ignorieren es)
 local function Clean(s)
-    return ((s or ""):gsub("[:;,/\t|]", " "))
+    return ((s or ""):gsub("[:;,/\t|+=]", " "))
 end
 
 function WL:Serialize()
@@ -168,25 +204,30 @@ function WL:Serialize()
     for itemId in pairs(d.prio) do ids[itemId] = true end
     for itemId in pairs(d.wishes) do ids[itemId] = true end
     for itemId in pairs(ids) do
-        local prio, wishes = {}, {}
+        local prio, wishes, ties = {}, {}, {}
         for _, p in ipairs(self:Prio(itemId)) do table.insert(prio, Clean(p.name)) end
         for _, w in ipairs(d.wishes[itemId] or {}) do
             local key = ns.NameKey(w.name)
             if not (d.won[itemId] and d.won[itemId][key]) then table.insert(wishes, Clean(w.name) .. "/" .. (w.rank or 0)) end
         end
-        table.insert(parts, itemId .. ":" .. table.concat(prio, ",") .. ":" .. table.concat(wishes, ","))
+        for _, group in ipairs(d.ties and d.ties[itemId] or {}) do
+            local names = {}
+            for _, name in ipairs(group) do table.insert(names, Clean(name)) end
+            table.insert(ties, table.concat(names, "+"))
+        end
+        table.insert(parts, itemId .. ":" .. table.concat(prio, ",") .. ":" .. table.concat(wishes, ",") .. ":" .. table.concat(ties, "="))
     end
     return table.concat(parts, ";")
 end
 
 function WL:ImportSerialized(str, from)
     local importedAt
-    local prio, wishes = {}, {}
+    local prio, wishes, ties = {}, {}, {}
     for token in (str or ""):gmatch("[^;]+") do
         if not importedAt then
             importedAt = tonumber(token) or 0
         else
-            local itemId, p, w = strsplit(":", token)
+            local itemId, p, w, t = strsplit(":", token)
             itemId = tonumber(itemId)
             if itemId then
                 for name in (p or ""):gmatch("[^,]+") do
@@ -200,13 +241,24 @@ function WL:ImportSerialized(str, from)
                         table.insert(wishes[itemId], { name = strtrim(name), rank = tonumber(rank) or 0 })
                     end
                 end
+                for groupStr in (t or ""):gmatch("[^=]+") do
+                    local group = {}
+                    for name in groupStr:gmatch("[^+]+") do
+                        name = strtrim(name)
+                        if name ~= "" then table.insert(group, name) end
+                    end
+                    if #group > 1 then
+                        ties[itemId] = ties[itemId] or {}
+                        table.insert(ties[itemId], group)
+                    end
+                end
             end
         end
     end
     -- Eine neuere eigene Liste nicht überschreiben
     local own = self:Data()
     if own and (own.importedAt or 0) > (importedAt or 0) then return end
-    self:Set(prio, wishes, "Sync von " .. (from or "?"), importedAt)
+    self:Set(prio, wishes, "Sync von " .. (from or "?"), importedAt, ties)
     self:PrintOwn()
 end
 
@@ -256,6 +308,7 @@ local function AddTooltipLines(tooltip, itemId)
         end
         local color = ns.Raid:IsMember(p.key) and "ff40ff40" or "ffcccccc"
         table.insert(parts, i .. ". |c" .. color .. ns.ShortName(p.name) .. "|r" .. (p.rank and (" |cff888888#" .. p.rank .. "|r") or "")
+            .. (WL:TieGroup(itemId, p.key) and " |cfff3dc9a(Gleichstand)|r" or "")
             .. (p.tonight and " |cff888888(hat heute schon eins)|r" or ""))
     end
     tooltip:AddLine(" ")
