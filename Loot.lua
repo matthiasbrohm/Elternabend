@@ -17,6 +17,51 @@ function ns.GetLootMethod()
     if GetLootMethod then return GetLootMethod() end
 end
 
+-- Plündermethode setzen (nur die Gruppenleitung darf das). Liefert true, wenn der Client es kann.
+local function LootEnum(...)
+    local e = Enum and Enum.LootMethod
+    if not e then return nil end
+    for i = 1, select("#", ...) do
+        local v = e[select(i, ...)]
+        if v ~= nil then return v end
+    end
+end
+
+-- Plündermeister: name = vollständiger Name (oder nil = man selbst), Schwelle Selten (blau)
+function ns.SetMasterLooter(name)
+    name = name or ns.UnitFullName("player")
+    local ok = false
+    if C_PartyInfo and C_PartyInfo.SetLootMethod and LootEnum("Masterlooter", "MasterLooter") then
+        C_PartyInfo.SetLootMethod(LootEnum("Masterlooter", "MasterLooter"), name)
+        ok = true
+    elseif SetLootMethod then
+        SetLootMethod("master", name)
+        ok = true
+    end
+    if ok then
+        -- Die Schwelle lässt das Spiel erst nach dem Wechsel zu – kurz warten
+        C_Timer.After(1, function()
+            if C_PartyInfo and C_PartyInfo.SetLootThreshold then C_PartyInfo.SetLootThreshold(2)
+            elseif SetLootThreshold then SetLootThreshold(2) end
+        end)
+    end
+    return ok
+end
+
+-- Zurück auf „Als Gruppe plündern“ (nach dem Raid)
+function ns.SetGroupLoot()
+    if C_PartyInfo and C_PartyInfo.SetLootMethod and LootEnum("Group") then
+        C_PartyInfo.SetLootMethod(LootEnum("Group"))
+        return true
+    elseif SetLootMethod then
+        SetLootMethod("group")
+        return true
+    end
+    return false
+end
+
+ns:On("PARTY_LOOT_METHOD_CHANGED", function() ns:Fire("LOOT_UPDATE") end)
+
 -- Kann der Client Beute direkt per Plündermeister zuteilen?
 function ns.CanGiveMasterLoot()
     return GiveMasterLoot ~= nil and GetMasterLootCandidate ~= nil and ns.IsMasterLooter()

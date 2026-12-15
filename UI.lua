@@ -2463,6 +2463,39 @@ function UI:CreateLootPanel()
 
     p.mlInfo = T.Text(p, "body")
     p.mlInfo:SetPoint("TOPLEFT", 2, -2)
+    -- Gruppenleitung: Plündermeister direkt hier einrichten (statt Rechtsklick aufs Porträt)
+    local mlBtn = T.Button(p, "Plündermeister einrichten", 190)
+    mlBtn:SetHeight(20)
+    mlBtn:SetPoint("LEFT", p.mlInfo, "RIGHT", 12, 0)
+    mlBtn:SetScript("OnClick", function()
+        if ns.GetLootMethod() == "master" then
+            if not ns.SetGroupLoot() then ns.Print("Dein Client kann die Plündermethode nicht per Addon setzen – bitte über dein Porträt (Rechtsklick).") end
+            return
+        end
+        -- Ziel in der Gruppe? Dann das Ziel, sonst man selbst
+        local name
+        if UnitExists("target") and UnitIsPlayer("target") and (UnitInRaid("target") or UnitInParty("target")) then
+            name = ns.UnitFullName("target")
+        end
+        if ns.SetMasterLooter(name) then
+            ns.Print("Plündermeister: " .. ns.ShortName(name or ns.UnitFullName("player")) .. " · Schwelle Selten (blau).")
+        else
+            ns.Print("Dein Client kann die Plündermethode nicht per Addon setzen – bitte über dein Porträt (Rechtsklick).")
+        end
+    end)
+    mlBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        if ns.GetLootMethod() == "master" then
+            GameTooltip:AddLine("Zurück auf „Als Gruppe plündern“")
+            GameTooltip:AddLine("Zum Beispiel nach dem Raid.", 1, 1, 1, true)
+        else
+            GameTooltip:AddLine("Plündermeister einrichten")
+            GameTooltip:AddLine("Setzt dich als Plündermeister – oder dein Ziel, wenn es in der Gruppe ist. Die Schwelle steht danach auf Selten (blau): Alles darunter verteilt das Spiel wie gewohnt.", 1, 1, 1, true)
+        end
+        GameTooltip:Show()
+    end)
+    mlBtn:HookScript("OnLeave", GameTooltip_Hide)
+    p.mlButton = mlBtn
     -- Regeln rechts oben: je nach Lootregel des Raids (Wunschliste, Soft-Reserve oder DKP)
     local rules = T.Text(p, "muted", "RIGHT")
     rules:SetPoint("TOPRIGHT", 0, -2)
@@ -2564,6 +2597,9 @@ function UI:CreateLootPanel()
 
     function p:Refresh()
         local method = ns.GetLootMethod()
+        -- Knopf nur für die Gruppenleitung
+        mlBtn:SetShown(IsInGroup() and UnitIsGroupLeader("player"))
+        mlBtn:SetText(method == "master" and "Als Gruppe plündern" or "Plündermeister einrichten")
         if ns.IsMasterLooter() then
             p.mlInfo:SetText(T.Hex("green", "Du bist Plündermeister.") .. T.Hex("muted", "  Öffne eine Leiche, um die Beute hier zu sehen."))
         elseif method == "master" then
