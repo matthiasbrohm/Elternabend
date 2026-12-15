@@ -3648,19 +3648,21 @@ function UI:CreateTacticPanel(kind)
     local dungeon = kind == "dungeon"
     p.kind = kind
 
-    local columns = dungeon and { { key = "boss", label = "Boss", x = 4, w = 230 } }
+    -- Dungeons: breitere linke Spalte, damit Name und Stufenbereich ganz zu lesen sind
+    local leftW = dungeon and 300 or 250
+    local columns = dungeon and { { key = "boss", label = "Boss", x = 4, w = 270 } }
         or { { key = "boss", label = "Boss", x = 4, w = 150 }, { key = "raid", label = "Raid", x = 156 } }
 
     local list = CreateList(p, columns)
     if dungeon then
         local dungeons = ns.Tactics:DungeonList()
         local dcols = {
-            { key = "name", label = "Dungeon", x = 4, w = 190 },
-            { key = "stufe", label = "Stufe", x = 196 },
+            { key = "name", label = "Dungeon", x = 4, w = 205 },
+            { key = "stufe", label = "Stufe", x = 215 },
         }
         local dlist = CreateList(p, dcols)
         dlist.panel:SetPoint("TOPLEFT")
-        dlist.panel:SetWidth(250)
+        dlist.panel:SetWidth(leftW)
         dlist.panel:SetHeight(36 + math.max(#dungeons, 1) * UI.ROW_H)
         dlist.onClick = function(_, d)
             p.dungeon = d.key
@@ -3673,14 +3675,15 @@ function UI:CreateTacticPanel(kind)
         list.panel:SetPoint("TOPLEFT")
     end
     list.panel:SetPoint("BOTTOMLEFT")
-    list.panel:SetWidth(250)
+    list.panel:SetWidth(leftW)
     list.onClick = function(_, t)
         p.selected = t.id
         p:Refresh()
     end
 
     local view = T.Panel(p)
-    view:SetPoint("TOPLEFT", list.panel, "TOPRIGHT", 12, 0)
+    -- Die Ansicht rechts nutzt die volle Höhe (bei Dungeons neben Dungeon- und Boss-Liste)
+    view:SetPoint("TOPLEFT", p, "TOPLEFT", leftW + 12, 0)
     view:SetPoint("BOTTOMRIGHT")
 
     local kicker = T.Text(view, "kicker")
