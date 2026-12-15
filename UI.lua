@@ -3634,8 +3634,25 @@ function UI:CreateTacticPanel()
         { key = "boss", label = "Boss", x = 4, w = 150 },
         { key = "raid", label = "Raid", x = 156 },
     }
+    -- Umschalter Raids/Dungeons: Raids mit Taktikbild, Dungeons als Kurztext pro Boss
+    local modeBtn = T.Button(p, "", 250)
+    modeBtn:SetPoint("TOPLEFT")
+    modeBtn:SetScript("OnClick", function()
+        p.mode = p.mode == "dungeon" and "raid" or "dungeon"
+        p.selected = nil
+        p:Refresh()
+    end)
+    modeBtn:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Raids oder Dungeons")
+        GameTooltip:AddLine("Klick wechselt zwischen den Raid-Taktiken mit Bild und den Dungeon-Taktiken (Kurzfassung pro Boss).", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    modeBtn:HookScript("OnLeave", GameTooltip_Hide)
+    p.modeButton = modeBtn
+
     local list = CreateList(p, columns)
-    list.panel:SetPoint("TOPLEFT")
+    list.panel:SetPoint("TOPLEFT", modeBtn, "BOTTOMLEFT", 0, -8)
     list.panel:SetPoint("BOTTOMLEFT")
     list.panel:SetWidth(250)
     list.onClick = function(_, t)
@@ -3690,8 +3707,18 @@ function UI:CreateTacticPanel()
     p.webLink = web
 
     function p:Refresh()
-        local all = ns.Tactics:All()
-        local current = ns.Tactics:Get(p.selected) or all[1]
+        -- Erster Aufruf: in einem 5er-Dungeon gleich die Dungeon-Taktiken zeigen
+        if p.mode == nil then
+            local inInstance, kind = IsInInstance()
+            p.mode = (inInstance and kind == "party") and "dungeon" or "raid"
+        end
+        local dungeon = p.mode == "dungeon"
+        modeBtn:SetText(dungeon and "Dungeons  ·  zu den Raids wechseln" or "Raids  ·  zu den Dungeons wechseln")
+        if columns[2].head then columns[2].head:SetText(dungeon and "DUNGEON" or "RAID") end
+        local all = dungeon and ns.Tactics:Dungeons() or ns.Tactics:All()
+        local current = ns.Tactics:Get(p.selected)
+        if current and ns.Tactics:IsDungeon(current) ~= dungeon then current = nil end
+        current = current or all[1]
         p.current = current
 
         list:SetData(all, function(row, t)
@@ -3716,18 +3743,27 @@ function UI:CreateTacticPanel()
             title:SetText(current.boss)
             show:Show()
             big:Show()
+            show:SetText(dungeon and "Der Gruppe zeigen" or "Dem Raid zeigen")
             show:SetEnabled(IsInGroup() and ns.IsTrusted(ns.UnitFullName("player")))
             web.url = current.web and ("https://www." .. ns.WEBSITE .. "/" .. current.web) or nil
             webLabel:SetShown(web.url ~= nil)
             web:SetShown(web.url ~= nil)
             web:SetText(web.url or "")
             web:SetCursorPosition(0)
-            local width, height = view:GetWidth() - 36, view:GetHeight() - top - (web.url and 116 or 80)
-            if width <= 0 or height <= 0 then width, height = 600, 300 end
-            ns.Tactics:Fit(image, current, width, height)
-            image:Show()
-            imageButton:Show()
-            top = top + image:GetHeight() + 12
+            if dungeon then
+                -- Dungeons: kein Bild, nur die Kurzfassung (ausführlich über den Link unten)
+                image:Hide()
+                imageButton:Hide()
+                big:Hide()
+                top = top + 8
+            else
+                local width, height = view:GetWidth() - 36, view:GetHeight() - top - (web.url and 116 or 80)
+                if width <= 0 or height <= 0 then width, height = 600, 300 end
+                ns.Tactics:Fit(image, current, width, height)
+                image:Show()
+                imageButton:Show()
+                top = top + image:GetHeight() + 12
+            end
             text:SetText(current.text or "")
         end
         text:ClearAllPoints()
@@ -3771,7 +3807,15 @@ function UI:ShowTactic(t, from)
 
     v.kicker:SetText(t.raid:upper() .. (from and ("  ·  GEZEIGT VON " .. from:upper()) or ""))
     v.title:SetText(t.boss)
-    ns.Tactics:Fit(v.image, t, UIParent:GetWidth() * 0.8, UIParent:GetHeight() * 0.72)
+    if ns.Tactics:IsDungeon(t) then
+        -- Dungeon-Taktik ohne Bild: nur der Text
+        v.image:SetTexture(nil)
+        v.image:SetSize(520, 1)
+        v.image:Hide()
+    else
+        v.image:Show()
+        ns.Tactics:Fit(v.image, t, UIParent:GetWidth() * 0.8, UIParent:GetHeight() * 0.72)
+    end
     v.text:SetWidth(v.image:GetWidth())
     v.text:SetText(t.text or "")
     local textHeight = (t.text and t.text ~= "") and (v.text:GetStringHeight() + 14) or 0

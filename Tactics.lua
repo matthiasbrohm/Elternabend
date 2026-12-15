@@ -13,8 +13,20 @@ function Tactics:All()
     return ns.TACTICS or {}
 end
 
+-- Dungeon-Taktiken: nur Text, ohne Bild (DungeonTaktik.lua)
+function Tactics:Dungeons()
+    return ns.DUNGEON_TACTICS or {}
+end
+
+function Tactics:IsDungeon(t)
+    return t ~= nil and t.file == nil
+end
+
 function Tactics:Get(id)
     for _, t in ipairs(self:All()) do
+        if t.id == id then return t end
+    end
+    for _, t in ipairs(self:Dungeons()) do
         if t.id == id then return t end
     end
 end
@@ -37,7 +49,7 @@ function Tactics:ShowToRaid(t)
         return
     end
     if not ns.IsTrusted(ns.UnitFullName("player")) then
-        ns.Print("Nur Leitung und Assistenten können dem Raid eine Taktik zeigen.")
+        ns.Print("Nur die Gruppenleitung bzw. Raidleitung und Assistenten können eine Taktik zeigen.")
         return
     end
     ns.Comm:Send("TAKTIK", t.id)
