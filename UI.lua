@@ -37,8 +37,9 @@ end
 local GROUP_TABS = {
     { key = "gruppen", label = "Offene Gruppen" },
     { key = "gruppe", label = "Eigene Gruppe" },
+    { key = "dtaktik", label = "Dungeon-Taktik" },
 }
-local IN_GROUPS = { gruppen = true, gruppe = true }
+local IN_GROUPS = { gruppen = true, gruppe = true, dtaktik = true }
 -- Unterreiter von „Gilde“: die Mitgliederliste (Standard) und die Spielzeiten
 local GUILD_TABS = {
     { key = "mitglieder", label = "Mitglieder" },
@@ -395,7 +396,8 @@ function UI:Create()
     self.panels.raid = self:CreateRaidPanel()
     self.panels.sr = self:CreateSRPanel()
     self.panels.loot = self:CreateLootPanel()
-    self.panels.taktik = self:CreateTacticPanel()
+    self.panels.taktik = self:CreateTacticPanel("raid")
+    self.panels.dtaktik = self:CreateTacticPanel("dungeon")
     self.panels.gruppen = self:CreateGroupsPanel()
     self.panels.gilde = self:CreateGuildPanel()
     self.panels.mitglieder = self:CreateMembersPanel()
@@ -3639,32 +3641,37 @@ function UI:ShowCalendarImport()
 end
 
 -- Reiter: Taktik ------------------------------------------------------------
-function UI:CreateTacticPanel()
+-- kind „raid“: Raid » Taktik (Aufstellungsbilder). kind „dungeon“: Gruppen » Dungeon-Taktik – oben die Dungeons
+-- zum Auswählen, darunter die Bosse des gewählten Dungeons (Kurzfassung ohne Bild).
+function UI:CreateTacticPanel(kind)
     local p = self:NewPanel()
+    local dungeon = kind == "dungeon"
+    p.kind = kind
 
-    local columns = {
-        { key = "boss", label = "Boss", x = 4, w = 150 },
-        { key = "raid", label = "Raid", x = 156 },
-    }
-    -- Umschalter Raids/Dungeons: Raids mit Taktikbild, Dungeons als Kurztext pro Boss
-    local modeBtn = T.Button(p, "", 250)
-    modeBtn:SetPoint("TOPLEFT")
-    modeBtn:SetScript("OnClick", function()
-        p.mode = p.mode == "dungeon" and "raid" or "dungeon"
-        p.selected = nil
-        p:Refresh()
-    end)
-    modeBtn:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine("Raids oder Dungeons")
-        GameTooltip:AddLine("Klick wechselt zwischen den Raid-Taktiken mit Bild und den Dungeon-Taktiken (Kurzfassung pro Boss).", 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    modeBtn:HookScript("OnLeave", GameTooltip_Hide)
-    p.modeButton = modeBtn
+    local columns = dungeon and { { key = "boss", label = "Boss", x = 4, w = 230 } }
+        or { { key = "boss", label = "Boss", x = 4, w = 150 }, { key = "raid", label = "Raid", x = 156 } }
 
     local list = CreateList(p, columns)
-    list.panel:SetPoint("TOPLEFT", modeBtn, "BOTTOMLEFT", 0, -8)
+    if dungeon then
+        local dungeons = ns.Tactics:DungeonList()
+        local dcols = {
+            { key = "name", label = "Dungeon", x = 4, w = 190 },
+            { key = "stufe", label = "Stufe", x = 196 },
+        }
+        local dlist = CreateList(p, dcols)
+        dlist.panel:SetPoint("TOPLEFT")
+        dlist.panel:SetWidth(250)
+        dlist.panel:SetHeight(36 + math.max(#dungeons, 1) * UI.ROW_H)
+        dlist.onClick = function(_, d)
+            p.dungeon = d.key
+            p.selected = nil
+            p:Refresh()
+        end
+        p.dungeonList = dlist
+        list.panel:SetPoint("TOPLEFT", dlist.panel, "BOTTOMLEFT", 0, -8)
+    else
+        list.panel:SetPoint("TOPLEFT")
+    end
     list.panel:SetPoint("BOTTOMLEFT")
     list.panel:SetWidth(250)
     list.onClick = function(_, t)
@@ -3719,23 +3726,27 @@ function UI:CreateTacticPanel()
     p.webLink = web
 
     function p:Refresh()
-        -- Erster Aufruf: in einem 5er-Dungeon gleich die Dungeon-Taktiken zeigen
-        if p.mode == nil then
-            local inInstance, kind = IsInInstance()
-            p.mode = (inInstance and kind == "party") and "dungeon" or "raid"
+        local all
+        if dungeon then
+            -- Erster Aufruf: steht man gerade in einem der Dungeons, gleich diesen zeigen
+            local dl = ns.Tactics:DungeonList()
+            p.dungeon = p.dungeon or ns.Tactics:CurrentDungeon() or (dl[1] and dl[1].key)
+            p.dungeonList:SetData(dl, function(row, d)
+                row.cols.name:SetText(d.key == p.dungeon and T.Hex("goldBright", d.name) or d.name)
+                row.cols.stufe:SetText(T.Hex("muted", d.min .. "–" .. d.max))
+            end)
+            all = ns.Tactics:ForDungeon(p.dungeon)
+        else
+            all = ns.Tactics:All()
         end
-        local dungeon = p.mode == "dungeon"
-        modeBtn:SetText(dungeon and "Dungeons  ·  zu den Raids wechseln" or "Raids  ·  zu den Dungeons wechseln")
-        if columns[2].head then columns[2].head:SetText(dungeon and "DUNGEON" or "RAID") end
-        local all = dungeon and ns.Tactics:Dungeons() or ns.Tactics:All()
         local current = ns.Tactics:Get(p.selected)
-        if current and ns.Tactics:IsDungeon(current) ~= dungeon then current = nil end
+        if current and (ns.Tactics:IsDungeon(current) ~= dungeon or (dungeon and current.dungeon ~= p.dungeon)) then current = nil end
         current = current or all[1]
         p.current = current
 
         list:SetData(all, function(row, t)
             row.cols.boss:SetText(t == current and T.Hex("goldBright", t.boss) or t.boss)
-            row.cols.raid:SetText(T.Hex("muted", t.raid))
+            if row.cols.raid then row.cols.raid:SetText(dungeon and "" or T.Hex("muted", t.raid)) end
         end)
 
         local top = 64

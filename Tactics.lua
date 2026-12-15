@@ -18,6 +18,29 @@ function Tactics:Dungeons()
     return ns.DUNGEON_TACTICS or {}
 end
 
+-- Die Dungeons (Reihenfolge nach Stufe) und die Bosse eines Dungeons
+function Tactics:DungeonList()
+    return ns.DUNGEON_LIST or {}
+end
+
+function Tactics:ForDungeon(key)
+    local out = {}
+    for _, t in ipairs(self:Dungeons()) do
+        if t.dungeon == key then table.insert(out, t) end
+    end
+    return out
+end
+
+-- Steht man gerade in einem der Dungeons? Vergleicht den Namen der Instanz (deutscher Client) – sonst nil
+function Tactics:CurrentDungeon()
+    local inInstance, kind = IsInInstance()
+    if not inInstance or kind ~= "party" then return nil end
+    local name = (GetInstanceInfo() or ""):lower()
+    for _, d in ipairs(self:DungeonList()) do
+        if name ~= "" and d.name:lower() == name then return d.key end
+    end
+end
+
 function Tactics:IsDungeon(t)
     return t ~= nil and t.file == nil
 end

@@ -20,25 +20,48 @@ test("Dungeon-Taktik: Einträge vollständig, IDs eindeutig, Links passen", func
     noErrors(w)
 end)
 
-test("Dungeon-Taktik: Umschalter im Taktik-Reiter zeigt Text ohne Bild", function()
+test("Dungeon-Taktik: Reiter Gruppen » Dungeon-Taktik, Dungeon auswählen, Bosse nur dieses Dungeons", function()
     local w = login({ guild = "Elternabend" })
-    w.ns.UI:Show("taktik")
-    local p = w.ns.UI.panels.taktik
-    equal(p.mode, "raid", "außerhalb eines Dungeons starten die Raids")
-    check(not w.ns.Tactics:IsDungeon(p.current), "Raid-Liste zeigt Dungeon")
-    w:call(p.modeButton:GetScript("OnClick"), p.modeButton)
-    equal(p.mode, "dungeon")
-    check(w.ns.Tactics:IsDungeon(p.current), "Dungeon-Liste zeigt keinen Dungeon")
+    w:advance(5)
+    w.ns.UI:Show("dtaktik")
+    local p = w.ns.UI.panels.dtaktik
+    check(p and p:IsShown(), "Reiter Dungeon-Taktik nicht offen")
+    equal(p.dungeon, "thanes", "startet beim ersten Dungeon (Stufe)")
+    equal(p.current.boss, "Faldrim Anvilmar")
+    -- Dungeon wählen: nur dessen Bosse
+    local alcaz
+    for _, d in ipairs(w.ns.Tactics:DungeonList()) do if d.key == "alcaz" then alcaz = d end end
+    w:call(p.dungeonList.onClick, nil, alcaz)
+    equal(p.dungeon, "alcaz")
+    equal(p.current.boss, "Tidemistress Ca'zass")
+    for _, t in ipairs(w.ns.Tactics:ForDungeon("alcaz")) do equal(t.dungeon, "alcaz") end
+    equal(#w.ns.Tactics:ForDungeon("alcaz"), 5)
     p.selected = "alcaz-overseer-wrex"
     w:call(p.Refresh, p)
     equal(p.current.boss, "Overseer Wrex")
     equal(p.webLink:GetText(), "https://www.gilde-elternabend.de/dungeoninfo.php?d=alcaz#overseer-wrex")
-    -- Raid-Auswahl im Dungeon-Modus fällt auf den ersten Dungeon zurück
-    p.selected = "barrow-chillhowl"
+    -- Boss aus einem anderen Dungeon: fällt auf den ersten des gewählten zurück
+    p.selected = "thanes-plunder"
     w:call(p.Refresh, p)
-    check(w.ns.Tactics:IsDungeon(p.current), "Raid-Taktik im Dungeon-Modus")
-    w:call(p.modeButton:GetScript("OnClick"), p.modeButton)
-    equal(p.mode, "raid")
+    equal(p.current.dungeon, "alcaz")
+    -- Raid » Taktik zeigt nur noch Raids
+    w.ns.UI:Show("taktik")
+    check(not w.ns.Tactics:IsDungeon(w.ns.UI.panels.taktik.current), "Raid-Taktik zeigt Dungeon")
+    -- /ea dungeon öffnet den Reiter
+    w.ns.UI:Show("start")
+    w:slash("/ea dungeon")
+    check(p:IsShown(), "/ea dungeon öffnet nicht")
+    noErrors(w)
+end)
+
+test("Dungeon-Taktik: Liste der Dungeons vollständig und jeder hat Bosse", function()
+    local w = login({ guild = "Elternabend" })
+    local dl = w.ns.Tactics:DungeonList()
+    equal(#dl, 9)
+    for i, d in ipairs(dl) do
+        check(#w.ns.Tactics:ForDungeon(d.key) > 0, d.key .. ": keine Bosse")
+        if i > 1 then check(d.min >= dl[i - 1].min, "nicht nach Stufe sortiert") end
+    end
     noErrors(w)
 end)
 

@@ -571,7 +571,7 @@ end)
 local function Help()
     ns.Print("Befehle:")
     print("  /ea – Fenster öffnen/schließen")
-    print("  /ea start | raid | sr | loot | beute | taktik | gruppen | gilde | kalender | pinnwand | berufe | notizen | invite – Bestimmten Reiter öffnen")
+    print("  /ea start | raid | sr | loot | beute | taktik | dungeon | gruppen | gilde | kalender | pinnwand | berufe | notizen | invite – Bestimmten Reiter öffnen")
     print("  /ea ruhm – Ruhmeshalle (auf der Webseite)")
     print("  /ea markt – Gildenmarkt: Angebote der Gilde ansehen, kaufen und selbst etwas einstellen")
     print("  /ea bank – Gildenbank: Bestand ansehen und etwas bei der Leitung anfragen")
@@ -733,6 +733,8 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns:Fire("RECRUIT_UPDATE")
     elseif cmd == "taktik" then
         ns.UI:Show("taktik")
+    elseif cmd == "dungeon" or cmd == "dungeons" then
+        ns.UI:Show("dtaktik")
     elseif cmd == "verlauf" or cmd == "history" or cmd == "beute" then
         ns.UI:Show("history")
     elseif cmd == "import" then
