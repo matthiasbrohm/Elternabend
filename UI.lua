@@ -2497,8 +2497,11 @@ function UI:CreateLootPanel()
     mlBtn:HookScript("OnLeave", GameTooltip_Hide)
     p.mlButton = mlBtn
     -- Regeln rechts oben: je nach Lootregel des Raids (Wunschliste, Soft-Reserve oder DKP)
-    local rules = T.Text(p, "muted", "RIGHT")
-    rules:SetPoint("TOPRIGHT", 0, -2)
+    -- Regeln in einer eigenen Zeile unter dem Plündermeister – nebeneinander überlappten die Texte
+    local rules = T.Text(p, "muted")
+    rules:SetPoint("TOPLEFT", p.mlInfo, "BOTTOMLEFT", 0, -6)
+    rules:SetPoint("RIGHT", p, "RIGHT", 0, 0)
+    rules:SetWordWrap(false)
 
     local lootColumns = {
         { key = "icon", x = 4, icon = true },
@@ -2523,7 +2526,7 @@ function UI:CreateLootPanel()
             StaticPopup_Show("ELTERNABEND_AWARD", d.link, d.srWinner.label, { name = d.srWinner.name, item = d })
         end)
     end)
-    lootList.panel:SetPoint("TOPLEFT", 0, -22)
+    lootList.panel:SetPoint("TOPLEFT", 0, -46)
     lootList.panel:SetPoint("RIGHT")
     lootList.panel:SetHeight(36 + ROW_H * 5)
     lootList.onEnter = function(row, d) ShowItemTooltip(row, d.itemId, d.link) end
