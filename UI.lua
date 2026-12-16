@@ -3726,7 +3726,8 @@ function UI:CreateTacticPanel(kind)
         local dlist = CreateList(p, dcols)
         dlist.panel:SetPoint("TOPLEFT")
         dlist.panel:SetWidth(leftW)
-        dlist.panel:SetHeight(36 + math.max(#dungeons, 1) * UI.ROW_H)
+        -- Höchstens 12 Zeilen hoch (bei 30 Dungeons wird gescrollt), damit darunter Platz für die Bosse bleibt
+        dlist.panel:SetHeight(36 + math.min(math.max(#dungeons, 1), 12) * UI.ROW_H)
         dlist.onClick = function(_, d)
             p.dungeon = d.key
             p.selected = nil

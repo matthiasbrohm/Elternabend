@@ -36,8 +36,13 @@ function Tactics:CurrentDungeon()
     local inInstance, kind = IsInInstance()
     if not inInstance or kind ~= "party" then return nil end
     local name = (GetInstanceInfo() or ""):lower()
+    if name == "" then return nil end
     for _, d in ipairs(self:DungeonList()) do
-        if name ~= "" and d.name:lower() == name then return d.key end
+        if d.name:lower() == name then return d.key end
+    end
+    -- Flügel und Teile: „Scharlachrotes Kloster“ → erster Flügel, „Schwarzfelsspitze“ → Untere Schwarzfelsspitze
+    for _, d in ipairs(self:DungeonList()) do
+        if d.name:lower():find(name, 1, true) then return d.key end
     end
 end
 

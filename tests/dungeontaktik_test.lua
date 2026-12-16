@@ -57,7 +57,7 @@ end)
 test("Dungeon-Taktik: Liste der Dungeons vollständig und jeder hat Bosse", function()
     local w = login({ guild = "Elternabend" })
     local dl = w.ns.Tactics:DungeonList()
-    equal(#dl, 9)
+    equal(#dl, 30)
     for i, d in ipairs(dl) do
         check(#w.ns.Tactics:ForDungeon(d.key) > 0, d.key .. ": keine Bosse")
         if i > 1 then check(d.min >= dl[i - 1].min, "nicht nach Stufe sortiert") end
@@ -77,5 +77,21 @@ test("Dungeon-Taktik: der Gruppe zeigen und Großansicht ohne Bild", function()
     check(w.ns.UI.tacticViewer:IsShown(), "Großansicht nicht offen")
     -- danach wieder eine Raid-Taktik mit Bild
     w.ns.UI:ShowTactic(w.ns.Tactics:Get("barrow-well"))
+    noErrors(w)
+end)
+
+test("Dungeon-Taktik: klassische Dungeons und Erkennung über den Instanznamen", function()
+    local w = login({ guild = "Elternabend" })
+    local T = w.ns.Tactics
+    check(#T:ForDungeon("brd") >= 15, "Schwarzfelstiefen unvollständig")
+    check(#T:ForDungeon("scholo") >= 13, "Scholomance unvollständig")
+    w.env.IsInInstance = function() return true, "party" end
+    w.env.GetInstanceInfo = function() return "Die Todesminen" end
+    equal(T:CurrentDungeon(), "todesminen")
+    -- Flügel und Teile: Name der Instanz steckt im Namen des Dungeons
+    w.env.GetInstanceInfo = function() return "Scharlachrotes Kloster" end
+    equal(T:CurrentDungeon(), "friedhof")
+    w.env.GetInstanceInfo = function() return "Schwarzfelsspitze" end
+    equal(T:CurrentDungeon(), "lbrs")
     noErrors(w)
 end)
