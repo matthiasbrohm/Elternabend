@@ -259,15 +259,15 @@ function SR:ImportSerialized(str, from)
     self:SetEntries(entries, "Sync von " .. from, importedAt)
     -- Ohne Statusmeldungen nur das, was dich betrifft: deine Reservierungen oder die Warnung
     if ns.Opt("notices") then
-        ns.Print(string.format("Soft-Reserve-Liste von %s empfangen (%d Einträge).", from, #entries))
+        ns.PrintNew("sr-empfangen", string.format("Soft-Reserve-Liste von %s empfangen (%d Einträge).", from, #entries))
     end
     self:PrintOwn()
 end
 
-function SR:PrintOwn()
+function SR:PrintOwn(force)
     local items = self:GetPlayerItems(ns.PlayerKey())
     if #items == 0 then
-        if self:Count() > 0 then ns.Print("|cffff5555Du hast keine Soft-Reserve eingetragen!|r") end
+        if self:Count() > 0 then ns.PrintNew("sr", "|cffff5555Du hast keine Soft-Reserve eingetragen!|r", force) end
         return
     end
     local links = {}
@@ -275,7 +275,7 @@ function SR:PrintOwn()
         local _, link = ns.GetItemInfo(itemId)
         table.insert(links, link or ("Item " .. itemId))
     end
-    ns.Print("Deine Soft-Reserves: " .. table.concat(links, ", "))
+    ns.PrintNew("sr", "Deine Soft-Reserves: " .. table.concat(links, ", "), force)
 end
 
 function SR:Broadcast(silent)

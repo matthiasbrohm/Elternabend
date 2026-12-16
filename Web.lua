@@ -144,10 +144,10 @@ function Web:ImportPlan(text, opts)
     ns.Print(string.format("Raid „%s“ geladen: %d Anmeldungen, %s%s%s.", plan.title or "?", count, lootText,
         prioCount > 0 and (", Wunschliste mit Prio für " .. prioCount .. (prioCount == 1 and " Item" or " Items")) or "",
         plan.groups and " – mit Raidgruppen (Raid » Übersicht » Raidgruppen)" or ""))
-    if prioCount > 0 then ns.WL:PrintOwn() end
+    if prioCount > 0 then ns.WL:PrintOwn(true) end
     if dkpCount > 0 then
         ns.Print("DKP-Raid: Beute wird per Bieterrunde verteilt (" .. dkpCount .. " Punktestände).")
-        ns.DKP:PrintOwn()
+        ns.DKP:PrintOwn(true)
     end
     -- Ein Text für alles: die Raidtermine gleich in den Kalender (nur Offiziere dürfen sie verteilen)
     if #dates > 0 and ns.Board:AmOfficer() then
@@ -181,6 +181,7 @@ end
 -- aus der Gilde übernehmen ihn – so sieht jeder Anmeldungen, Raidgruppen und Soft-Reserves, auch ohne die App.
 --   PLN  Raid-Text (in Teilen)   Leiter/Assistent → Gruppe (mit „An Gruppe senden“, nach dem Laden, für Nachzügler)
 ns.Comm.handlers.PLN = function(sender, parts)
+    ns.Comm.srqPending = false
     local data = ns.Comm:Assemble(sender, parts)
     if not data or not ns.IsTrusted(sender) or ns.SameName(sender, ns.UnitFullName("player")) then return end
     -- Raiddaten gehören der Gilde: Gäste bekommen nur die Soft-Reserves (SRS), nicht die Anmeldungen

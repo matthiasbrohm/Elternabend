@@ -64,11 +64,11 @@ function DKP:Spend(name, amount)
     end
 end
 
-function DKP:PrintOwn()
+function DKP:PrintOwn(force)
     if not self:Active() then return end
     local mine = self:Points(ns.UnitFullName("player"))
-    ns.Print(mine and string.format("DKP: Du hast %d Punkte (Mindestgebot %d).", mine, self:Min())
-        or "DKP: Für dich gibt es noch keine Punkte – sie kommen mit dem ersten Raid.")
+    ns.PrintNew("dkp", mine and string.format("DKP: Du hast %d Punkte (Mindestgebot %d).", mine, self:Min())
+        or "DKP: Für dich gibt es noch keine Punkte – sie kommen mit dem ersten Raid.", force)
 end
 
 -- Alle Kontostände, höchste zuerst: { { name, n }, … }
@@ -85,7 +85,7 @@ function DKP:PrintAll()
         ns.Print("Gerade sind keine DKP geladen – sie kommen mit dem Raid-Text aus dem Raidplaner.")
         return
     end
-    self:PrintOwn()
+    self:PrintOwn(true)
     local inGroup = IsInGroup()
     local parts = {}
     for _, e in ipairs(self:List()) do
@@ -133,6 +133,7 @@ function DKP:ImportSerialized(str, from)
 end
 
 ns.Comm.handlers.DKS = function(sender, parts)
+    ns.Comm.srqPending = false
     local data = ns.Comm:Assemble(sender, parts)
     if data and ns.IsTrusted(sender) then DKP:ImportSerialized(data, ns.ShortName(sender)) end
 end

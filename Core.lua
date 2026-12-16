@@ -257,6 +257,20 @@ function ns.Print(...)
     print("|cfff3dc9aElternabend:|r", ...)
 end
 
+-- Meldung nur, wenn sie neu ist: Dieselbe Zeile (z. B. „Wunschliste: Du stehst auf 3 Prio-Listen“) kommt nicht
+-- jedes Mal wieder, wenn die Raidleitung den Raid erneut an die Gruppe schickt (Nachzügler, /reload …).
+-- Gleiche Meldung innerhalb von 6 Stunden = still. force = trotzdem zeigen (z. B. beim Laden von Hand).
+local NOTE_PAUSE = 6 * 3600
+function ns.PrintNew(key, msg, force)
+    local seen = ns.db and ns.db.notesSeen
+    if ns.db and not seen then seen = {}; ns.db.notesSeen = seen end
+    local last = seen and seen[key]
+    if not force and last and last.msg == msg and time() - (last.at or 0) < NOTE_PAUSE then return false end
+    if seen then seen[key] = { msg = msg, at = time() } end
+    ns.Print(msg)
+    return true
+end
+
 function ns.ShortName(name)
     if not name or ns.IsSecret(name) then return nil end
     return name:match("^([^%-]+)") or name

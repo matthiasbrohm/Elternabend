@@ -126,3 +126,40 @@ test("Wunschliste: Item ohne Wunsch zählt nicht als Wunschlisten-Item des Abend
     equal(ns.WL:Next(17078).name, "Beta Lux")
     noErrors(w)
 end)
+
+test("Wunschliste: dieselbe Liste erneut von der Raidleitung = keine neue Chatzeile", function()
+    local w = login({ guild = "Elternabend" })
+    w:advance(5)
+    local ns = w.ns
+    ns.Web:Import(RAID)
+    seen(w, "print", "Wunschliste: Du bist als Nächstes dran")
+    local text = ns.WL:Serialize()
+    w:clear()
+    -- Nachzügler, /reload, mehrere Assistenten: dieselbe Liste kommt immer wieder
+    for _ = 1, 3 do ns.WL:ImportSerialized(text, "Beta Lux") end
+    notSeen(w, "print", "Wunschliste:")
+    -- Ändert sich für einen selbst etwas, kommt die Zeile wieder
+    ns.WL:MarkWon(17078, "Anna Sturmwind")
+    ns.WL:ImportSerialized(ns.WL:Serialize(), "Beta Lux")
+    seen(w, "print", "Wunschliste: Du stehst auf 1 Prio%-Liste")
+    -- Von Hand geladen: immer anzeigen
+    w:clear()
+    ns.Web:Import(RAID)
+    seen(w, "print", "Wunschliste:")
+    noErrors(w)
+end)
+
+test("Wunschliste: Nachfrage eines Nachzüglers beantwortet nur einer", function()
+    local w = login({ guild = "Elternabend", raid = true, leader = true })
+    w:advance(5)
+    local ns = w.ns
+    ns.Web:Import(RAID)
+    w:clear()
+    -- Antwort ist vorgemerkt; ein Assistent schickt schon → selbst nicht noch einmal senden
+    for _, h in ipairs({ "WLS", "PLN", "DKS" }) do
+        ns.Comm.srqPending = true
+        ns.Comm.handlers[h]("Beta Lux", {})
+        check(not ns.Comm.srqPending, h .. ": Antwort trotz fremder Sendung noch vorgemerkt")
+    end
+    noErrors(w)
+end)

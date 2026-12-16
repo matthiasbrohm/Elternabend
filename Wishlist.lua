@@ -263,7 +263,8 @@ function WL:ImportSerialized(str, from)
 end
 
 -- Was betrifft mich? „Du bist laut Wunschliste als Nächstes dran bei: …“
-function WL:PrintOwn()
+-- Nur wenn sich für einen selbst etwas geändert hat (ns.PrintNew); force beim Laden von Hand.
+function WL:PrintOwn(force)
     local d = self:Data()
     if not d then return end
     local me = ns.PlayerKey()
@@ -281,14 +282,15 @@ function WL:PrintOwn()
         end
     end
     if #first > 0 then
-        ns.Print("Wunschliste: Du bist als Nächstes dran bei " .. table.concat(first, ", ")
-            .. (later > 0 and (" – und auf " .. later .. " weiteren Prio-Listen") or "") .. ".")
+        ns.PrintNew("wunschliste", "Wunschliste: Du bist als Nächstes dran bei " .. table.concat(first, ", ")
+            .. (later > 0 and (" – und auf " .. later .. " weiteren Prio-Listen") or "") .. ".", force)
     elseif later > 0 then
-        ns.Print("Wunschliste: Du stehst auf " .. later .. (later == 1 and " Prio-Liste." or " Prio-Listen."))
+        ns.PrintNew("wunschliste", "Wunschliste: Du stehst auf " .. later .. (later == 1 and " Prio-Liste." or " Prio-Listen."), force)
     end
 end
 
 ns.Comm.handlers.WLS = function(sender, parts)
+    ns.Comm.srqPending = false -- jemand anderes verteilt schon: nicht auch noch antworten
     local data = ns.Comm:Assemble(sender, parts)
     if data and ns.IsTrusted(sender) then
         WL:ImportSerialized(data, ns.ShortName(sender))
