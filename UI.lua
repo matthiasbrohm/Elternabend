@@ -2978,7 +2978,8 @@ function UI:CreateWebPanel()
         GameTooltip:AddLine("Kampflog für Warcraft Logs")
         GameTooltip:AddLine("Solange der Raid-Bericht läuft, schreibt das Spiel das Kampflog mit (erweitertes Kampflog). " ..
             "Nach dem Raid die Datei Logs/WoWCombatLog.txt mit dem Uploader von Warcraft Logs hochladen. " ..
-            "Es reicht, wenn einer im Raid loggt – am besten die Raidleitung. Von Hand: /ea log", 1, 1, 1, true)
+            "Es reicht, wenn einer im Raid loggt: Automatisch loggt darum nur die Raidleitung, alle anderen nicht. " ..
+            "Als Reserve von Hand: /ea log", 1, 1, 1, true)
         GameTooltip:Show()
     end)
     logBox:SetScript("OnLeave", GameTooltip_Hide)

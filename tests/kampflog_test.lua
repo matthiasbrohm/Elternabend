@@ -62,3 +62,21 @@ test("Kampflog: Client ohne Funktion gibt einen Hinweis", function()
     w.ns.Web:StartSession(true)
     noErrors(w)
 end)
+
+test("Kampflog: im Raid loggt automatisch nur die Raidleitung", function()
+    local w = login({ guild = "Elternabend", raid = true, leader = false })
+    local st = Logging(w)
+    w.ns.Web:StartSession(true)
+    check(not st.on, "Kampflog bei einfachem Mitglied eingeschaltet")
+    -- Leitung wird übergeben → ab da loggt man mit
+    w.opts.leader = true
+    w:fire("PARTY_LEADER_CHANGED")
+    check(st.on, "neue Raidleitung loggt nicht")
+    -- Leitung wieder abgegeben → läuft bis zum Ende des Raid-Berichts weiter
+    w.opts.leader = false
+    w:fire("PARTY_LEADER_CHANGED")
+    check(st.on, "Kampflog beim Abgeben der Leitung unterbrochen")
+    w.ns.Web:EndSession()
+    check(not st.on, "Kampflog nach dem Raid nicht aus")
+    noErrors(w)
+end)

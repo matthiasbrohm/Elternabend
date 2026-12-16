@@ -3,7 +3,9 @@
 -- Läuft der Raid-Bericht, schaltet das Addon das Kampflog des Spiels ein (wie /combatlog, mit erweitertem
 -- Kampflog) und mit dem Ende des Raid-Berichts wieder aus. Die Datei Logs/WoWCombatLog.txt im WoW-Ordner lädt
 -- man danach mit dem Uploader von Warcraft Logs hoch – hochladen kann ein Addon nicht. Es reicht, wenn einer im
--- Raid loggt: Der Bericht enthält alle Spieler. Abschalten: Haken unter Raid » Webseite. Von Hand: /ea log.
+-- Raid loggt: Der Bericht enthält alle Spieler. Darum loggt automatisch nur die Raidleitung (Gruppenleiter);
+-- wer die Leitung im Raid übernimmt, loggt ab da mit. Alle anderen nur von Hand: /ea log (z. B. als Reserve).
+-- Abschalten: Haken unter Raid » Webseite.
 local _, ns = ...
 
 local CL = {}
@@ -11,6 +13,12 @@ ns.CombatLog = CL
 
 function CL:Available()
     return type(LoggingCombat) == "function"
+end
+
+-- Loggt automatisch: wer die Gruppe leitet (allein: man selbst)
+function CL:IsLogger()
+    if not IsInGroup() then return true end
+    return UnitIsGroupLeader("player") and true or false
 end
 
 function CL:IsOn()
@@ -36,11 +44,12 @@ end
 local UPLOAD = "Jetzt die Datei Logs/WoWCombatLog.txt im WoW-Ordner mit dem Uploader von Warcraft Logs hochladen – " ..
     "den Link zum Log kann die Leitung im Raidplaner beim Raid eintragen."
 
--- Raid-Bericht läuft → Kampflog an. Raid-Bericht beendet → aus, aber nur wenn das Addon es eingeschaltet hat.
+-- Raid-Bericht läuft und man leitet die Gruppe → Kampflog an. Raid-Bericht beendet → aus, aber nur wenn das Addon
+-- es eingeschaltet hat. Gibt man die Leitung mitten im Raid ab, läuft das Log bis zum Ende weiter (keine Lücke).
 function CL:Follow()
     if not ns.db or ns.db.settings.combatLog == false or not self:Available() then return end
     if ns.Web:IsRunning() then
-        if not self:IsOn() and self:Set(true, true) then
+        if self:IsLogger() and not self:IsOn() and self:Set(true, true) then
             ns.Print("Kampflog für Warcraft Logs läuft – es endet mit dem Raid-Bericht.")
         end
     elseif ns.db.combatLogOurs and self:IsOn() then
@@ -64,4 +73,5 @@ function CL:Toggle()
 end
 
 ns:Listen("SESSION_UPDATE", function() CL:Follow() end)
+ns:On("PARTY_LEADER_CHANGED", function() CL:Follow() end)
 ns:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(3, function() CL:Follow() end) end)
