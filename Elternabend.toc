@@ -17,6 +17,7 @@ Wishlist.lua
 DKP.lua
 Raid.lua
 Web.lua
+CombatLog.lua
 Loot.lua
 Taktik.lua
 DungeonTaktik.lua

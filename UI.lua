@@ -2965,6 +2965,24 @@ function UI:CreateWebPanel()
     end)
     report:SetPoint("BOTTOMLEFT", 20, 20)
     toggle:SetPoint("LEFT", report, "RIGHT", 8, 0)
+    -- Kampflog für Warcraft Logs: läuft mit dem Raid-Bericht (CombatLog.lua)
+    local logBox = T.Checkbox(right, "Kampflog für Warcraft Logs")
+    logBox:SetPoint("LEFT", toggle, "RIGHT", 14, 0)
+    logBox.onChange = function(on)
+        ns.db.settings.combatLog = on
+        if on then ns.CombatLog:Follow() end
+        p:Refresh()
+    end
+    logBox:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Kampflog für Warcraft Logs")
+        GameTooltip:AddLine("Solange der Raid-Bericht läuft, schreibt das Spiel das Kampflog mit (erweitertes Kampflog). " ..
+            "Nach dem Raid die Datei Logs/WoWCombatLog.txt mit dem Uploader von Warcraft Logs hochladen. " ..
+            "Es reicht, wenn einer im Raid loggt – am besten die Raidleitung. Von Hand: /ea log", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    logBox:SetScript("OnLeave", GameTooltip_Hide)
+    p.logBox = logBox
 
     function p:Refresh()
         local plan = ns.db.plan
@@ -2993,6 +3011,11 @@ function UI:CreateWebPanel()
         else
             right.status:SetText(T.Hex("dim", "Noch kein Raid-Bericht. Er startet von selbst, sobald ihr eine Raid-Instanz betretet."))
         end
+        if ns.CombatLog:Available() then
+            right.status:SetText(right.status:GetText() .. "\n" .. (ns.CombatLog:IsOn() and T.Hex("green", "Kampflog läuft")
+                or T.Hex("muted", "Kampflog aus")) .. T.Hex("muted", "  ·  für Warcraft Logs"))
+        end
+        logBox:SetChecked(ns.db.settings.combatLog ~= false)
         report:SetEnabled(s ~= nil)
         toggle:SetText(ns.Web:IsRunning() and "Raid-Bericht beenden" or "Raid-Bericht starten")
     end

@@ -22,6 +22,7 @@ local defaults = {
         autoOpenLoot = true, -- Fenster beim Looten automatisch öffnen
         srPriority = true,   -- SR-Würfe gewinnen vor normalen Würfen
         autoSession = true,  -- Raid-Bericht beim Betreten einer Raid-Instanz starten (beendet wird er nur von Hand)
+        combatLog = true,    -- Kampflog für Warcraft Logs, solange der Raid-Bericht läuft (CombatLog.lua)
         minimapAngle = 220,
         minimapHidden = false,
         guildButtonHidden = false,
@@ -573,6 +574,7 @@ local function Help()
     print("  /ea – Fenster öffnen/schließen")
     print("  /ea start | raid | sr | loot | beute | taktik | dungeon | gruppen | gilde | kalender | pinnwand | berufe | notizen | invite – Bestimmten Reiter öffnen")
     print("  /ea ruhm – Ruhmeshalle (auf der Webseite)")
+    print("  /ea log – Kampflog für Warcraft Logs an/aus (läuft sonst automatisch mit dem Raid-Bericht)")
     print("  /ea markt – Gildenmarkt: Angebote der Gilde ansehen, kaufen und selbst etwas einstellen")
     print("  /ea bank – Gildenbank: Bestand ansehen und etwas bei der Leitung anfragen")
     print("  /ea holen – an der Gildenbank (Offiziere): Fenster „Alles holen“ öffnen bzw. sagen, warum es nicht kommt")
@@ -743,6 +745,8 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns.UI:ShowReport()
     elseif cmd == "sync" then
         ns.SR:Broadcast()
+    elseif cmd == "log" or cmd == "kampflog" then
+        ns.CombatLog:Toggle()
     elseif cmd == "roll" then
         local link = rest:match("(|c.-|Hitem:.-|h|r)") or rest:match("(|Hitem:.-|h.-|h)")
         local itemId = ns.ItemIDFromLink(link)
