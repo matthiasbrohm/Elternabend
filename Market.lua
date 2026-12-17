@@ -671,6 +671,7 @@ function Market:CheckStock()
     if not self:Open() then return end
     local me = ns.UnitFullName("player")
     local now = Now()
+    local any = false
     for _, o in pairs(DB().offers) do
         if o.state == "offen" and o.expires > now and ns.SameName(o.seller, me) then
             local have = CountItem(o.item)
@@ -685,10 +686,13 @@ function Market:CheckStock()
             if changed then
                 Touch(o)
                 self:Broadcast(o)
+                any = true
             end
         end
     end
-    ns:Fire("MARKET_UPDATE")
+    -- Läuft nach jeder Änderung in den Taschen (beim Looten ständig): nur melden, wenn sich ein Angebot geändert hat.
+    -- Ein offenes Fenster zeigt den Vorrat in den Taschen und wird trotzdem neu gezeichnet.
+    if any then ns:Fire("MARKET_UPDATE") else ns.UI:QueueRefresh() end
 end
 
 -- Brief mit Nachnahme ---------------------------------------------------------------------------------------

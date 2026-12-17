@@ -191,7 +191,8 @@ function Away:CreateButton()
     local elapsed = 0
     f:SetScript("OnUpdate", function(self, e)
         elapsed = elapsed + e
-        if elapsed < 0.5 then return end
+        -- Ist niemand weg, läuft kein Timer: dann reicht alle 2 Sekunden
+        if elapsed < ((Away.me or next(Away.others)) and 0.5 or 2) then return end
         elapsed = 0
         Away:UpdateButton()
         if Away.me and GameTooltip:IsOwned(self) then ShowTooltip(self) end

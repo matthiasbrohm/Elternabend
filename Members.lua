@@ -21,7 +21,7 @@
 --   Eintrag: Twink^Main^Zeit^Von^Art, mehrere mit „~“ getrennt
 local _, ns = ...
 
-local Members = { list = {}, byKey = {}, mains = {} }
+local Members = { list = {}, byKey = {}, byFirst = {}, mains = {} }
 ns.Members = Members
 
 local SHARE_INTERVAL = 15 * 60 -- unveränderte Zuordnung höchstens alle 15 Minuten neu verteilen
@@ -72,11 +72,14 @@ end
 function Members:Scan()
     wipe(self.list)
     wipe(self.byKey)
+    wipe(self.byFirst)
     wipe(self.mains)
+    self.dirty = false
     if not IsInGuild() then return end
 
     -- Offiziere lesen die Notizen selbst, alle anderen nutzen die verteilte Zuordnung
     local canView = self:CanView()
+    self.scannedCount, self.scannedView = GetNumGuildMembers(), canView -- für RosterChanged
     local shared = ns.db.twinkMap and ns.db.twinkMap.pairs or {}
     for i = 1, GetNumGuildMembers() do
         local name, rankName, rankIndex, level, className, zone, _, officerNote, online, _, classFile = GetGuildRosterInfo(i)
@@ -85,6 +88,7 @@ function Members:Scan()
                 index = i, name = name, display = ns.ShortName(name), key = ns.NameKey(name),
                 rank = rankName, rankOrder = (rankIndex or 0) + 1, level = level,
                 class = className, classFile = classFile, zone = zone, online = online,
+                rawNote = officerNote,
                 note = canView and strtrim(officerNote or "") or (shared[ns.NameKey(name)] or ""),
                 twinks = {}, issues = {},
             }
@@ -103,11 +107,13 @@ function Members:Scan()
     local twinkRank = self:TwinkRank()
     -- Main zur Offiziersnotiz finden – über Nachschlagetabellen statt jeder-gegen-jeden
     -- (gleiche Regeln wie ns.SameName: gleicher Name, oder Vorname, wenn eine Seite nur den Vornamen hat)
-    local byFirst = {}
-    for _, e in ipairs(self.list) do
+    -- byFirst[Vorname] ist der erste in der Liste, weitere mit demselben Vornamen hängen an e.nextFirst
+    local byFirst = self.byFirst
+    for i = #self.list, 1, -1 do
+        local e = self.list[i]
         e.first = ns.FirstKey(e.key) or e.key
-        byFirst[e.first] = byFirst[e.first] or {}
-        table.insert(byFirst[e.first], e)
+        e.nextFirst = byFirst[e.first]
+        byFirst[e.first] = e
     end
     for _, e in ipairs(self.list) do
         if e.note ~= "" then
@@ -123,7 +129,11 @@ function Members:Scan()
                 Add(self.byKey[nk])
                 local nf = ns.FirstKey(nk) or nk
                 if nf == nk then
-                    for _, other in ipairs(byFirst[nk] or {}) do Add(other) end -- Notiz nur mit Vornamen
+                    local other = byFirst[nk] -- Notiz nur mit Vornamen
+                    while other do
+                        Add(other)
+                        other = other.nextFirst
+                    end
                 else
                     local other = self.byKey[nf]
                     if other and other.key == other.first then Add(other) end -- Mitglied heißt nur mit Vornamen
@@ -254,6 +264,26 @@ function Members:Scan()
     end
 end
 
+-- Hat sich seit der letzten Auswertung etwas geändert, das eine neue Auswertung braucht? Der Server meldet die
+-- Gildenliste auch, wenn alles gleich geblieben ist – dann spart das den teuren Neuaufbau (Hunderte Tabellen).
+-- Liefert true bei Änderungen. Ein Zonenwechsel allein wird gleich hier nachgetragen (zweiter Wert: true).
+function Members:RosterChanged()
+    local count = GetNumGuildMembers()
+    if #self.list == 0 or count ~= self.scannedCount or self:CanView() ~= self.scannedView then return true end
+    local moved = false
+    for i = 1, count do
+        local e = self.list[i]
+        local name, rankName, rankIndex, level, _, zone, _, officerNote, online = GetGuildRosterInfo(i)
+        if not e or e.index ~= i or ns.IsSecret(name) or ns.IsSecret(level) or ns.IsSecret(zone) or ns.IsSecret(online)
+            or name ~= e.name or rankName ~= e.rank or (rankIndex or 0) + 1 ~= e.rankOrder or level ~= e.level
+            or online ~= e.online or (self.scannedView and officerNote ~= e.rawNote) then
+            return true
+        end
+        if zone ~= e.zone then e.zone, moved = zone, true end
+    end
+    return false, moved
+end
+
 -- Zuordnung verteilen (Offiziere) und empfangen (alle) --------------------------
 function Members:BuildMap()
     local parts = {}
@@ -350,9 +380,11 @@ function Members:Find(name)
     local key = ns.NameKey(name)
     if not key then return nil end
     if self.byKey[key] then return self.byKey[key] end
-    for _, e in ipairs(self.list) do
-        if ns.SameName(e.name, key) then return e end
-    end
+    -- Gleiche Regeln wie ns.SameName, aber nachgeschlagen statt die ganze Gilde durchzugehen:
+    -- gesucht nur mit Vornamen → der erste mit diesem Vornamen; sonst ein Mitglied, das nur den Vornamen trägt
+    local first = ns.FirstKey(key)
+    if first == key then return self.byFirst[key] end
+    return self.byKey[first]
 end
 
 -- Zuordnung im Addon -------------------------------------------------------------
@@ -396,6 +428,7 @@ function Members:AcceptLink(r)
         end
     end
     ns.db.links[key] = r
+    self.dirty = true
     return true
 end
 
@@ -504,9 +537,12 @@ function Members:RememberMe()
     local key = ns.NameKey(name)
     if not key then return end
     local class, classFile = UnitClass("player")
+    local guild = IsInGuild() and GetGuildInfo("player") or nil
+    local old = ns.db.myChars[key]
+    if not old or old.guild ~= guild then self.dirty = true end -- beim nächsten Mal ganz auswerten
     ns.db.myChars[key] = {
         name = name, class = class, classFile = classFile, level = UnitLevel("player"),
-        guild = IsInGuild() and GetGuildInfo("player") or nil, seen = time(),
+        guild = guild, seen = time(),
     }
 end
 
@@ -518,6 +554,7 @@ end
 function Members:SetMyMain()
     self:RememberMe()
     ns.db.myMain = ns.PlayerKey()
+    self.dirty = true
     ns.Print("Dieser Charakter ist jetzt dein Main. Deine Twinks werden der Gilde gemeldet.")
     self:SelfLinks(ns.UnitFullName("player"), self:MyChars(), ns.UnitFullName("player"))
     self:AnnounceMine(true)
@@ -585,11 +622,24 @@ end
 -- Die Gildenliste meldet sich in großen Gilden alle paar Sekunden. Auswerten höchstens alle
 -- 5 Sekunden (gesammelt), damit es beim Spielen nicht ruckelt.
 local SCAN_GAP = 5
-Members.perf = { scans = 0, events = 0, lastMs = 0, maxMs = 0, since = 0 }
-local lastScan, scanQueued = -SCAN_GAP, false
+-- Hat sich nichts geändert, bleibt es beim Vergleich (RosterChanged). Einmal pro Minute wird trotzdem ganz
+-- ausgewertet: für „zuletzt online“, die Chronik (Austritte gelten erst beim zweiten Abgleich) und Nachrichten,
+-- die auf jemanden warten.
+local FULL_GAP = 60
+Members.perf = { scans = 0, skipped = 0, events = 0, lastMs = 0, maxMs = 0, since = 0 }
+local lastScan, lastFull, scanQueued = -SCAN_GAP, -FULL_GAP, false
 local function RunScan()
     scanQueued = false
     lastScan = GetTime()
+    if not Members.dirty and lastScan - lastFull < FULL_GAP then
+        local changed, moved = Members:RosterChanged()
+        if not changed then
+            Members.perf.skipped = Members.perf.skipped + 1
+            if moved then ns.UI:QueueRefresh() end -- nur die Spalte „Zone“
+            return
+        end
+    end
+    lastFull = lastScan
     local start = debugprofilestop and debugprofilestop()
     Members:Scan()
     Members:RememberMe()

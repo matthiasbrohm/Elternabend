@@ -468,7 +468,7 @@ function M.new(opts)
     env.GetGuildRosterInfo = function(i)
         local m = (opts.roster or {})[i]
         if not m then return nil end
-        return m.name, m.rank or "Mitglied", m.rankIndex or 4, m.level or 60, m.class or "Krieger", "Elwynn", "",
+        return m.name, m.rank or "Mitglied", m.rankIndex or 4, m.level or 60, m.class or "Krieger", m.zone or "Elwynn", "",
             m.officerNote or "", m.online or false, 0, m.classFile or "WARRIOR"
     end
     env.C_GuildInfo = {

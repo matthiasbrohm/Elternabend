@@ -228,9 +228,12 @@ function Log:Check()
                 changed = true
             end
         end
-        store.snapshot[e.key] = { name = e.name, rank = e.rank, level = e.level, class = e.classFile, seen = seen,
-            main = e.main and e.main.name or nil }
-        -- (ein „gone“-Vermerk fällt damit weg: der Charakter ist wieder in der Liste)
+        -- Den alten Eintrag weiterbenutzen statt bei jedem Abgleich einen neuen je Mitglied anzulegen
+        local snap = old or {}
+        snap.name, snap.rank, snap.level, snap.class, snap.seen = e.name, e.rank, e.level, e.classFile, seen
+        snap.main = e.main and e.main.name or nil
+        snap.gone, snap.goneSince = nil, nil -- der Charakter ist (wieder) in der Liste
+        store.snapshot[e.key] = snap
     end
 
     -- Austritte: erst glauben, wenn jemand bei zwei Abgleichen (mindestens 30 Sekunden auseinander)
@@ -241,11 +244,14 @@ function Log:Check()
         elseif not old.gone then
             old.gone = now
             old.goneSince = since
+            ns.Members.dirty = true
         elseif now - old.gone >= 30 then
             Add(store, { t = old.gone, type = "leave", name = old.name, class = old.class, level = old.level, rank = old.rank,
                 since = old.goneSince, main = old.main })
             store.snapshot[key] = nil
             changed = true
+        else
+            ns.Members.dirty = true -- noch nicht bestätigt: die nächste Meldung wieder ganz auswerten
         end
     end
 

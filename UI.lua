@@ -251,6 +251,32 @@ function UI:ApplyWindowScale()
     f:SetScale(scale)
 end
 
+-- Reiter -> Funktion, die ihn baut (siehe UI:Create)
+local PANELS = {
+    start = function(self) return self:CreateStartPanel() end,
+    raid = function(self) return self:CreateRaidPanel() end,
+    sr = function(self) return self:CreateSRPanel() end,
+    loot = function(self) return self:CreateLootPanel() end,
+    taktik = function(self) return self:CreateTacticPanel("raid") end,
+    dtaktik = function(self) return self:CreateTacticPanel("dungeon") end,
+    gruppen = function(self) return self:CreateGroupsPanel() end,
+    gruppe = function(self) return self.panels.gruppen.own end,
+    gilde = function(self) return self:CreateGuildPanel() end,
+    mitglieder = function(self) return self:CreateMembersPanel() end,
+    pinnwand = function(self) return self:CreateBoardPanel() end,
+    berufe = function(self) return self:CreateProfessionsPanel() end,
+    notizen = function(self) return self:CreateNotesPanel() end,
+    history = function(self) return self:CreateHistoryPanel() end,
+    web = function(self) return self:CreateWebPanel() end,
+    kalender = function(self) return self:CreateCalendarPanel() end,
+    raidgruppen = function(self) return self:CreateRaidGroupsPanel() end,
+    abstimmung = function(self) return self:CreateVotePanel() end,
+    leitung = function(self) return self:CreateLeadPanel() end,
+    spielzeiten = function(self) return self:CreatePlayTimesPanel() end,
+    markt = function(self) return self:CreateMarketPanel() end,
+    gildenbank = function(self) return self:CreateGuildBankPanel() end,
+}
+
 function UI:Create()
     if self.frame then return end
     local c = T.colors
@@ -392,41 +418,28 @@ function UI:Create()
 
     self.frame = f
     self:ApplyWindowScale()
-    self.panels.start = self:CreateStartPanel()
-    self.panels.raid = self:CreateRaidPanel()
-    self.panels.sr = self:CreateSRPanel()
-    self.panels.loot = self:CreateLootPanel()
-    self.panels.taktik = self:CreateTacticPanel("raid")
-    self.panels.dtaktik = self:CreateTacticPanel("dungeon")
-    self.panels.gruppen = self:CreateGroupsPanel()
-    self.panels.gilde = self:CreateGuildPanel()
-    self.panels.mitglieder = self:CreateMembersPanel()
-    self.panels.pinnwand = self:CreateBoardPanel()
-    self.panels.berufe = self:CreateProfessionsPanel()
-    self.panels.notizen = self:CreateNotesPanel()
-    self.panels.history = self:CreateHistoryPanel()
-    self.panels.web = self:CreateWebPanel()
-    self.panels.kalender = self:CreateCalendarPanel()
-    self.panels.raidgruppen = self:CreateRaidGroupsPanel()
-    self.panels.abstimmung = self:CreateVotePanel()
-    self.panels.leitung = self:CreateLeadPanel()
-    self.panels.spielzeiten = self:CreatePlayTimesPanel()
-    self.panels.markt = self:CreateMarketPanel()
-    self.panels.gildenbank = self:CreateGuildBankPanel()
-    self.panels.gruppe = self.panels.gruppen.own
     -- Die Reiter mit Unterleiste (Raid, Gruppen, Gilde) beginnen unter ihr
     local below = {}
     for _, set in ipairs(SUB_SETS) do
         for key in pairs(set.keys) do below[key] = true end
     end
-    for key in pairs(below) do
-        local p = self.panels[key]
-        if p then -- „Quiz“ hat keinen eigenen Reiter, nur ein Fenster
-        p:ClearAllPoints()
-        p:SetPoint("TOPLEFT", 18, -(PANEL_TOP + SUBNAV_H))
-        p:SetPoint("BOTTOMRIGHT", -18, 36)
+    -- Jeder Reiter entsteht erst, wenn er zum ersten Mal gebraucht wird (UI.panels.<Reiter>). Alle 21 auf einmal
+    -- hießen: ein spürbarer Ruckler beim ersten Öffnen und Speicher für Reiter, die nie jemand ansieht.
+    -- pairs(self.panels) läuft nur über die schon gebauten.
+    setmetatable(self.panels, { __index = function(panels, key)
+        local build = PANELS[key]
+        local p = build and build(self)
+        if not p then return nil end -- „Quiz“ hat keinen eigenen Reiter, nur ein Fenster
+        rawset(panels, key, p)
+        if below[key] then
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", 18, -(PANEL_TOP + SUBNAV_H))
+            p:SetPoint("BOTTOMRIGHT", -18, 36)
         end
-    end
+        return p
+    end })
+    -- Ausnahme „Gilde“: enthält sichere Knöpfe (Rang ändern), die sich im Kampf nicht anlegen lassen
+    local _ = self.panels.mitglieder
 
     f:SetScript("OnShow", function() UI:Refresh() end)
 end
@@ -560,6 +573,7 @@ function UI:Show(key)
     if set then self.lastSub[set.parent] = self.currentTab end
     if vset then self.lastView[vset.owner] = self.currentTab end
     self:LayoutTabs()
+    local _ = self.panels[self.currentTab] -- beim ersten Mal jetzt bauen
     for k, panel in pairs(self.panels) do panel:SetShown(k == self.currentTab) end
     for k, b in pairs(self.tabs) do b:SetActive(k == self.currentTab or (set ~= nil and k == set.parent)) end
     for k, b in pairs(self.subTabs) do b:SetActive(k == self.currentTab or (vset ~= nil and k == vset.owner)) end
@@ -605,6 +619,8 @@ end
 -- Mehrere Events kurz hintereinander nur einmal neu zeichnen
 function UI:QueueRefresh()
     if self.refreshQueued then return end
+    -- Fenster zu: nichts zu zeichnen (beim Öffnen zeichnet UI:Show ohnehin neu)
+    if not self.frame or not self.frame:IsShown() then return end
     self.refreshQueued = true
     C_Timer.After(0.1, function()
         UI.refreshQueued = false
@@ -658,8 +674,17 @@ function UI:UpdateBadges()
     if self.tabs.leitung and self.tabs.leitung.badge then self.tabs.leitung.badge:SetCount(waitingInvites) end
     if self.subTabs.gilde and self.subTabs.gilde.badge then self.subTabs.gilde.badge:SetCount(waitingInvites) end
 end
+-- Beim Abgleich kommen viele Meldungen kurz hintereinander: die Plaketten nur einmal neu zählen
+function UI:QueueBadges()
+    if self.badgesQueued then return end
+    self.badgesQueued = true
+    C_Timer.After(0.1, function()
+        UI.badgesQueued = false
+        UI:UpdateBadges()
+    end)
+end
 for _, msg in ipairs({ "GROUPS_UPDATE", "BOARD_UPDATE", "MEMBERS_UPDATE", "RECRUIT_UPDATE", "ORDERS_UPDATE", "MARKET_UPDATE", "GUILDBANK_UPDATE" }) do
-    ns:Listen(msg, function() UI:UpdateBadges() end)
+    ns:Listen(msg, function() UI:QueueBadges() end)
 end
 ns:Listen("INIT", function()
     -- Gesuche laufen nach 90 Minuten ab, ohne dass jemand Bescheid sagt

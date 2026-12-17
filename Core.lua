@@ -801,8 +801,8 @@ SlashCmdList.ELTERNABENDRAID = function(input)
             UpdateAddOnMemoryUsage()
             kb = GetAddOnMemoryUsage("Elternabend") or 0
         end
-        ns.Print(string.format("Gildenliste: %d Meldungen vom Server, %d ausgewertet (%.1f pro Minute) – zuletzt %.1f ms, höchstens %.1f ms. Speicher: %.0f KB.",
-            p.events, p.scans, p.scans / mins, p.lastMs, p.maxMs, kb))
+        ns.Print(string.format("Gildenliste: %d Meldungen vom Server, %d ausgewertet (%.1f pro Minute), %d ohne Änderung übersprungen – zuletzt %.1f ms, höchstens %.1f ms. Speicher: %.0f KB.",
+            p.events, p.scans, p.scans / mins, p.skipped, p.lastMs, p.maxMs, kb))
     elseif cmd == "gildenknopf" then
         s.guildButtonHidden = not s.guildButtonHidden
         ns.GuildButton:Refresh()
