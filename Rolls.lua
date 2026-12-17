@@ -122,7 +122,23 @@ local function DB()
 end
 
 function Rolls:Enabled()
-    return ns.db and ns.db.settings.rollWindow == true
+    return ns.db and (ns.db.settings.rollWindow == true or self:AutoLead()) or false
+end
+
+-- Raidleitung, Assistenten und Plündermeister bekommen das Fenster im Raid von selbst (Einstellung
+-- „Würfelfenster für die Raidleitung“, standardmäßig an) – so sehen sie Bedarf/Gier, auch wenn sie
+-- das Würfelfenster selbst nie eingeschaltet haben.
+function Rolls:AutoLead()
+    if not ns.db or ns.db.settings.rollWindowLead == false or not IsInRaid() then return false end
+    if UnitIsGroupLeader("player") or UnitIsGroupAssistant("player") then return true end
+    return ns.IsMasterLooter and ns.IsMasterLooter() or false
+end
+
+-- Neue Runde: bei der Raidleitung das Fenster öffnen (wer es selbst eingeschaltet hat, öffnet es selbst)
+function Rolls:AutoOpen()
+    if ns.db.settings.rollWindow == true or not self:AutoLead() then return end
+    if self.frame and self.frame:IsShown() then return end
+    self:Show()
 end
 
 -- Derselbe Gegenstand, auch wenn sich Farbe oder Text des Links unterscheiden
@@ -138,6 +154,7 @@ local function NewRound(link, history)
     local list = DB().rounds
     local round = { t = time(), link = link, key = ItemKey(link), history = history, choices = {} }
     table.insert(list, 1, round)
+    Rolls:AutoOpen()
     while #list > KEEP do table.remove(list) end
     return round
 end

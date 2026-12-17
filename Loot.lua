@@ -60,7 +60,36 @@ function ns.SetGroupLoot()
     return false
 end
 
-ns:On("PARTY_LOOT_METHOD_CHANGED", function() ns:Fire("LOOT_UPDATE") end)
+ns:On("PARTY_LOOT_METHOD_CHANGED", function()
+    ns:Fire("LOOT_UPDATE")
+    C_Timer.After(1, function() Loot:MethodHint() end)
+end)
+
+-- Hinweis an die Raidleitung: Im Raid gilt die Wunschliste, geplündert wird aber nach Blizzard-Regeln
+-- (Bedarf/Gier). Dann hakt das Addon nichts ab und zählt keine Würfe. Höchstens alle 10 Minuten.
+local HINT_GAP = 10 * 60
+function Loot:MethodHint(force)
+    if not IsInRaid() or not (UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")) then return false end
+    if not (ns.db.plan or ns.WL:Data()) or ns.Web:LootMode() ~= "wunschliste" then return false end
+    if ns.GetLootMethod() == "master" then return false end
+    local now = GetTime()
+    if not force and self.hintAt and now - self.hintAt < HINT_GAP then return false end
+    self.hintAt = now
+    ns.Print("|cffff9933Im Raid gilt die Wunschliste, geplündert wird aber mit Bedarf/Gier.|r Dann hakt das Addon nichts ab "
+        .. "und zählt keine Würfe. " .. (UnitIsGroupLeader("player")
+            and "Unter Raid » Beute „Plündermeister einrichten“ klicken."
+            or "Die Gruppenleitung kann unter Raid » Beute „Plündermeister einrichten“ klicken."))
+    return true
+end
+-- Ein Item geht an Bedarf/Gier, obwohl die Wunschliste gilt
+pcall(ns.On, ns, "START_LOOT_ROLL", function() Loot:MethodHint() end)
+-- Beim Betreten einer Raid-Instanz einmal prüfen
+ns:On("PLAYER_ENTERING_WORLD", function()
+    C_Timer.After(5, function()
+        local inInstance, kind = IsInInstance()
+        if inInstance and kind == "raid" then Loot:MethodHint() end
+    end)
+end)
 
 -- Kann der Client Beute direkt per Plündermeister zuteilen?
 function ns.CanGiveMasterLoot()

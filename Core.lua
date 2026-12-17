@@ -23,6 +23,7 @@ local defaults = {
         srPriority = true,   -- SR-Würfe gewinnen vor normalen Würfen
         autoSession = true,  -- Raid-Bericht beim Betreten einer Raid-Instanz starten (beendet wird er nur von Hand)
         combatLog = true,    -- Kampflog für Warcraft Logs, solange der Raid-Bericht läuft (CombatLog.lua)
+        rollWindowLead = true, -- Würfelfenster für Raidleitung und Plündermeister bei Bedarf/Gier von selbst (Rolls.lua)
         minimapAngle = 220,
         minimapHidden = false,
         guildButtonHidden = false,
@@ -504,6 +505,13 @@ ns.OPTIONS = {
             ns.db.settings.rollWindow = on
             if not on and ns.Rolls.frame then ns.Rolls.frame:Hide() end
         end },
+    { key = "rollWindowLead", label = "Würfelfenster für die Raidleitung",
+        hint = "Leitung, Assistenten und Plündermeister: öffnet sich im Raid von selbst, wenn nach Bedarf und Gier gewürfelt wird",
+        get = function() return ns.db.settings.rollWindowLead ~= false end,
+        set = function(on)
+            ns.db.settings.rollWindowLead = on
+            if not on and not ns.Rolls:Enabled() and ns.Rolls.frame then ns.Rolls.frame:Hide() end
+        end },
     { key = "lootOpen", label = "Fenster beim Plündern öffnen", hint = "im Raid, wenn es Beute zu verteilen gibt",
         get = function() return ns.db.settings.autoOpenLoot end,
         set = function(on) ns.db.settings.autoOpenLoot = on end },
@@ -519,7 +527,8 @@ ns.OPTIONS = {
 ns.PRESETS = {
     an = {},
     ruhig = { minimap = false, sounds = false, chatBoard = false, raidReminderScreen = false, quizOpen = false, voteOpen = false,
-        notices = false, awayButtonIdle = false, recruitPopup = false, rollWindow = false },
+        notices = false, awayButtonIdle = false, recruitPopup = false, rollWindow = false,
+        rollWindowLead = false },
 }
 
 local optionByKey = {}
