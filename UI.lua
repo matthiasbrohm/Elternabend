@@ -1281,6 +1281,123 @@ function UI:CreateMembersPanel()
     p.list = list
     list.panel:SetPoint("TOPLEFT", 0, -36)
     list.panel:SetPoint("BOTTOMRIGHT", -(rightWidth + 12), 36)
+
+    -- Sortieren: Klick auf eine Spaltenüberschrift, noch ein Klick dreht die Reihenfolge um.
+    -- Twinks bleiben unter ihrem Main – sortiert werden die Spieler nach ihrem Main (Status: nach dem ganzen Spieler).
+    -- Stufe und Hinweis fangen absteigend an (höchste Stufe, Hinweise zuerst). Gemerkt in ns.db.memberSort.
+    local SORT_FIRST_DESC = { level = true, issue = true }
+    local ARROW_UP, ARROW_DOWN = "|TInterface\\Buttons\\Arrow-Up-Up:12:12:0:-2|t", "|TInterface\\Buttons\\Arrow-Down-Up:12:12:0:2|t"
+    local function SortState()
+        local st = ns.db.memberSort
+        if type(st) ~= "table" or not st.key then st = { key = "name", desc = false } end
+        return st
+    end
+    function p:SortBy(key)
+        local st = SortState()
+        if st.key == key then
+            ns.db.memberSort = { key = key, desc = not st.desc }
+        else
+            ns.db.memberSort = { key = key, desc = SORT_FIRST_DESC[key] or false }
+        end
+        self:Refresh()
+    end
+    local function UpdateHeads()
+        local st = SortState()
+        for _, col in ipairs(columns) do
+            if col.head then
+                local text = col.label:upper()
+                if col.key == st.key then
+                    col.head:SetText(T.Hex("goldBright", text) .. " " .. (st.desc and ARROW_DOWN or ARROW_UP))
+                else
+                    col.head:SetText(text)
+                end
+            end
+        end
+    end
+    p.UpdateSortHeads = UpdateHeads
+    for _, col in ipairs(columns) do
+        if col.head then
+            local b = CreateFrame("Button", nil, list.panel)
+            b:SetPoint("TOPLEFT", col.x + 4, -4)
+            b:SetSize((col.w or 120) + 4, 18)
+            b:SetScript("OnClick", function() p:SortBy(col.key) end)
+            b:SetScript("OnEnter", function(self)
+                col.head:SetAlpha(0.75)
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:AddLine("Nach " .. col.label .. " sortieren")
+                GameTooltip:AddLine("Noch ein Klick dreht die Reihenfolge um. Twinks bleiben unter ihrem Main.", 1, 1, 1, true)
+                GameTooltip:Show()
+            end)
+            b:SetScript("OnLeave", function()
+                col.head:SetAlpha(1)
+                GameTooltip:Hide()
+            end)
+            col.sortButton = b
+        end
+    end
+    UpdateHeads()
+
+    -- Sortierwerte; nil = leer (steht immer hinten)
+    local function SortValue(e, key, group)
+        if key == "name" then return e.key
+        elseif key == "rank" then return e.rankOrder or 99
+        elseif key == "class" then return e.class and e.class ~= "" and ns.Lower(e.class) or nil
+        elseif key == "level" then return (e.level or 0) > 0 and e.level or nil
+        elseif key == "status" then
+            -- online < mit einem Twink online < offline (kürzlich zuerst) < unbekannt
+            if e.online then return 0 end
+            if group and e.onlineAs then return 1 end
+            local off = e.offline
+            if group then
+                for _, t in ipairs(e.twinks or {}) do
+                    if t.offline and (not off or t.offline < off) then off = t.offline end
+                end
+            end
+            return off and (2 + off) or nil
+        elseif key == "zone" then
+            local where = e.online and e or (group and e.onlineAs) or nil
+            local zone = where and where.zone
+            if not zone or ns.IsSecret(zone) or zone == "" then return nil end
+            return ns.Lower(zone)
+        elseif key == "issue" then
+            if not M:CanView() then return nil end -- Hinweise sehen nur Offiziere
+            return #e.issues > 0 and #e.issues or nil
+        end
+    end
+    -- Zeilen (Mains, darunter ihre Twinks) gruppenweise sortieren
+    local function SortRows(rows)
+        local st = SortState()
+        local key, desc = st.key, st.desc
+        if key == "name" and not desc then return rows end -- so kommt die Liste schon
+        local function Less(a, b, group)
+            local va, vb = SortValue(a, key, group), SortValue(b, key, group)
+            if va ~= vb then
+                if va == nil then return false end
+                if vb == nil then return true end
+                if desc then return va > vb end
+                return va < vb
+            end
+            return a.key < b.key
+        end
+        local groups, current = {}, nil
+        for _, e in ipairs(rows) do
+            if not current or not e.main or (e.main ~= current.head and e.main ~= current.head.main) then
+                current = { head = e, twinks = {} }
+                table.insert(groups, current)
+            else
+                table.insert(current.twinks, e)
+            end
+        end
+        table.sort(groups, function(a, b) return Less(a.head, b.head, true) end)
+        local out = {}
+        for _, g in ipairs(groups) do
+            table.insert(out, g.head)
+            table.sort(g.twinks, function(a, b) return Less(a, b, false) end)
+            for _, t in ipairs(g.twinks) do table.insert(out, t) end
+        end
+        return out
+    end
+    p.SortRows = SortRows
     -- Rechtsklick-Menü: anflüstern, in die Gruppe einladen, Charaktere zeigen
     local catcher = CreateFrame("Button", nil, UIParent)
     catcher:SetAllPoints(UIParent)
@@ -1885,6 +2002,8 @@ function UI:CreateMembersPanel()
             p.summary:SetText(string.format("%d von %d Spielern", shown, #M.mains))
         end
 
+        UpdateHeads()
+        rows = SortRows(rows)
         list:SetData(rows, function(row, e)
             local c = row.cols
             local name = "|c" .. ClassHex(e.classFile) .. e.display .. "|r"
