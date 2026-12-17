@@ -128,8 +128,10 @@ function Loot:Scan()
             local link = GetLootSlotLink(slot)
             local itemId = ns.ItemIDFromLink(link)
             if itemId then
-                local quality = ns.GetItemQuality(link) or 0
-                if quality >= minQuality or #ns.SR:GetReservers(itemId) > 0 or #ns.WL:Prio(itemId) > 0 then
+                -- Qualität aus dem Plündern-Fenster: die kennt das Spiel immer. GetItemInfo ist beim ersten Mal
+                -- oft noch leer (Item nicht im Zwischenspeicher) – dann fehlte das Item unter Beute.
+                local quality = Loot.SlotQuality(slot) or ns.GetItemQuality(link)
+                if quality == nil or quality >= minQuality or #ns.SR:GetReservers(itemId) > 0 or #ns.WL:Prio(itemId) > 0 then
                     table.insert(self.items, { slot = slot, link = link, itemId = itemId, quality = quality })
                 end
             end
@@ -137,6 +139,13 @@ function Loot:Scan()
         if #self.items > 0 and ns.db.settings.autoOpenLoot then ns.UI:Show("loot") end
     end
     ns:Fire("LOOT_UPDATE")
+end
+
+-- Qualität eines Plündern-Platzes (GetLootSlotInfo: Symbol, Name, Menge, Währung, Qualität, …)
+function Loot.SlotQuality(slot)
+    if not GetLootSlotInfo then return nil end
+    local ok, _, _, _, _, quality = pcall(GetLootSlotInfo, slot)
+    if ok and type(quality) == "number" and not ns.IsSecret(quality) then return quality end
 end
 
 function Loot:FindSlot(itemId, preferredSlot)

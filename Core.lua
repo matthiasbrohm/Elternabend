@@ -17,7 +17,7 @@ local defaults = {
         rollTime = 20,       -- Sekunden pro Würfelrunde
         msMax = 100,         -- /roll 100 = Hauptspezialisierung
         osMax = 99,          -- /roll 99  = Off-Spec und Twinks
-        minQuality = 4,      -- ab dieser Qualität im Plündermeister-Reiter (4 = Episch)
+        minQuality = 3,      -- ab dieser Qualität im Plündermeister-Reiter (3 = Selten/blau, 4 = Episch)
         raidWarning = true,  -- Würfelrunden als Schlachtzugswarnung ansagen
         autoOpenLoot = true, -- Fenster beim Looten automatisch öffnen
         srPriority = true,   -- SR-Würfe gewinnen vor normalen Würfen
@@ -586,6 +586,12 @@ ns:On("ADDON_LOADED", function(name)
         if o.sounds == false then o.soundsWaiting = false end
         if o.chatBoard == false then o.chatBoardMine = false end
         ns.db.optionsVersion = 2
+    end
+    -- Umstellung 3: Beute ab Selten (blau) statt erst ab Episch – blaue Raid-Items ohne Wunsch fehlten sonst
+    -- unter Beute und ließen sich nicht verwürfeln. Nur wer noch die alte Voreinstellung (Episch) hat.
+    if (ns.db.optionsVersion or 1) < 3 then
+        if ns.db.settings.minQuality == 4 then ns.db.settings.minQuality = 3 end
+        ns.db.optionsVersion = 3
     end
     C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
     ns:Fire("INIT")
