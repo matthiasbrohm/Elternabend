@@ -342,6 +342,40 @@ function Loot:CancelRoll()
     ns:Fire("ROLL_UPDATE")
 end
 
+-- Beute ohne das Addon (Bedarf/Gier, Plündermeister übers Blizzard-Menü, freies Plündern) ----------
+-- Solange der Raid-Bericht läuft, kommt jedes Item ab der Mindestqualität aus dem Chat in „Vergeben“ –
+-- sonst fehlte es im Raid-Bericht. Was das Addon selbst vergeben hat, steht schon drin (nicht doppelt).
+local QUALITY_BY_COLOR = { ["9d9d9d"] = 0, ffffff = 1, ["1eff00"] = 2, ["0070dd"] = 3, a335ee = 4, ff8000 = 5, e6cc80 = 6 }
+local function LinkQuality(link)
+    local q = ns.GetItemQuality(link)
+    if q then return q end
+    local color = type(link) == "string" and link:match("^|c%x%x(%x%x%x%x%x%x)")
+    return color and QUALITY_BY_COLOR[color:lower()] or nil
+end
+
+function Loot:NoteLootFromChat(r)
+    if not r or (r.kind ~= "got" and r.kind ~= "won") or not r.who or not r.item then return end
+    if not ns.Web:IsRunning() then return end
+    local itemId = ns.ItemIDFromLink(r.item)
+    if not itemId then return end
+    local quality = LinkQuality(r.item)
+    if not quality or quality < (ns.db.settings.minQuality or 3) then return end
+    local member = ns.Raid:Find(r.who)
+    local winner = member and ns.ShortName(member.name) or ns.ShortName(r.who)
+    local now = time()
+    for i = 1, math.min(#ns.db.history, 30) do
+        local h = ns.db.history[i]
+        if h.itemId == itemId and ns.SameName(h.winner, winner) and now - (h.time or 0) < 300 then return end
+    end
+    table.insert(ns.db.history, 1, {
+        time = now, itemId = itemId, link = r.item, winner = winner,
+        label = r.kind == "won" and "Bedarf/Gier" or "Plündern", zone = GetRealZoneText(),
+        session = ns.db.session.id,
+    })
+    ns:Fire("HISTORY_UPDATE")
+end
+ns:On("CHAT_MSG_LOOT", function(msg) Loot:NoteLootFromChat(ns.Rolls.Parse(msg)) end)
+
 -- Vergabe ----------------------------------------------------------------
 -- Wenn das Plündern-Fenster offen ist, wird das Item direkt per Plündermeister
 -- vergeben, sonst nur notiert (zum Handeln innerhalb von 2 Stunden).

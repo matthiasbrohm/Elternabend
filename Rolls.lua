@@ -42,6 +42,11 @@ local SPECS = {
     { "LOOT_ROLL_WON", "won", { "who", "item" } },
     { "LOOT_ROLL_YOU_WON", "won", { "item" }, true },
     { "LOOT_ROLL_ALL_PASSED", "allpass", { "item" } },
+    -- Beute erhalten (auch ohne Würfeln): für den Raid-Bericht (Loot.lua)
+    { "LOOT_ITEM", "got", { "who", "item" } },
+    { "LOOT_ITEM_MULTIPLE", "got", { "who", "item", "count" } },
+    { "LOOT_ITEM_SELF", "got", { "item" }, true },
+    { "LOOT_ITEM_SELF_MULTIPLE", "got", { "item", "count" }, true },
 }
 
 -- „%s hat … %d …“ -> Lua-Muster mit Fängen, Liste, welcher Fang welcher Platzhalter ist,
