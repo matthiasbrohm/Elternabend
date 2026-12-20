@@ -57,7 +57,7 @@ end)
 test("Dungeon-Taktik: Liste der Dungeons vollständig und jeder hat Bosse", function()
     local w = login({ guild = "Elternabend" })
     local dl = w.ns.Tactics:DungeonList()
-    equal(#dl, 30)
+    equal(#dl, 31)
     for i, d in ipairs(dl) do
         check(#w.ns.Tactics:ForDungeon(d.key) > 0, d.key .. ": keine Bosse")
         if i > 1 then check(d.min >= dl[i - 1].min, "nicht nach Stufe sortiert") end

@@ -1,6 +1,6 @@
 -- Dungeon-Taktiken: Kurzfassungen pro Boss für den Taktik-Reiter (ohne Bild).
 -- Die ausführliche Fassung steht auf der Webseite (dungeoninfo.php, Texte in data/dungeon-guides.json).
--- Erzeugt aus skripte/dungeon/addon_gen.py – Stand 16.12.2026.
+-- Erzeugt aus skripte/dungeon/addon_gen.py – Stand 20.12.2026.
 local _, ns = ...
 
 ns.DUNGEON_TACTICS = {
@@ -499,6 +499,30 @@ ns.DUNGEON_TACTICS = {
     { id = "lbrs-overlord-wyrmthalak", dungeon = "lbrs", raid = "Untere Schwarzfelsspitze", boss = "Overlord Wyrmthalak",
       web = "dungeoninfo.php?d=lbrs#overlord-wyrmthalak",
       text = "Blast Wave um ihn, Cleave wegdrehen. Bei 50 % kommen zwei Helfer von hinten." },
+    { id = "ubrs-pyroguard-emberseer", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "Pyroguard Emberseer",
+      web = "dungeoninfo.php?d=ubrs#pyroguard-emberseer",
+      text = "Erst die Incarcerators, dann den Altar benutzen. Fire Nova auf Nahkämpfer, widersteht Feuer." },
+    { id = "ubrs-solakar-flamewreath", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "Solakar Flamewreath",
+      web = "dungeoninfo.php?d=ubrs#solakar-flamewreath",
+      text = "Altar der Father Flame: etwa 6 Wellen, dann Solakar. War Stomp betäubt in der Nähe." },
+    { id = "ubrs-goraluk-anvilcrack", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "Goraluk Anvilcrack",
+      web = "dungeoninfo.php?d=ubrs#goraluk-anvilcrack",
+      text = "Gefährlich sind die Gegner drumherum. An der Wand bleiben (Rückstöße), Betäubung beachten." },
+    { id = "ubrs-jed-runewatcher", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "Jed Runewatcher",
+      web = "dungeoninfo.php?d=ubrs#jed-runewatcher",
+      text = "Selten. Shield Bash unterbricht – Heiler auf Abstand." },
+    { id = "ubrs-gyth-warchief-rend-blackhand", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "Gyth & Warchief Rend Blackhand",
+      web = "dungeoninfo.php?d=ubrs#gyth-warchief-rend-blackhand",
+      text = "Arena: etwa 8 Wellen, dann Gyth mit Rend. Atem wegdrehen, bei 20 % springt Rend ab – erst Gyth, dann Rend." },
+    { id = "ubrs-the-beast", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "The Beast",
+      web = "dungeoninfo.php?d=ubrs#the-beast",
+      text = "Tank mit dem Rücken zur Wand (Flamebreak). Stürmt auf Zufallsziele, Furcht in der Nähe." },
+    { id = "ubrs-lord-valthalak", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "Lord Valthalak",
+      web = "dungeoninfo.php?d=ubrs#lord-valthalak",
+      text = "Nur beschworen (Questreihe Set 0,5). Spectral Assassins sofort töten, ab 40 % Shadow Bolt Volleys." },
+    { id = "ubrs-general-drakkisath", dungeon = "ubrs", raid = "Obere Schwarzfelsspitze", boss = "General Drakkisath",
+      web = "dungeoninfo.php?d=ubrs#general-drakkisath",
+      text = "Erst die zwei Elite-Wachen (oder Jäger hält ihn hin). Conflagration: zweiter Tank übernimmt sofort." },
     { id = "blackmaw-impaan-the-imprisoner", dungeon = "blackmaw", raid = "Schwarzschlundfeste", boss = "Impaan the Imprisoner",
       web = "dungeoninfo.php?d=blackmaw#impaan-the-imprisoner",
       text = "Imps!!: Solange die 3 Wichtel leben, nimmt er 99 % weniger Schaden – zuerst die Wichtel. Schattenblitze unterbrechen." },
@@ -666,6 +690,7 @@ ns.DUNGEON_LIST = {
     { key = "tempel", name = "Der Tempel von Atal’Hakkar", min = 50, max = 56 },
     { key = "brd", name = "Schwarzfelstiefen", min = 52, max = 60 },
     { key = "lbrs", name = "Untere Schwarzfelsspitze", min = 55, max = 60 },
+    { key = "ubrs", name = "Obere Schwarzfelsspitze", min = 55, max = 60 },
     { key = "blackmaw", name = "Schwarzschlundfeste", min = 55, max = 60 },
     { key = "duesterbruch", name = "Düsterbruch", min = 56, max = 60 },
     { key = "strat", name = "Stratholme", min = 58, max = 60 },
