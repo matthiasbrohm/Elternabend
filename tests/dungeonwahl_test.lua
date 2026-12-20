@@ -12,7 +12,7 @@ end
 test("Dungeonliste: vollständig, sinnvolle Stufen, nach Stufe sortiert", function()
     local w = Welt()
     local list = w.ns.Groups.DUNGEONS
-    equal(#list, 30)
+    equal(#list, 31)
     local seenNames = {}
     for i, d in ipairs(list) do
         check(d.name ~= "" and d.zone ~= "", "Name oder Ort fehlt bei Nr. " .. i)
@@ -58,7 +58,7 @@ test("Knopf „Dungeons“ öffnet die Liste, ein Klick trägt den Dungeon ein",
     check(not p.pickMenu:IsShown(), "Liste ist schon offen")
     p.pick:Click()
     check(p.pickMenu:IsShown(), "Liste öffnet nicht")
-    equal(#p.pickMenu.rows, 30)
+    equal(#p.pickMenu.rows, 31)
     local zeile
     for _, row in ipairs(p.pickMenu.rows) do
         if row.dungeon.name == "Gnomeregan" then zeile = row end
@@ -99,5 +99,29 @@ test("Gewählter Dungeon wird gesucht wie eingetippt", function()
     p.pickMenu.rows[3]:Click()
     p.post:Click()
     equal(w.ns.Groups:Mine().what, "Die Todesminen")
+    noErrors(w)
+end)
+
+test("Obere Schwarzfelsspitze: in der Liste, Wahl setzt die Zehnergruppe – ohne den eigenen Platz", function()
+    local w = Welt()
+    local G = w.ns.Groups
+    local d = G.Dungeon("Obere Schwarzfelsspitze")
+    check(d and d.name == "Obere Schwarzfelsspitze", "UBRS fehlt")
+    equal(G.Dungeon("Untere Schwarzfelsspitze").name, "Untere Schwarzfelsspitze")
+    local s = G.Size(d)
+    equal(s.tank + s.heal + s.dd, 10)
+    equal(G.Size(G.Dungeon("Die Todesminen")).dd, 3)
+    local p = Panel(w)
+    local function Waehle(name)
+        p.pick:Click()
+        for _, row in ipairs(p.pickMenu.rows) do if row.dungeon.name == name then row:Click() end end
+    end
+    w.ns.db.groups.myRole = "heal"
+    Waehle("Obere Schwarzfelsspitze")
+    equal(p.what:GetText(), "Obere Schwarzfelsspitze")
+    equal(p.need.tank, 2); equal(p.need.heal, 2); equal(p.need.dd, 5)
+    -- Zurück zu einer Fünfergruppe
+    Waehle("Die Todesminen")
+    equal(p.need.tank, 1); equal(p.need.heal, 0); equal(p.need.dd, 3)
     noErrors(w)
 end)

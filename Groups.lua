@@ -26,6 +26,7 @@ end
 
 -- Dungeons zur Auswahl (Reiter „Gruppen“): Name, Ort des Eingangs, empfohlene Stufen.
 -- Dieselbe Liste wie im Dungeonfinder der Webseite (dungeons.php) – bei Änderungen beide anpassen.
+-- size: Plätze, wenn es keine Fünfergruppe ist (sonst 1 Tank, 1 Heiler, 3 DD) – wie „rollen“ in dungeons.php.
 Groups.DUNGEONS = {
     { name = "Halle der Thanen", zone = "Eisenschmiede", min = 13, max = 18 },
     { name = "Ruinen von Lordaeron", zone = "Tirisfal", min = 15, max = 20 },
@@ -52,6 +53,7 @@ Groups.DUNGEONS = {
     { name = "Der Tempel von Atal'Hakkar", zone = "Sümpfe des Elends", min = 50, max = 56 },
     { name = "Schwarzfelstiefen", zone = "Schwarzfels", min = 52, max = 60 },
     { name = "Untere Schwarzfelsspitze", zone = "Schwarzfels", min = 55, max = 60 },
+    { name = "Obere Schwarzfelsspitze", zone = "Schwarzfels", min = 55, max = 60, size = { tank = 2, heal = 3, dd = 5 } },
     { name = "Schwarzschlundfeste", zone = "Azshara", min = 55, max = 60 },
     { name = "Düsterbruch", zone = "Feralas", min = 56, max = 60 },
     { name = "Stratholme", zone = "Östliche Pestländer", min = 58, max = 60 },
@@ -73,6 +75,13 @@ function Groups.Dungeon(what)
         if text:find(d.key, 1, true) and (not best or #d.key > #best.key) then best = d end
     end
     return best
+end
+
+-- Volle Gruppe eines Dungeons: { tank, heal, dd } (Fünfergruppe, wenn der Dungeon nichts anderes sagt)
+Groups.SIZE = { tank = 1, heal = 1, dd = 3 }
+function Groups.Size(d)
+    local s = d and d.size or Groups.SIZE
+    return { tank = s.tank or 0, heal = s.heal or 0, dd = s.dd or 0 }
 end
 
 -- Passt die Stufe in den empfohlenen Bereich?

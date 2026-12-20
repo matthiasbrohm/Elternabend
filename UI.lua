@@ -4580,6 +4580,8 @@ function UI:CreateGroupsPanel()
             pickMenu:Hide()
             p.what:SetText(d.name)
             p.what:ClearFocus()
+            -- Gesucht wird die volle Gruppe dieses Dungeons (z. B. 10 in der Oberen Schwarzfelsspitze), ohne den eigenen Platz
+            p:SetNeed(G.Size(d))
         end)
         row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
@@ -4610,12 +4612,16 @@ function UI:CreateGroupsPanel()
         if pickMenu:IsShown() then pickMenu:Hide() else pickMenu:Open() end
     end)
     q:HookScript("OnHide", function() pickMenu:Hide() end)
-    -- Gesucht wird eine volle Fünfergruppe – ohne den Platz, den man selbst belegt („Ich gehe mit als“)
-    p.need = { tank = 1, heal = 1, dd = 3 }
+    -- Gesucht wird eine volle Fünfergruppe – ohne den Platz, den man selbst belegt („Ich gehe mit als“).
+    -- Wer einen Dungeon aus der Liste wählt, bekommt dessen Gruppengröße (SetNeed).
     local MAX = { tank = 2, heal = 3, dd = 9 }
-    if ns.db.groups.myRole and p.need[ns.db.groups.myRole] then
-        p.need[ns.db.groups.myRole] = math.max(0, p.need[ns.db.groups.myRole] - 1)
+    function p:SetNeed(size)
+        self.need = { tank = size.tank, heal = size.heal, dd = size.dd }
+        local mine = ns.db.groups.myRole
+        if mine and self.need[mine] then self.need[mine] = math.max(0, self.need[mine] - 1) end
+        if self.Refresh and self.needButtons and self.needButtons.dd then self:Refresh() end
     end
+    p:SetNeed(G.SIZE)
     p.needButtons = {}
     prev = nil
     for _, role in ipairs({ "tank", "heal", "dd" }) do
