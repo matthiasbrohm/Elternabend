@@ -3849,7 +3849,8 @@ end
 
 -- Reiter: Taktik ------------------------------------------------------------
 -- kind „raid“: Raid » Taktik (Aufstellungsbilder). kind „dungeon“: Gruppen » Dungeon-Taktik – oben die Dungeons
--- zum Auswählen, darunter die Bosse des gewählten Dungeons (Kurzfassung ohne Bild).
+-- zum Auswählen, darunter die Karte mit empfohlenem Weg und die Bosse des gewählten Dungeons (Kurzfassung
+-- ohne Bild, mit der Nummer von der Karte).
 function UI:CreateTacticPanel(kind)
     local p = self:NewPanel()
     local dungeon = kind == "dungeon"
@@ -3956,7 +3957,8 @@ function UI:CreateTacticPanel(kind)
         p.current = current
 
         list:SetData(all, function(row, t)
-            row.cols.boss:SetText(t == current and T.Hex("goldBright", t.boss) or t.boss)
+            local label = ns.Tactics:BossNumber(t) and (ns.Tactics:BossNumber(t) .. ".  " .. t.boss) or t.boss
+            row.cols.boss:SetText(t == current and T.Hex("goldBright", label) or label)
             if row.cols.raid then row.cols.raid:SetText(dungeon and "" or T.Hex("muted", t.raid)) end
         end)
 
@@ -3974,7 +3976,8 @@ function UI:CreateTacticPanel(kind)
         else
             p.selected = current.id
             kicker:SetText(current.raid:upper())
-            title:SetText(current.boss)
+            local nr = ns.Tactics:BossNumber(current)
+            title:SetText(nr and (nr .. ". " .. current.boss) or current.boss)
             show:Show()
             big:Show()
             show:SetText(dungeon and "Der Gruppe zeigen" or "Dem Raid zeigen")
@@ -3984,14 +3987,15 @@ function UI:CreateTacticPanel(kind)
             web:SetShown(web.url ~= nil)
             web:SetText(web.url or "")
             web:SetCursorPosition(0)
-            if dungeon then
-                -- Dungeons: kein Bild, nur die Kurzfassung (ausführlich über den Link unten)
+            if not current.file then
+                -- Dungeon-Bosse: kein Bild, nur die Kurzfassung (ausführlich über den Link unten)
                 image:Hide()
                 imageButton:Hide()
                 big:Hide()
                 top = top + 8
             else
-                local width, height = view:GetWidth() - 36, view:GetHeight() - top - (web.url and 116 or 80)
+                -- Platz für den Text darunter: bei der Dungeon-Karte ist die Wegbeschreibung länger
+                local width, height = view:GetWidth() - 36, view:GetHeight() - top - (web.url and 116 or 80) - (current.isMap and 48 or 0)
                 if width <= 0 or height <= 0 then width, height = 600, 300 end
                 ns.Tactics:Fit(image, current, width, height)
                 image:Show()
@@ -4040,9 +4044,10 @@ function UI:ShowTactic(t, from)
     end
 
     v.kicker:SetText(t.raid:upper() .. (from and ("  ·  GEZEIGT VON " .. from:upper()) or ""))
-    v.title:SetText(t.boss)
-    if ns.Tactics:IsDungeon(t) then
-        -- Dungeon-Taktik ohne Bild: nur der Text
+    local nr = ns.Tactics:BossNumber(t)
+    v.title:SetText(nr and (nr .. ". " .. t.boss) or t.boss)
+    if not t.file then
+        -- Dungeon-Boss ohne Bild: nur der Text
         v.image:SetTexture(nil)
         v.image:SetSize(520, 1)
         v.image:Hide()

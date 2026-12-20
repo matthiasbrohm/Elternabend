@@ -13,7 +13,7 @@ function Tactics:All()
     return ns.TACTICS or {}
 end
 
--- Dungeon-Taktiken: nur Text, ohne Bild (DungeonTaktik.lua)
+-- Dungeon-Taktiken: Bosse nur mit Text, ohne Bild (DungeonTaktik.lua) – die Karte kommt aus DungeonKarten.lua
 function Tactics:Dungeons()
     return ns.DUNGEON_TACTICS or {}
 end
@@ -23,8 +23,35 @@ function Tactics:DungeonList()
     return ns.DUNGEON_LIST or {}
 end
 
+-- Karte mit empfohlenem Weg (DungeonKarten.lua, Bild im Ordner Karten/) – als eigener Eintrag
+-- „Karte & empfohlener Weg“ vor den Bossen. Die Nummern auf der Karte stehen auch an den Bossen.
+function Tactics:DungeonMap(key)
+    local m = ns.DUNGEON_MAPS and ns.DUNGEON_MAPS[key]
+    if not m then return nil end
+    if not m.id then
+        m.id = "karte-" .. key
+        m.dungeon = key
+        m.isMap = true
+        m.boss = "Karte & empfohlener Weg"
+        m.web = "dungeoninfo.php?d=" .. key .. "#karte"
+        for _, d in ipairs(self:DungeonList()) do
+            if d.key == key then m.raid = d.name end
+        end
+        m.raid = m.raid or key
+    end
+    return m
+end
+
+-- Nummer eines Bosses auf der Karte seines Dungeons (nil, wenn er dort keine hat)
+function Tactics:BossNumber(t)
+    local m = t and t.dungeon and ns.DUNGEON_MAPS and ns.DUNGEON_MAPS[t.dungeon]
+    return m and m.nr and m.nr[t.id] or nil
+end
+
 function Tactics:ForDungeon(key)
     local out = {}
+    local map = self:DungeonMap(key)
+    if map then table.insert(out, map) end
     for _, t in ipairs(self:Dungeons()) do
         if t.dungeon == key then table.insert(out, t) end
     end
@@ -46,11 +73,14 @@ function Tactics:CurrentDungeon()
     end
 end
 
+-- Dungeon-Eintrag (Boss oder Karte)? Raid-Taktiken haben kein Feld „dungeon“.
 function Tactics:IsDungeon(t)
-    return t ~= nil and t.file == nil
+    return t ~= nil and t.dungeon ~= nil
 end
 
 function Tactics:Get(id)
+    local key = type(id) == "string" and id:match("^karte%-(%a+)$")
+    if key then return self:DungeonMap(key) end
     for _, t in ipairs(self:All()) do
         if t.id == id then return t end
     end

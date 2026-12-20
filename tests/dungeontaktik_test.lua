@@ -27,15 +27,15 @@ test("Dungeon-Taktik: Reiter Gruppen » Dungeon-Taktik, Dungeon auswählen, Boss
     local p = w.ns.UI.panels.dtaktik
     check(p and p:IsShown(), "Reiter Dungeon-Taktik nicht offen")
     equal(p.dungeon, "thanes", "startet beim ersten Dungeon (Stufe)")
-    equal(p.current.boss, "Faldrim Anvilmar")
+    equal(p.current.id, "karte-thanes", "startet mit der Karte")
     -- Dungeon wählen: nur dessen Bosse
     local alcaz
     for _, d in ipairs(w.ns.Tactics:DungeonList()) do if d.key == "alcaz" then alcaz = d end end
     w:call(p.dungeonList.onClick, nil, alcaz)
     equal(p.dungeon, "alcaz")
-    equal(p.current.boss, "Tidemistress Ca'zass")
+    equal(p.current.id, "karte-alcaz")
     for _, t in ipairs(w.ns.Tactics:ForDungeon("alcaz")) do equal(t.dungeon, "alcaz") end
-    equal(#w.ns.Tactics:ForDungeon("alcaz"), 5)
+    equal(#w.ns.Tactics:ForDungeon("alcaz"), 6, "Karte + 5 Bosse")
     p.selected = "alcaz-overseer-wrex"
     w:call(p.Refresh, p)
     equal(p.current.boss, "Overseer Wrex")
@@ -93,5 +93,62 @@ test("Dungeon-Taktik: klassische Dungeons und Erkennung über den Instanznamen",
     equal(T:CurrentDungeon(), "friedhof")
     w.env.GetInstanceInfo = function() return "Schwarzfelsspitze" end
     equal(T:CurrentDungeon(), "lbrs")
+    noErrors(w)
+end)
+
+test("Dungeon-Karte: jeder Dungeon hat eine Karte mit Bild, Weg und Bossnummern", function()
+    local w = login({ guild = "Elternabend" })
+    local T = w.ns.Tactics
+    for _, d in ipairs(T:DungeonList()) do
+        local m = T:DungeonMap(d.key)
+        check(m, d.key .. ": keine Karte")
+        equal(T:ForDungeon(d.key)[1], m, d.key .. ": Karte steht nicht vorn")
+        equal(m.id, "karte-" .. d.key)
+        equal(m.raid, d.name)
+        check(m.file == "Karten\\" .. d.key, d.key .. ": Bilddatei")
+        check(m.width == 1024 and m.texWidth == 1024 and m.texHeight == 1024 and m.height <= 1024, d.key .. ": Bildgröße")
+        check(m.text and #m.text > 40, d.key .. ": Wegbeschreibung fehlt")
+        check(T:IsDungeon(m), d.key .. ": Karte nicht als Dungeon erkannt")
+        equal(T:Get(m.id), m, d.key .. ": Get findet die Karte nicht")
+        equal(m.web, "dungeoninfo.php?d=" .. d.key .. "#karte")
+        -- Nummern 1..n lückenlos, jede gehört zu einem Boss dieses Dungeons
+        local seen, n = {}, 0
+        for id, nr in pairs(m.nr) do
+            local t = T:Get(id)
+            check(t and t.dungeon == d.key, d.key .. ": Nummer für fremden Boss " .. id)
+            check(not seen[nr], d.key .. ": Nummer doppelt " .. nr)
+            seen[nr] = true
+            n = n + 1
+            equal(T:BossNumber(t), nr)
+        end
+        check(n > 0, d.key .. ": keine Bossnummern")
+        for i = 1, n do check(seen[i], d.key .. ": Nummer " .. i .. " fehlt") end
+    end
+    check(T:BossNumber(T:Get("barrow-chillhowl")) == nil, "Raid-Boss hat eine Dungeon-Nummer")
+    noErrors(w)
+end)
+
+test("Dungeon-Karte: im Reiter mit Bild, Bossliste mit Nummern, Großansicht und der Gruppe zeigen", function()
+    local w = login({ guild = "Elternabend", group = true })
+    w:advance(5)
+    w.ns.UI:Show("dtaktik")
+    local p = w.ns.UI.panels.dtaktik
+    local todes
+    for _, d in ipairs(w.ns.Tactics:DungeonList()) do if d.key == "todesminen" then todes = d end end
+    w:call(p.dungeonList.onClick, nil, todes)
+    equal(p.current.id, "karte-todesminen")
+    equal(p.webLink:GetText(), "https://www.gilde-elternabend.de/dungeoninfo.php?d=todesminen#karte")
+    -- Boss mit Nummer von der Karte
+    p.selected = "todesminen-gilnid"
+    w:call(p.Refresh, p)
+    equal(w.ns.Tactics:BossNumber(p.current), 3)
+    -- Großansicht der Karte und Karte der Gruppe zeigen (nur die ID wird gesendet)
+    w.ns.UI:ShowTactic(w.ns.Tactics:Get("karte-todesminen"))
+    check(w.ns.UI.tacticViewer:IsShown(), "Großansicht nicht offen")
+    w.ns.IsTrusted = function() return true end
+    w:clear()
+    w.ns.Tactics:ShowToRaid(w.ns.Tactics:Get("karte-brd"))
+    w:advance(5)
+    seen(w, "comm", "TAKTIK")
     noErrors(w)
 end)
