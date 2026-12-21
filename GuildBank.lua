@@ -35,6 +35,7 @@ Bank.STATES = {
     zurueck = { "Zurückgezogen", "dim" },
 }
 local OPEN_STATES = { neu = true, frei = true }
+Bank.OPEN_STATES = OPEN_STATES
 local RANK = { neu = 1, zurueck = 2, abgelehnt = 3, frei = 4, versandt = 5 }
 
 local function DB() return ns.db.guildbank end

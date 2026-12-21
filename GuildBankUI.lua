@@ -67,6 +67,27 @@ function UI:CreateGuildBankPanel()
         GameTooltip:Show()
     end)
     p.dirButton:HookScript("OnLeave", GameTooltip_Hide)
+    -- Anfragen: nur offene (Standard), nur erledigte oder alle
+    local REQ = { { key = "offen", label = "Nur offene" }, { key = "erledigt", label = T.Hex("muted", "Erledigte") }, { key = "alle", label = "Alle" } }
+    p.reqFilter = "offen"
+    p.reqButton = T.Button(p, REQ[1].label, 110)
+    p.reqButton:SetPoint("LEFT", prev, "RIGHT", 8, 0)
+    p.reqButton:SetScript("OnClick", function()
+        local i = 1
+        for k, v in ipairs(REQ) do if v.key == p.reqFilter then i = k end end
+        local nxt = REQ[i % #REQ + 1]
+        p.reqFilter = nxt.key
+        p.reqButton:SetText(nxt.label)
+        p:Refresh()
+    end)
+    p.reqButton:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Filter")
+        GameTooltip:AddLine("Klick wechselt: nur offene Anfragen (angefragt oder freigegeben) · nur erledigte (verschickt, abgelehnt, "
+            .. "zurückgezogen) · alle.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    p.reqButton:HookScript("OnLeave", GameTooltip_Hide)
     p.goldButton = prev
     p.stand = T.Text(p, "muted")
     p.stand:SetPoint("LEFT", prev, "RIGHT", 12, 0)
@@ -472,9 +493,11 @@ function UI:CreateGuildBankPanel()
         local text = search:GetText() or ""
         local stockView = self.view == "bestand"
         local logView = self.view == "protokoll" or self.view == "gold"
+        local reqView = self.view == "anfragen"
         self.dirButton:SetShown(logView)
+        self.reqButton:SetShown(reqView)
         self.stand:ClearAllPoints()
-        self.stand:SetPoint("LEFT", logView and self.dirButton or self.goldButton, "RIGHT", 12, 0)
+        self.stand:SetPoint("LEFT", logView and self.dirButton or reqView and self.reqButton or self.goldButton, "RIGHT", 12, 0)
         self.stand:SetPoint("RIGHT", self, "RIGHT", 0, 0)
         self.stockList.panel:SetShown(stockView)
         self.reqList.panel:SetShown(self.view == "anfragen")
@@ -545,7 +568,10 @@ function UI:CreateGuildBankPanel()
                 or "Noch kein Bestand bekannt. Sobald jemand mit Addon die Gildenbank öffnet, steht hier, was drin ist.")
         else
             local lower = ns.Lower(strtrim(text))
+            local rf = self.reqFilter
             data = B:Requests(function(r)
+                local open = B.OPEN_STATES[r.st] and true or false
+                if (rf == "offen" and not open) or (rf == "erledigt" and open) then return false end
                 return lower == "" or ns.Lower(r.name or ""):find(lower, 1, true) or ns.Lower(ns.ShortName(r.who)):find(lower, 1, true)
             end)
             self.reqList:SetData(data, function(row, r)
@@ -556,7 +582,10 @@ function UI:CreateGuildBankPanel()
                 row.cols.when:SetText(T.Hex("muted", Fmt(r.created)))
                 row.cols.st:SetText(T.Hex(st[2], st[1]))
             end)
-            self.empty:SetText(text ~= "" and "Nichts gefunden." or "Noch keine Anfragen.")
+            self.empty:SetText(text ~= "" and "Nichts gefunden."
+                or rf == "offen" and "Keine offenen Anfragen. Die erledigten zeigt der Filter „Erledigte“ bzw. „Alle“."
+                or rf == "erledigt" and "Noch keine erledigten Anfragen."
+                or "Noch keine Anfragen.")
         end
         self.empty:SetShown(#data == 0)
 
