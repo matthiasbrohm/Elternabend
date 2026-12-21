@@ -210,6 +210,8 @@ Profile.CHAR_ROLES = { "tank", "heal", "dd" }
 Profile.ROLE_LETTER = { tank = "t", heal = "h", dd = "d" }
 Profile.LETTER_ROLE = { t = "tank", h = "heal", d = "dd" }
 Profile.ROLE_LABEL = { tank = "Tank", heal = "Heiler", dd = "DD" }
+-- Stern als Bild (Zeichen wie ★ oder → hat die Schrift des Spiels nicht)
+Profile.STAR = "|TInterface\\TargetingFrame\\UI-RaidTargetingIcon_1:13:13:0:0|t"
 Profile.ROLE_ICON = { tank = "Interface\\Icons\\Ability_Defend", heal = "Interface\\Icons\\Spell_Holy_Heal",
     dd = "Interface\\Icons\\Ability_DualWield" }
 -- Was eine Klasse überhaupt spielen kann (alles andere ist nur DD)

@@ -1,6 +1,6 @@
 -- Elternabend: Fenster „Meine Rollen“
 -- Für jeden eigenen Charakter in der Gilde: Hauptrolle und was er notfalls auch spielen kann.
--- Klick auf eine Rolle: aus → Hauptrolle → kann auch → aus. Es gibt nur eine Hauptrolle; wer eine neue
+-- Klick auf eine Rolle: aus, Hauptrolle, kann auch, aus. Es gibt nur eine Hauptrolle; wer eine neue
 -- wählt, behält die alte als „kann auch“. Rollen, die die Klasse nicht kann, sind ausgegraut.
 -- Die Angaben reisen mit dem Profil durch die Gilde (Profile:SetCharRole) und gehen mit der Klassenliste
 -- an die Webseite.
@@ -100,8 +100,8 @@ function UI:ShowRoles()
         f.hint = T.Text(f, "muted")
         f.hint:SetPoint("TOPLEFT", f.title, "BOTTOMLEFT", 0, -6)
         f.hint:SetPoint("RIGHT", -16, 0)
-        f.hint:SetText("Klick auf eine Rolle: " .. T.Hex("goldBright", "Hauptrolle") .. " → " .. T.Hex("green", "kann auch")
-            .. " → aus. Die Gilde sieht es in der Gildenliste und bei der Gruppensuche, die Webseite schlägt es bei der Anmeldung vor.")
+        f.hint:SetText("Klick auf eine Rolle: aus, dann " .. T.Hex("goldBright", "Hauptrolle") .. " " .. ns.Profile.STAR .. ", dann "
+            .. T.Hex("green", "kann auch +") .. ", dann wieder aus. Die Gilde sieht es in der Gildenliste und bei der Gruppensuche, die Webseite schlägt es bei der Anmeldung vor.")
         f.close = T.Button(f, "Fertig", 100, "primary")
         f.close:SetPoint("BOTTOMRIGHT", -16, 14)
         f.close:SetScript("OnClick", function() f:Hide() end)
@@ -130,7 +130,7 @@ function UI:ShowRoles()
                 b:SetScript("OnEnter", function(self)
                     GameTooltip:SetOwner(self, "ANCHOR_TOP")
                     GameTooltip:AddLine(ns.Profile.ROLE_LABEL[role])
-                    GameTooltip:AddLine("Klick: aus → Hauptrolle → kann auch → aus", 1, 1, 1, true)
+                    GameTooltip:AddLine("Klick: aus, Hauptrolle, kann auch, aus", 1, 1, 1, true)
                     GameTooltip:Show()
                 end)
                 b:SetScript("OnLeave", GameTooltip_Hide)
@@ -165,7 +165,7 @@ function UI:RefreshRoles()
                 local st = State(c.key, role)
                 local icon = "|T" .. P.ROLE_ICON[role] .. ":14:14:0:0:64:64:5:59:5:59|t "
                 if st == "main" then
-                    b:SetText(icon .. T.Hex("goldBright", P.ROLE_LABEL[role] .. " ★"))
+                    b:SetText(icon .. T.Hex("goldBright", P.ROLE_LABEL[role]) .. " " .. P.STAR)
                 elseif st == "also" then
                     b:SetText(icon .. T.Hex("green", P.ROLE_LABEL[role] .. " +"))
                 else

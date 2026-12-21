@@ -58,7 +58,8 @@ test("Rollen: Klicken im Fenster – aus, Hauptrolle, kann auch, aus", function(
     ns.UI:CycleCharRole(me, "tank")
     ns.UI:RefreshRoles()
     local row = ns.UI.rolesFrame.rows[1]
-    check(row.buttons.tank:GetText():find("★"), "Hauptrolle ohne Stern: " .. tostring(row.buttons.tank:GetText()))
+    check(row.buttons.tank:GetText():find("RaidTargetingIcon_1", 1, true), "Hauptrolle ohne Stern: " .. tostring(row.buttons.tank:GetText()))
+    check(not row.buttons.tank:GetText():find("★", 1, true), "Stern als Zeichen kann das Spiel nicht anzeigen")
     check(row.buttons.heal:GetText():find("+", 1, true), "kann auch ohne Plus")
     -- an die Gilde gegangen
     w:advance(5)
@@ -132,7 +133,38 @@ test("Rollen: Gruppensuche markiert die eigene Hauptrolle und nennt Tanks, die o
     ns.UI:Show("gruppen")
     local p = ns.UI.panels.gruppen
     p:Refresh()
-    check(p.joinButtons.heal:GetText():find("★"), "Heiler-Knopf ohne Stern: " .. tostring(p.joinButtons.heal:GetText()))
-    check(not p.joinButtons.tank:GetText():find("★"), "Tank-Knopf mit Stern")
+    check(p.joinButtons.heal:GetText():find("RaidTargetingIcon_1", 1, true), "Heiler-Knopf ohne Stern: " .. tostring(p.joinButtons.heal:GetText()))
+    check(not p.joinButtons.tank:GetText():find("RaidTargetingIcon_1", 1, true), "Tank-Knopf mit Stern")
+    noErrors(w)
+end)
+
+test("Rollen: Filter „Tanks online“ zeigt nur, wer gerade mit einem Tank online ist", function()
+    local w = Gilde()
+    local ns = w.ns
+    Profil(w, "Beta Lux", "beta lux=t")              -- online
+    Profil(w, "Greta Glutherz", "greta glutherz=d")  -- offline, kein Tank
+    Profil(w, "Bilban Kolbenknall", "bilban kolbenknall=t+d")  -- online
+    ns.UI:Show("mitglieder")
+    local p = ns.UI.panels.mitglieder
+    local function Shown()
+        local out = {}
+        for _, row in ipairs(p.list.rows or {}) do if row:IsShown() and row.data then out[row.data.key] = true end end
+        return out
+    end
+    p.filter = "role:tank:online"
+    p:Refresh()
+    local s = Shown()
+    check(s["beta lux"] and s["bilban kolbenknall"], "online Tanks fehlen")
+    check(not s["greta glutherz"] and not s["anna sturmwind"], "zu viele")
+    -- Bilban geht offline: fällt raus
+    for _, e in ipairs(ns.Members.list) do if e.key == "bilban kolbenknall" then e.online = false end end
+    p:Refresh()
+    s = Shown()
+    check(s["beta lux"] and not s["bilban kolbenknall"], "offline Tank noch da")
+    -- ohne „online“: wieder beide
+    p.filter = "role:tank"
+    p:Refresh()
+    s = Shown()
+    check(s["beta lux"] and s["bilban kolbenknall"], "Tanks ohne online fehlen")
     noErrors(w)
 end)
