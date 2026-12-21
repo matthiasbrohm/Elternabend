@@ -11,7 +11,9 @@
 --   steps  Bitmaske der erledigten Schritte (Reihenfolge wie in Profile.STEPS)
 --   wish   Raidwunsch: 1 ja, gern · 2 ab und zu · 3 eher nicht (0 = keine Angabe, nil = altes Addon)
 --   raid   vierzehn Hex-Ziffern, je Tag zwei: Bits für die Startzeiten in Profile.RAID_TIMES
---   roles  Bitmaske 1 Tank, 2 Heiler, 4 DD
+--   roles  Bitmaske 1 Tank, 2 Heiler, 4 DD (alter Raidwunsch, accountweit)
+--   cr     Rollen je Charakter: „schlüssel=h+d,schlüssel2=t“ (Hauptrolle zuerst, dahinter „kann auch“);
+--          eigene Angaben in ns.db.me.cr[Schlüssel] = "h+d"
 -- Nachrichten: PRF (eigener Stand), PRQ (wer hat Neueres als ich?), PRA (alles Bekannte, in Stücken)
 local _, ns = ...
 
@@ -201,6 +203,148 @@ function Profile:SetRaid(wish, raid, roles)
     self:Changed()
 end
 
+-- Rollen je Charakter -------------------------------------------------------------------------
+-- Jeder trägt für seine Charaktere ein, was er spielen kann: eine Hauptrolle und was er notfalls auch kann.
+-- Code: Hauptrolle zuerst, „kann auch“ mit „+“ dahinter: "h", "t+d", "h+d+t". Leer = nichts eingetragen.
+Profile.CHAR_ROLES = { "tank", "heal", "dd" }
+Profile.ROLE_LETTER = { tank = "t", heal = "h", dd = "d" }
+Profile.LETTER_ROLE = { t = "tank", h = "heal", d = "dd" }
+Profile.ROLE_LABEL = { tank = "Tank", heal = "Heiler", dd = "DD" }
+Profile.ROLE_ICON = { tank = "Interface\\Icons\\Ability_Defend", heal = "Interface\\Icons\\Spell_Holy_Heal",
+    dd = "Interface\\Icons\\Ability_DualWield" }
+-- Was eine Klasse überhaupt spielen kann (alles andere ist nur DD)
+Profile.CLASS_CAN = {
+    WARRIOR = { tank = true, dd = true },
+    PALADIN = { tank = true, heal = true, dd = true },
+    DRUID = { tank = true, heal = true, dd = true },
+    PRIEST = { heal = true, dd = true },
+    SHAMAN = { heal = true, dd = true },
+}
+function Profile.CanPlay(classFile, role)
+    local can = Profile.CLASS_CAN[classFile or ""]
+    if not can then return role == "dd" end
+    return can[role] == true
+end
+-- Klassen, die nur DD können: da gilt DD auch ohne Eintrag
+function Profile.OnlyDD(classFile)
+    return classFile and classFile ~= "" and not Profile.CLASS_CAN[classFile] or false
+end
+
+-- "h+d" → "heal", { dd = true }; nil bei ungültigem Code
+function Profile.ParseRoles(code)
+    if type(code) ~= "string" or code == "" then return nil end
+    local main, also, seen = nil, {}, {}
+    for letter in code:gmatch("[^+]+") do
+        local role = Profile.LETTER_ROLE[letter]
+        if not role or seen[role] then return nil end
+        seen[role] = true
+        if main then also[role] = true else main = role end
+    end
+    return main, also
+end
+
+function Profile.PackRoles(main, also)
+    if not Profile.ROLE_LETTER[main or ""] then return nil end
+    local out = { Profile.ROLE_LETTER[main] }
+    for _, role in ipairs(Profile.CHAR_ROLES) do
+        if also and also[role] and role ~= main then table.insert(out, Profile.ROLE_LETTER[role]) end
+    end
+    return table.concat(out, "+")
+end
+
+-- „Heiler · kann auch DD“
+function Profile.RoleText(main, also)
+    if not main then return "" end
+    local more = {}
+    for _, role in ipairs(Profile.CHAR_ROLES) do
+        if also and also[role] then table.insert(more, Profile.ROLE_LABEL[role]) end
+    end
+    return Profile.ROLE_LABEL[main] .. (#more > 0 and (" · kann auch " .. table.concat(more, ", ")) or "")
+end
+
+-- Symbole für Listen: Hauptrolle groß, „kann auch“ kleiner und blasser
+function Profile.RoleIcons(main, also, size)
+    if not main then return "" end
+    size = size or 13
+    local out = { "|T" .. Profile.ROLE_ICON[main] .. ":" .. size .. ":" .. size .. ":0:0:64:64:5:59:5:59|t" }
+    for _, role in ipairs(Profile.CHAR_ROLES) do
+        if also and also[role] then
+            local small = math.max(8, size - 4)
+            table.insert(out, "|T" .. Profile.ROLE_ICON[role] .. ":" .. small .. ":" .. small .. ":0:0:64:64:5:59:5:59:150:150:150|t")
+        end
+    end
+    return table.concat(out, " ")
+end
+
+local function MyCharRoles()
+    local me = Me()
+    if type(me.cr) ~= "table" then me.cr = {} end
+    return me.cr
+end
+Profile.MyCharRoles = MyCharRoles
+
+-- Eigene Rolle für einen Charakter setzen (main nil = Eintrag löschen)
+function Profile:SetCharRole(key, main, also)
+    if not key then return end
+    local cr = MyCharRoles()
+    local code = main and Profile.PackRoles(main, also) or nil
+    if cr[key] == code then return end
+    cr[key] = code
+    self.roleIndex = nil
+    self:Changed()
+end
+
+-- Rollen aller bekannten Charaktere: Schlüssel → { main, also, t }; eigene Angaben gehen vor
+function Profile:RoleIndex()
+    if self.roleIndex then return self.roleIndex end
+    local index = {}
+    for _, r in pairs(All()) do
+        if type(r.cr) == "string" and r.cr ~= "" then
+            for key, code in r.cr:gmatch("([^,=]+)=([^,]+)") do
+                local main, also = Profile.ParseRoles(code)
+                local old = index[key]
+                if main and (not old or old.t < r.t) then index[key] = { main = main, also = also, t = r.t } end
+            end
+        end
+    end
+    for key, code in pairs(MyCharRoles()) do
+        local main, also = Profile.ParseRoles(code)
+        if main then index[key] = { main = main, also = also, t = math.huge, mine = true } end
+    end
+    self.roleIndex = index
+    return index
+end
+
+-- Rolle eines Charakters (Schlüssel oder Name). Reine DD-Klassen gelten ohne Eintrag als DD (implicit = true).
+function Profile:RoleOf(nameOrKey, classFile)
+    local key = ns.NameKey(nameOrKey)
+    local e = key and self:RoleIndex()[key]
+    if e then return e.main, e.also or {}, false end
+    if Profile.OnlyDD(classFile) then return "dd", {}, true end
+    return nil, {}, false
+end
+
+-- Kann der Charakter diese Rolle (Haupt- oder „kann auch“)?
+function Profile:Plays(nameOrKey, classFile, role)
+    local main, also = self:RoleOf(nameOrKey, classFile)
+    return main == role or (also and also[role]) or false
+end
+
+-- Für die Übertragung: alle eigenen Charakter-Rollen als ein Text
+local function PackMyRoles()
+    local keys = {}
+    for key in pairs(MyCharRoles()) do table.insert(keys, key) end
+    table.sort(keys)
+    local out = {}
+    for _, key in ipairs(keys) do
+        local code = MyCharRoles()[key]
+        if Profile.ParseRoles(code) and not key:find("[,=%^~\t\r\n|]") then table.insert(out, key .. "=" .. code) end
+        if #out >= 20 then break end
+    end
+    return table.concat(out, ",")
+end
+Profile.PackMyRoles = PackMyRoles
+
 -- Erste Schritte ------------------------------------------------------------------------------
 Profile.STEPS = {
     { key = "discord", label = "Dem Discord beitreten", manual = true, button = "Bin drin",
@@ -260,11 +404,11 @@ local function Clean(s) return (tostring(s or ""):gsub("[%^~\t\r\n|]", " ")) end
 
 local function Encode(r)
     return table.concat({ Clean(r.name), r.t, r.times or "", r.steps or 0, Clean(r.note),
-        r.wish or 0, r.raid or "", r.roles or 0 }, "^")
+        r.wish or 0, r.raid or "", r.roles or 0, Clean(r.cr) }, "^")
 end
 
 local function Decode(text)
-    local name, t, times, steps, note, wish, raid, roles = strsplit("^", text or "")
+    local name, t, times, steps, note, wish, raid, roles, cr = strsplit("^", text or "")
     t = tonumber(t)
     if not name or name == "" or not t then return nil end
     if times ~= "" and not (times or ""):match("^%x%x%x%x%x%x%x$") then times = "" end
@@ -278,6 +422,15 @@ local function Decode(text)
         r.raid = Profile.ParseRaid(raid) and raid or ""
         r.roles = (tonumber(roles) or 0) % 8
     end
+    -- Rollen je Charakter: fehlt bei älteren Addons (dann nil)
+    if cr and cr ~= "" and #cr <= 600 then
+        local ok = true
+        for part in (cr .. ","):gmatch("([^,]*),") do
+            local key, code = part:match("^([^=]+)=([thd+]+)$")
+            if not key or not Profile.ParseRoles(code) then ok = false break end
+        end
+        if ok then r.cr = cr end
+    end
     return r
 end
 
@@ -287,8 +440,9 @@ function Profile:Accept(r)
     if not key or r.t > time() + 86400 then return false end
     local old = All()[key]
     -- Gleich alt, aber mit Raidwunsch (ein älteres Addon hat ihn beim Weitergeben weggelassen): nehmen
-    if old and (old.t > r.t or (old.t == r.t and not (r.wish and not old.wish))) then return false end
+    if old and (old.t > r.t or (old.t == r.t and not (r.wish and not old.wish) and not (r.cr and not old.cr))) then return false end
     All()[key] = r
+    self.roleIndex = nil
     return true
 end
 
@@ -308,7 +462,10 @@ function Profile:Broadcast()
     if not key or not me.t then return end
     local r = { name = name, t = me.t, times = me.times or "", steps = self:StepMask(), note = me.note or "",
         wish = me.wish or 0, raid = me.raid or "", roles = me.roles or 0 }
+    local cr = PackMyRoles()
+    if cr ~= "" then r.cr = cr end
     All()[key] = r
+    self.roleIndex = nil
     if IsInGuild() then ns.Comm:Send("PRF", Encode(r), "GUILD") end
 end
 

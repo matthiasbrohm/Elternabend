@@ -7,7 +7,7 @@ local BEFEHLE = {
     "schritte", "einstellungen", "quiz", "abgleich", "lagerfeuer", "raidgruppen", "gruppentest", "design",
     "kalender", "pinnwand", "gilde", "main", "invite", "einlogtest", "anfragen", "ginv", "taktik",
     "verlauf", "import", "bericht", "roll", "rolltime 15", "quality 3", "rw", "ping", "diagnose",
-    "minimap", "leistung", "gildenknopf", "gibtsnicht",
+    "minimap", "leistung", "gildenknopf", "rollen", "gibtsnicht",
 }
 
 local OFFIZIER = { guild = "Elternabend", raid = true, leader = true, officer = true, canInvite = true }

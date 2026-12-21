@@ -65,7 +65,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 
 | Reiter | Unterreiter |
 |---|---|
-| **Gilde** | Mitglieder · Spielzeiten |
+| **Gilde** | Mitglieder (mit „Meine Rollen“) · Spielzeiten |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
 | **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Vergeben) · Taktik · Webseite (Leitung und Raidleitung) |
 | **Handel** | Gildenmarkt · Gildenbank · Berufe |
@@ -407,6 +407,14 @@ Die Chronik entsteht aus dem Vergleich der Gildenliste mit dem zuletzt gemerkten
 
 ## Spielzeiten
 Der Reiter **Gilde** hat zwei Unterreiter: **Mitglieder** (die Gildenliste) und **Spielzeiten** (auch über „Meine Spielzeiten“ bei „Meine Charaktere“ oder `/ea spielzeiten`). Dort klickst du in einem großen Raster an, wann du meist spielst – Wochentage × Vormittag, Nachmittag, Abend, Spät –, dazu eine kurze Notiz wie „meist ab 20:30“, und speicherst. Angekreuzte Felder sind golden. Die Zahl in jedem Feld zeigt, wie viele aus der Gilde dann meist spielen; Drüberfahren nennt die Namen (mit „online“). Rechts stehen unter „Spielen zu ähnlichen Zeiten“ alle mit Überschneidung, die meisten gemeinsamen Zeiten zuerst („Beta Lux · 9 gemeinsame Zeiten · online“). Fährst du über einen Namen, sind links dessen Zeiten umrandet; ein Klick flüstert ihn an. Die Addons reichen die Angaben in der Gilde weiter, im Tooltip der Gildenliste steht „Spielt meist: abends Di, Do · spät Sa“ und, was ihr gemeinsam habt („Wie du: …“).
+
+## Meine Rollen
+Unter **Gilde » Mitglieder** steht bei „Meine Charaktere“ der Knopf **„Meine Rollen“** (oder `/ea rollen`). Im Fenster stehen alle eigenen Charaktere in der Gilde; für jeden klickst du an, was er spielt: **Klick auf eine Rolle: aus → Hauptrolle (★) → kann auch (+) → aus.** Es gibt eine Hauptrolle; wer eine neue wählt, behält die alte als „kann auch“. Rollen, die die Klasse nicht kann, sind ausgegraut (Tank: Krieger, Paladin, Druide · Heiler: Priester, Paladin, Druide, Schamane). Reine DD-Klassen gelten auch ohne Eintrag als DD.
+
+Die Angaben reisen mit dem Profil durch die Gilde. Man sieht sie
+- in der **Gildenliste**: Symbol der Hauptrolle in der Spalte „Klasse“, im Tooltip „Rolle: Heiler · kann auch DD“; der Filter hat zusätzlich **Tanks** und **Heiler** (Spieler, die mit Main oder Twink die Rolle spielen),
+- in der **Gruppensuche**: Die Knöpfe „Als Tank/Heiler/DD“ zeigen die Hauptrolle (★) und „kann auch“ (+) des gewählten Charakters; fehlt einem Gesuch ein Tank oder Heiler, steht unter „Wer ist dabei?“, wer gerade online ist und das auch spielt. „Ich gehe mit als“ ist beim ersten Mal mit der Hauptrolle vorbelegt,
+- auf der **Webseite**: Die Klassenliste nimmt die Rolle mit (Feld 9, z. B. `h+d`); Raidplaner und Heldenstunde schlagen sie bei der Anmeldung vor.
 
 ## Erste Schritte
 ## Raidwünsche

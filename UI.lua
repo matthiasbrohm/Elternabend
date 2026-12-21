@@ -1194,6 +1194,17 @@ function UI:CreateMembersPanel()
         for _, e in ipairs(M.list) do if #e.issues > 0 then hints = hints + 1 end end
         local entries = { { label = "Alle Spieler" }, { label = "Nur online  (" .. online .. ")", value = "online" },
             { label = "Nur mit Hinweis  (" .. hints .. ")", value = "hinweis" } }
+        -- Rollen: Spieler, die mit Main oder einem Twink diese Rolle spielen können (eingetragen unter „Meine Rollen“)
+        for _, role in ipairs({ "tank", "heal" }) do
+            local n = 0
+            for _, m in ipairs(M.mains) do
+                local hit = ns.Profile:Plays(m.key, m.classFile, role)
+                for _, t in ipairs(m.twinks) do if ns.Profile:Plays(t.key, t.classFile, role) then hit = true end end
+                if hit then n = n + 1 end
+            end
+            table.insert(entries, { label = ns.Profile.RoleIcons(role, nil, 12) .. " " .. (role == "tank" and "Tanks" or "Heiler")
+                .. "  (" .. n .. ")", value = "role:" .. role })
+        end
         for _, r in ipairs(order) do table.insert(entries, { label = r.name .. "  (" .. ranks[r.name] .. ")", value = r.name }) end
         -- Klassen (Zahl der Charaktere), in Klassenfarbe
         local classes, corder = {}, {}
@@ -1730,6 +1741,12 @@ function UI:CreateMembersPanel()
         GameTooltip:AddLine("|c" .. ClassHex(e.classFile) .. e.display .. "|r")
         GameTooltip:AddLine((e.class or "") .. (e.level and (", Stufe " .. e.level) or ""), 0.78, 0.75, 0.68)
         GameTooltip:AddLine(e.main and ("Twink von " .. e.main.display) or "Main", 1, 1, 1)
+        do
+            local rmain, ralso, implicit = ns.Profile:RoleOf(e.key, e.classFile)
+            if rmain and not implicit then
+                GameTooltip:AddLine("Rolle: " .. ns.Profile.RoleIcons(rmain, ralso) .. " " .. ns.Profile.RoleText(rmain, ralso), 0.55, 0.85, 0.5, true)
+            end
+        end
         if e.main or e.link then
             local src
             if e.source == "addon" and e.link then
@@ -1782,7 +1799,7 @@ function UI:CreateMembersPanel()
     noAccess:SetWidth(420)
 
     -- Rechts unten: eigene Charaktere (für alle)
-    local mine = StartCard(p, "Meine Charaktere", 182)
+    local mine = StartCard(p, "Meine Charaktere", 214)
     mine:SetPoint("BOTTOMRIGHT")
     mine:SetWidth(rightWidth)
     p.mine = T.Text(mine, "small")
@@ -1805,6 +1822,28 @@ function UI:CreateMembersPanel()
         GameTooltip:Show()
     end)
     myTimes:SetScript("OnLeave", GameTooltip_Hide)
+    -- Was spiele ich mit welchem Charakter? (Gildenliste, Gruppensuche, Webseite)
+    local myRoles = T.Button(mine, "Meine Rollen", rightWidth - 32)
+    myRoles:SetPoint("BOTTOMLEFT", myTimes, "TOPLEFT", 0, 6)
+    myRoles:SetScript("OnClick", function() UI:ShowRoles() end)
+    myRoles:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:AddLine("Meine Rollen")
+        local any = false
+        for _, c in ipairs(UI:MyRoleChars()) do
+            local main, also = ns.Profile:RoleOf(c.key, c.classFile)
+            local text = ns.Profile.RoleText(main, also)
+            if text ~= "" then
+                any = true
+                GameTooltip:AddLine((ns.ShortName(c.name) or c.key) .. ": " .. text, 1, 1, 1, true)
+            end
+        end
+        if not any then GameTooltip:AddLine("Noch nichts eingetragen.", 1, 1, 1, true) end
+        GameTooltip:AddLine("Für jeden Charakter: Hauptrolle und was du notfalls auch spielen kannst. Die Gilde sieht es in der "
+            .. "Gildenliste und bei der Gruppensuche, die Webseite schlägt es bei der Anmeldung vor.", 0.78, 0.75, 0.68, true)
+        GameTooltip:Show()
+    end)
+    myRoles:SetScript("OnLeave", GameTooltip_Hide)
 
     -- Rechts Mitte: die zuletzt im Addon zugeordneten Twinks
     local sugg = StartCard(p, "Zuletzt zugeordnet", 0)
@@ -1884,6 +1923,8 @@ function UI:CreateMembersPanel()
         filterBtn:SetText(p.showKeys and T.Hex("goldBright", "Auswahl")
             or p.filter == "online" and T.Hex("goldBright", "Nur online")
             or p.filter == "hinweis" and T.Hex("goldBright", "Nur mit Hinweis")
+            or p.filter == "role:tank" and T.Hex("goldBright", "Tanks")
+            or p.filter == "role:heal" and T.Hex("goldBright", "Heiler")
             or p.filter and p.filter:sub(1, 6) == "class:" and ("|c" .. ClassHex(p.filter:sub(7))
                 .. ((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[p.filter:sub(7)]) or p.filter:sub(7)) .. "|r")
             or p.filter and T.Hex("goldBright", p.filter) or "Alle Spieler")
@@ -1960,6 +2001,11 @@ function UI:CreateMembersPanel()
                 local hit = #m.issues > 0
                 for _, t in ipairs(m.twinks) do if #t.issues > 0 then hit = true end end
                 match = hit
+            elseif match and only and only:sub(1, 5) == "role:" then
+                local role = only:sub(6)
+                local hit = ns.Profile:Plays(m.key, m.classFile, role)
+                for _, t in ipairs(m.twinks) do if ns.Profile:Plays(t.key, t.classFile, role) then hit = true end end
+                match = hit
             elseif match and only and only:sub(1, 6) == "class:" then
                 local cls = only:sub(7)
                 local hit = m.classFile == cls
@@ -1986,6 +2032,7 @@ function UI:CreateMembersPanel()
                     if range then keep = M.LevelRange(t.level) == range
                     elseif only == "hinweis" then keep = #t.issues > 0
                     elseif only and only:sub(1, 6) == "class:" then keep = t.classFile == only:sub(7)
+                    elseif only and only:sub(1, 5) == "role:" then keep = ns.Profile:Plays(t.key, t.classFile, only:sub(6))
                     else keep = only ~= "online" or t.online end
                     if keep then table.insert(rows, t) end
                 end
@@ -1996,6 +2043,7 @@ function UI:CreateMembersPanel()
         elseif only then
             p.summary:SetText(string.format("%d von %d Spielern  ·  %s", shown, #M.mains,
                 only == "online" and T.Hex("green", "online") or only == "hinweis" and T.Hex("orange", "mit Hinweis")
+                or only == "role:tank" and T.Hex("goldBright", "Tanks") or only == "role:heal" and T.Hex("goldBright", "Heiler")
                 or only:sub(1, 6) == "class:" and ("|c" .. ClassHex(only:sub(7)) .. ((LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[only:sub(7)]) or only:sub(7)) .. "|r")
                 or T.Hex("goldBright", only)))
         elseif range then
@@ -2011,7 +2059,12 @@ function UI:CreateMembersPanel()
             if e.main then name = "      " .. name end
             c.name:SetText(name)
             c.rank:SetText(e.main and T.Hex("muted", e.rank or "") or (e.rank or ""))
-            c.class:SetText(T.Hex("muted", e.class or ""))
+            do
+                local rmain, ralso, implicit = ns.Profile:RoleOf(e.key, e.classFile)
+                -- in der schmalen Spalte nur die Hauptrolle; alles weitere im Tooltip
+                local icons = (rmain and not implicit) and (ns.Profile.RoleIcons(rmain, nil, 12) .. " ") or ""
+                c.class:SetText(icons .. T.Hex("muted", e.class or ""))
+            end
             -- Mit Stufenfilter: passende Stufe hervorheben, ein Main außerhalb des Bereichs blass
             local level = (e.level or 0) > 0 and e.level or ""
             if range and level ~= "" then
@@ -4644,6 +4697,15 @@ function UI:CreateGroupsPanel()
         prev = b
     end
     -- Als was gehst du selbst mit? Steht bei den anderen unter „Wer ist dabei?“ (Klick: weiter, Rechtsklick: zurück)
+    -- Noch nie gewählt: die Hauptrolle aus „Meine Rollen“ für diesen Charakter
+    if ns.db.groups.myRole == nil and not G:Mine() then
+        local _, myClass = UnitClass("player")
+        local rmain, _, implicit = ns.Profile:RoleOf(ns.PlayerKey(), myClass)
+        if rmain and not implicit then
+            ns.db.groups.myRole = rmain
+            if p.need[rmain] and p.need[rmain] > 0 then p.need[rmain] = p.need[rmain] - 1 end
+        end
+    end
     local MY_ROLES = { "", "tank", "heal", "dd" }
     p.myRole = T.Button(own, "", inner)
     p.myRole:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -4784,8 +4846,33 @@ function UI:CreateGroupsPanel()
             if p.whoRows[i] then p.whoRows[i]:SetText(WhoLine(e)) end
             if e.state ~= "leitet" then others = others + 1 end
         end
-        if others == 0 and p.whoRows[#sorted + 1] then
-            p.whoRows[#sorted + 1]:SetText(T.Hex("muted", "Noch niemand gemeldet – sei der Erste!"))
+        local nextRow = #sorted + 1
+        if others == 0 and p.whoRows[nextRow] then
+            p.whoRows[nextRow]:SetText(T.Hex("muted", "Noch niemand gemeldet – sei der Erste!"))
+            nextRow = nextRow + 1
+        end
+        -- Fehlt ein Tank oder Heiler? Wer ist gerade online und hat die Rolle unter „Meine Rollen“ eingetragen?
+        local M = ns.Members
+        if M and M.list then
+            local taken = {}
+            for _, e in ipairs(who) do taken[ns.NameKey(e.name) or ""] = true end
+            taken[ns.NameKey(sel.leader) or ""] = true
+            for _, role in ipairs({ "tank", "heal" }) do
+                if (sel.need[role] or 0) > 0 and p.whoRows[nextRow + 1] then
+                    local names = {}
+                    for _, e in ipairs(M.list) do
+                        if e.online and not taken[e.key] and ns.Profile:Plays(e.key, e.classFile, role) then
+                            names[#names + 1] = "|c" .. ClassHex(e.classFile) .. e.display .. "|r"
+                        end
+                    end
+                    if #names > 0 then
+                        if #names > 4 then names = { names[1], names[2], names[3], names[4], T.Hex("muted", "+" .. (#names - 4)) } end
+                        p.whoRows[nextRow]:SetText(T.Hex("muted", "Online und " .. (role == "tank" and "tanken" or "heilen") .. " auch:"))
+                        p.whoRows[nextRow + 1]:SetText(ns.Profile.RoleIcons(role, nil, 12) .. " " .. table.concat(names, ", "))
+                        nextRow = nextRow + 2
+                    end
+                end
+            end
         end
     end
 
@@ -4860,8 +4947,13 @@ function UI:CreateGroupsPanel()
         local sel = p.selected and G.list[p.selected]
         -- Beim eigenen Gesuch kann man sich nicht melden: Knöpfe aus, kurzer Hinweis
         local own = sel ~= nil and sel == mine
+        -- Die eigenen Rollen des gewählten Charakters: Hauptrolle ★, „kann auch“ +
+        local asChar = shown or { key = ns.PlayerKey(), classFile = select(2, UnitClass("player")) }
+        local rmain, ralso = ns.Profile:RoleOf(asChar.key, asChar.classFile)
         for role, b in pairs(p.joinButtons) do
             b:SetEnabled(sel ~= nil and not own and sel.need[role] > 0)
+            b:SetText("Als " .. G.ROLES[role] .. (rmain == role and T.Hex("goldBright", " ★") or (ralso and ralso[role]) and T.Hex("green", " +") or ""))
+            b:SetSelected(rmain == role)
         end
         if own then
             p.selText:SetText(T.Hex("muted", "Das ist dein eigenes Gesuch."))

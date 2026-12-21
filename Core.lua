@@ -692,6 +692,8 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns.UI:ShowRoster()
     elseif cmd == "spielzeiten" or cmd == "zeiten" then
         ns.UI:ShowPlayTimes()
+    elseif cmd == "rollen" or cmd == "rolle" then
+        ns.UI:ShowRoles()
     elseif cmd == "schritte" or cmd == "ersteschritte" then
         ns.UI:ShowSteps()
     elseif cmd == "einstellungen" or cmd == "optionen" or cmd == "schalter" then

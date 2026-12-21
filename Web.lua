@@ -320,8 +320,16 @@ ns:On("ENCOUNTER_END", function(encounterID, encounterName, difficultyID, groupS
 end)
 
 -- Klassenliste für die Webseite ------------------------------------------
--- Nur was auf der Webseite stehen soll: Name, Klasse, Stufe, Rang und wessen Twink jemand ist.
--- Kein „zuletzt online“, keine Notizen.
+-- Nur was auf der Webseite stehen soll: Name, Klasse, Stufe, Rang, wessen Twink jemand ist und die selbst
+-- eingetragene Rolle („Meine Rollen“, z. B. „h+d“ = Heiler, kann auch DD). Kein „zuletzt online“, keine Notizen.
+local function RoleCode(e)
+    local P = ns.Profile
+    if not P then return "" end
+    local main, also, implicit = P:RoleOf(e.key, e.classFile)
+    if not main or implicit then return "" end
+    return P.PackRoles(main, also) or ""
+end
+
 function Web:BuildRoster()
     local M = ns.Members
     if not M or not M.list or #M.list == 0 then return nil end
@@ -345,7 +353,8 @@ function Web:BuildRoster()
         local file = e.classFile or ""
         local className = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file]) or e.class or ""
         table.insert(lines, table.concat({ "m", Clean(ns.ShortName(e.name)), file, Clean(className), e.level or 0,
-            Clean(e.rank or ""), e.rankOrder or 0, main and main ~= e and Clean(ns.ShortName(main.name)) or "" }, ";"))
+            Clean(e.rank or ""), e.rankOrder or 0, main and main ~= e and Clean(ns.ShortName(main.name)) or "",
+            RoleCode(e) }, ";"))
         count = count + 1
     end
     table.insert(lines, "#ENDE")
