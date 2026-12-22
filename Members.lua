@@ -82,13 +82,14 @@ function Members:Scan()
     self.scannedCount, self.scannedView = GetNumGuildMembers(), canView -- für RosterChanged
     local shared = ns.db.twinkMap and ns.db.twinkMap.pairs or {}
     for i = 1, GetNumGuildMembers() do
-        local name, rankName, rankIndex, level, className, zone, _, officerNote, online, _, classFile = GetGuildRosterInfo(i)
+        local name, rankName, rankIndex, level, className, zone, _, officerNote, online, _, classFile,
+            _, _, _, _, _, guid = GetGuildRosterInfo(i)
         if name and not ns.IsSecret(name) then
             local e = {
                 index = i, name = name, display = ns.ShortName(name), key = ns.NameKey(name),
                 rank = rankName, rankOrder = (rankIndex or 0) + 1, level = level,
                 class = className, classFile = classFile, zone = zone, online = online,
-                rawNote = officerNote,
+                rawNote = officerNote, guid = guid, -- guid: für die Rasse (Analysis.lua)
                 note = canView and strtrim(officerNote or "") or (shared[ns.NameKey(name)] or ""),
                 twinks = {}, issues = {},
             }

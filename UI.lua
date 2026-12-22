@@ -44,8 +44,9 @@ local IN_GROUPS = { gruppen = true, gruppe = true, dtaktik = true }
 local GUILD_TABS = {
     { key = "mitglieder", label = "Mitglieder" },
     { key = "spielzeiten", label = "Spielzeiten" },
+    { key = "auswertung", label = "Auswertung" },
 }
-local IN_GUILD = { mitglieder = true, spielzeiten = true }
+local IN_GUILD = { mitglieder = true, spielzeiten = true, auswertung = true }
 -- Unterreiter von „Handel“: alles rund um Gegenstände – Gildenmarkt (Standard beim ersten Öffnen), Gildenbank, Berufe
 local PROF_TABS = {
     { key = "markt", label = "Gildenmarkt" },
@@ -273,6 +274,7 @@ local PANELS = {
     abstimmung = function(self) return self:CreateVotePanel() end,
     leitung = function(self) return self:CreateLeadPanel() end,
     spielzeiten = function(self) return self:CreatePlayTimesPanel() end,
+    auswertung = function(self) return self:CreateAnalysisPanel() end,
     markt = function(self) return self:CreateMarketPanel() end,
     gildenbank = function(self) return self:CreateGuildBankPanel() end,
 }

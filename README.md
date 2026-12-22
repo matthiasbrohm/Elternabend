@@ -65,7 +65,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 
 | Reiter | Unterreiter |
 |---|---|
-| **Gilde** | Mitglieder (mit „Meine Rollen“) · Spielzeiten |
+| **Gilde** | Mitglieder (mit „Meine Rollen“) · Spielzeiten · Auswertung |
 | **Gruppen** | Offene Gruppen · Eigene Gruppe |
 | **Raid** | Übersicht (rechts umschaltbar: Raidgruppen, Abstimmung) · Beute (rechts umschaltbar: Wunschliste bzw. Soft-Reserve, Plündermeister, Vergeben) · Taktik · Webseite (Leitung und Raidleitung) |
 | **Handel** | Gildenmarkt · Gildenbank · Berufe |
@@ -417,6 +417,12 @@ Die Angaben reisen mit dem Profil durch die Gilde. Man sieht sie
 - in der **Gildenliste**: Symbol der Hauptrolle in der Spalte „Klasse“, im Tooltip „Rolle: Heiler · kann auch DD“; der Filter hat zusätzlich **Tanks** und **Heiler** (Spieler, die mit Main oder Twink die Rolle spielen),
 - in der **Gruppensuche**: Die Knöpfe „Als Tank/Heiler/DD“ zeigen die Hauptrolle (★) und „kann auch“ (+) des gewählten Charakters; fehlt einem Gesuch ein Tank oder Heiler, steht unter „Wer ist dabei?“, wer gerade online ist und das auch spielt. „Ich gehe mit als“ ist beim ersten Mal mit der Hauptrolle vorbelegt,
 - auf der **Webseite**: Die Klassenliste nimmt die Rolle mit (Feld 9, z. B. `h+d`); Raidplaner und Heldenstunde schlagen sie bei der Anmeldung vor.
+
+## Auswertung
+Unter **Gilde » Auswertung** (oder `/ea auswertung`) lässt sich die Gilde filtern: Name, Klasse, Rasse, Rolle, Stufe, Wochentag und Tageszeit, nur Mains, nur online. Links steht die Trefferliste – ein Klick flüstert den Spieler an, auch wenn er gerade mit einem Twink online ist. Rechts stehen die Zahlen dazu: Klassen, Rassen und Rollen als Balken, die Spielzeiten als Raster Wochentag × Tageszeit mit den drei stärksten Zeiten. Ein Klick auf Balken oder Feld filtert die Liste danach.
+- **Spielzeiten und Rollen** sind nur die Angaben, die jeder selbst eingetragen hat – das Addon misst nicht, wer wann online ist. „Ohne Angabe zeigen“ listet alle, die noch nichts eingetragen haben. Twinks zählen mit den Zeiten ihres Spielers.
+- **Rassen** stehen nicht in der Gildenliste; das Addon fragt sie beim Spiel nach und merkt sie sich. Beim ersten Öffnen kann es etwas dauern, bis alle da sind.
+- **Text an mehrere** (nur Offiziere und Gildenleitung): Spieler anhaken oder „Online anhaken“, dann „Anschreiben“. Der Text geht einzeln als Flüsternachricht raus, alle 1,5 Sekunden eine, an höchstens 40 Spieler, die gerade online sind; `{name}` wird zum Vornamen. Anhalten geht jederzeit, zwischen zwei Texten liegt mindestens eine Minute.
 
 ## Erste Schritte
 ## Raidwünsche

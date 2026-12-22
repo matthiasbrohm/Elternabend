@@ -2,7 +2,7 @@
 ## Title: |cfff3dc9aElternabend|r
 ## Notes: Das Gilden-Addon von Elternabend: Raid, Soft-Reserve, Gruppensuche, Berufe, Ruhmeshalle und mehr – arbeitet mit gilde-elternabend.de zusammen
 ## Author: Gilde Elternabend
-## Version: 4.53.1
+## Version: 4.54.0
 ## X-Curse-Project-ID: 1784859
 ## X-Wago-ID: ZKxO2v6k
 ## SavedVariables: ElternabendDB, ElternabendSync
@@ -56,5 +56,7 @@ UI.lua
 MarketUI.lua
 GuildBankUI.lua
 RolesUI.lua
+Analysis.lua
+AnalysisUI.lua
 MailUI.lua
 GuildButton.lua

@@ -619,6 +619,7 @@ local function Help()
     print("  /ea gruppenhinweis – Neue Gruppengesuche im Chat melden an/aus")
     print("  /ea ginv – Flüster-Einladung in die Gilde an/aus")
     print("  /ea gilde – Mitglieder der Gilde mit Mains und Twinks")
+    print("  /ea auswertung – Gilde nach Klasse, Rasse, Rolle und Spielzeit filtern und anflüstern")
     print("  /ea main – Diesen Charakter als Main festlegen")
     print("  /ea quiz – Quiz: in der Gruppe startet es die Leitung für alle, allein ist es eine Proberunde")
     print("  /ea kind [Minuten] – „Kind wach, gleich zurück“ (Standard 5 Minuten)")
@@ -697,6 +698,8 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns.UI:ShowRoster()
     elseif cmd == "spielzeiten" or cmd == "zeiten" then
         ns.UI:ShowPlayTimes()
+    elseif cmd == "auswertung" then
+        ns.UI:Show("auswertung")
     elseif cmd == "rollen" or cmd == "rolle" then
         ns.UI:ShowRoles()
     elseif cmd == "schritte" or cmd == "ersteschritte" then

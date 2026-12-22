@@ -106,7 +106,7 @@ test("Leistung: Reiter entstehen erst beim Öffnen – und jeder lässt sich öf
     check(not rawget(UI.panels, "gruppen"), "Gruppen ist noch nicht gebaut")
     UI.CanSee = function() return true end
     for _, key in ipairs({ "gruppe", "gruppen", "raid", "sr", "loot", "taktik", "dtaktik", "gilde", "mitglieder", "pinnwand",
-        "berufe", "notizen", "history", "web", "kalender", "raidgruppen", "abstimmung", "leitung", "spielzeiten", "markt",
+        "berufe", "notizen", "history", "web", "kalender", "raidgruppen", "abstimmung", "leitung", "spielzeiten", "auswertung", "markt",
         "gildenbank", "start" }) do
         w:call(UI.Show, UI, key)
         w:advance(1)
