@@ -262,3 +262,16 @@ test("Auswertung: Rassen ohne Unterschied nach Geschlecht", function()
     equal(Namen(A:Rows({ race = "Zwerg" })), "Beta Lux, Greta Glutherz")
     noErrors(w)
 end)
+
+test("Auswertung: Klassennamen ohne Unterschied nach Geschlecht", function()
+    local w = Gilde()
+    w.env.LOCALIZED_CLASS_NAMES_MALE = { PALADIN = "Paladin", PRIEST = "Priester", WARLOCK = "Hexenmeister", WARRIOR = "Krieger" }
+    local ns = w.ns
+    ns.Members:Find("Cora Funkel").class = "Priesterin"
+    for _, x in ipairs(ns.Analysis:Classes({})) do check(x.label ~= "Priesterin", "Balken nennt Priesterin") end
+    ns.UI:Show("auswertung")
+    for _, row in ipairs(ns.UI.panels.auswertung.list.rows) do
+        if row:IsShown() then check(not row.cols.class:GetText():find("Priesterin"), "Liste nennt Priesterin") end
+    end
+    noErrors(w)
+end)

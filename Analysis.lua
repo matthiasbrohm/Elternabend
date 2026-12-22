@@ -144,6 +144,11 @@ local function Bars(count, label, color)
     return out
 end
 
+-- Klassenname ohne Unterschied nach Geschlecht (die Gildenliste nennt „Druide“ oder „Druidin“)
+function A.ClassName(classFile, fallback)
+    return LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[classFile or ""] or fallback or classFile
+end
+
 function A:Classes(f)
     local count, names = {}, {}
     for _, r in ipairs(self:Rows(f, { class = true })) do
@@ -153,7 +158,7 @@ function A:Classes(f)
             names[c] = r.e.class
         end
     end
-    return Bars(count, function(c) return names[c] or c end, function(c) return RAID_CLASS_COLORS[c] end)
+    return Bars(count, function(c) return A.ClassName(c, names[c]) end, function(c) return RAID_CLASS_COLORS[c] end)
 end
 
 function A:Races(f)
