@@ -112,8 +112,40 @@ local function RaidIn(w, minutes)
         date = os.date("%Y-%m-%d %H:%M", w.env.time() + minutes * 60) }
 end
 
+test("Erinnerung vor dem Raid: nur wer in der Raidgruppe oder angemeldet ist", function()
+    local w = Gruppe()
+    local raid = false
+    w.env.IsInRaid = function() return raid end
+    RaidIn(w, 14)
+    w:advance(60)
+    notSeen(w, "screen", "Raid in")
+    notSeen(w, "print", "Raid in")
+    -- kurz vor dem Start eingeladen: dann kommt sie, aber nur einmal
+    raid = true
+    w:advance(31)
+    seen(w, "print", "Raid in 1%d Minuten: Karazhan")
+    w:clear()
+    w:advance(300)
+    notSeen(w, "print", "Raid in")
+    -- geladener Raid: die Anmeldeliste entscheidet, auch ohne Gruppe
+    raid = false
+    local ich = w.ns.UnitFullName("player")
+    local function Plan(id, name, status)
+        w.env.ElternabendDB.plan = { id = id, title = "Hyjal", date = os.date("%Y-%m-%d %H:%M", w.env.time() + 600),
+            signups = { [w.ns.NameKey(name)] = { name = name, status = status } } }
+        w:advance(31)
+    end
+    Plan("a", "Beta Lux", "dabei")
+    Plan("b", ich, "abgemeldet")
+    notSeen(w, "print", "Raid in")
+    Plan("c", ich, "dabei")
+    seen(w, "print", "Raid in %d+ Minuten: Hyjal")
+    noErrors(w)
+end)
+
 test("Erinnerung vor dem Raid: groß in der Mitte, mit Ton und im Chat", function()
     local w = Gruppe()
+    w.env.IsInRaid = function() return true end
     RaidIn(w, 10)
     w:advance(40)
     seen(w, "screen", "Raid in")
@@ -124,6 +156,7 @@ end)
 test("Erinnerung ohne Bildschirmmitte: nur eine Zeile im Chat, kein Ton", function()
     local w = Gruppe()
     w.ns.SetOpt("raidReminderScreen", false)
+    w.env.IsInRaid = function() return true end
     RaidIn(w, 10)
     w:advance(40)
     notSeen(w, "screen")
@@ -192,6 +225,7 @@ test("„Ruhig“: eine Stunde Gildenleben ohne Unterbrechung, das Wichtige komm
     w:clear()
     RaidIn(w, 30)
     QuizStart(w)
+    w.env.IsInRaid = function() return true end
     w:receive("ORDER\tauftrag1\t2580\tAnna Sturmwind\t", "WHISPER", "Beta Lux")
     w:receive("PING\tabc\t1\tx", "GUILD", "Beta Lux")
     w:advance(3600)

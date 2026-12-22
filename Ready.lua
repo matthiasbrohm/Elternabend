@@ -377,8 +377,27 @@ ns.Comm.handlers.RAIDTQ = function(sender)
     C_Timer.After(2 + math.random() * 6, function() Ready:ShareRaid("WHISPER", sender) end)
 end
 
+-- Steht einer meiner Charaktere in der Anmeldeliste des geladenen Raids? (Abgemeldete nicht)
+local function SignedUp(plan)
+    for key, s in pairs(plan.signups or {}) do
+        if s.status ~= "abgemeldet" and ns.Board:IsMePerson(s.name or key) then return true end
+    end
+    return false
+end
+
+-- Wen geht die Erinnerung etwas an? Wer angemeldet ist (soweit das Addon die Liste kennt) oder schon in einer
+-- Schlachtzugsgruppe steht. Der Termin allein reicht nicht – den kennt die ganze Gilde.
+function Ready:RaidForMe()
+    local plan = ns.db.plan
+    local at = plan and self.ParseDate(plan.date)
+    if at and at > time() and at - time() <= REMIND_BEFORE and SignedUp(plan) then
+        return { id = plan.id, date = plan.date, title = plan.title, at = at }
+    end
+    return IsInRaid() and self:NextRaid() or nil
+end
+
 function Ready:CheckReminder()
-    local raid = self:NextRaid()
+    local raid = self:RaidForMe()
     if not raid then return end
     local left = raid.at - time()
     local key = tostring(raid.id or raid.date)

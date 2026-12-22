@@ -479,7 +479,7 @@ ns.OPTIONS = {
         end },
     { key = "tooltipSR", label = "Wunschliste im Tooltip von Gegenständen",
         hint = "wer als Nächstes dran ist – bei Soft-Reserve-Raids die Reservierungen" },
-    { key = "raidReminder", label = "Erinnerung kurz vor dem Raid", hint = "eine Zeile im Chat" },
+    { key = "raidReminder", label = "Erinnerung kurz vor dem Raid", hint = "wenn du angemeldet oder schon in der Raidgruppe bist – eine Zeile im Chat" },
     { key = "raidReminderScreen", label = "Erinnerung auch groß in der Bildschirmmitte", hint = "mit Ton" },
     { key = "quizOpen", label = "Quizfenster öffnen, wenn die Leitung startet", hint = "sonst mit /ea quiz" },
     { key = "voteOpen", label = "Abstimmungsfenster öffnen, wenn die Leitung fragt", hint = "sonst unter Raid » Übersicht » Abstimmung" },

@@ -206,7 +206,7 @@ Die Raidleitung (Leiter oder Assistent) startet im Raid-Reiter mit **Pause 5 Min
 ## Vorbereitung und Raid-Erinnerung
 Jedes Addon prüft den eigenen Charakter: Fläschchen (oder Elixier/Phiole), Essen („Satt“), Haltbarkeit der Rüstung (unter 30 % = reparieren) und Verzauberungen an Umhang, Brust, Handgelenken, Beinen, Füßen und Waffe. Beim Bereitschaftscheck kommt das automatisch, sonst mit dem Knopf **Vorbereitung** (`/ea vorbereitung`). Die Spalte „Vorbereitung“ zeigt „alles da“ oder was fehlt (Fl = Fläschchen, Rep = reparieren, Vz = Verzauberungen); als Leitung wird danach im Raidchat angesagt, was fehlt.
 
-Wer einen Raid aus dem Raidplaner einfügt, verteilt dessen Termin an die Gilde. 15 Minuten vor Beginn erinnert das Addon alle mit einer Bildschirmmeldung und sagt dir, was dir noch fehlt.
+Wer einen Raid aus dem Raidplaner einfügt, verteilt dessen Termin an die Gilde. Ab 15 Minuten vor Beginn erinnert das Addon mit einer Bildschirmmeldung und sagt dir, was dir noch fehlt – aber nur, wer schon in der Raidgruppe ist oder in der Anmeldeliste steht (soweit das eigene Addon den Raid geladen hat; Abgemeldete nicht). Wer erst kurz vor dem Start eingeladen wird, bekommt die Erinnerung dann.
 
 ## Gruppensuche
 Der Reiter **Gruppen** hat zwei Unterreiter. **Offene Gruppen** (öffnet sich zuerst) zeigt die Gesuche der Gilde und die Suchen aus Discord und Webseite; rechts steht unter **„Wer ist dabei?“**, wer beim angeklickten Gesuch schon in der Gruppe, eingeladen oder gemeldet ist – mit Rolle und in Klassenfarbe. Das schickt der Suchende bei jeder Änderung mit (ab Version 4.30; bei älteren Versionen steht dort „Noch keine Angaben“).

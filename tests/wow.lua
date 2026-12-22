@@ -372,7 +372,7 @@ function M.new(opts)
     env.geterrorhandler = function() return function(err) table.insert(w.errors, tostring(err)) end end
     env.seterrorhandler = function() end
     env.GetTime = function() return w.now end
-    env.time = function() return math.floor(w.now) + w.clock0 end
+    env.time = function(t) return t and os.time(t) or math.floor(w.now) + w.clock0 end
     env.date = function(fmt, t) return os.date(fmt, t or env.time()) end
     env.GetServerTime = env.time
     env.debugprofilestop = function() return w.now * 1000 end
