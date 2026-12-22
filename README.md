@@ -76,7 +76,7 @@ Die Reiter oben: **Start · Gilde · Kalender · Gruppen · Raid · Handel · Pi
 | **Raid » Übersicht** | Kacheln für Raid, Anwesenheit (Klassen im Tooltip), Beutemethode und Wunschliste (bei Soft-Reserve-Raids die Soft-Reserves, bei DKP die Bieterrunde). Liste aller Spieler mit Gruppe, Rolle, Klasse, Rang, Anmeldung (dabei, Ersatzbank, fehlt noch, nicht angemeldet), Status, Addon-Version, Vorbereitung und ihren Wünschen (`#1 Item, #2 …`). Knöpfe für Bereitschaftscheck, Rollenabfrage (nur Leitung und Assistenten), Vorbereitung, Pause, **Countdown** 5 oder 10 Sekunden, fehlende Anmeldungen und fehlende Wunschlisten. |
 | **Raid » Beute » Wunschliste** | Jedes gewünschte Item mit Prio (Reihenfolge, `#` = Platz auf der Wunschliste) und wer im Raid als Nächstes dran ist, mit Suche und „Meine Wünsche“. Bei Soft-Reserve-Raids heißt die Ansicht „Soft-Reserve“ und zeigt die Reservierungen. „An Gruppe senden“ verteilt die Liste und den ganzen Raid (nur Leitung und Assistenten). |
 | **Raid » Beute » Plündermeister** | Beute aus der Leiche mit den SR-Spielern. Würfeln, Würfe auswerten, Item per Klick vergeben. |
-| **Raid » Beute » Plündermeister** (Wunschliste) | Beim Öffnen einer Leiche steht bei jedem Item, wer laut Wunschliste als Nächstes dran ist; „An Prio“ vergibt es direkt (Art „Wunschliste“). Items ohne Wunsch: „Würfeln“, Hauptspec `/roll 100` vor Off-Spec und Twinks `/roll 99`. |
+| **Raid » Beute » Plündermeister** (Wunschliste) | Beim Öffnen einer Leiche steht bei jedem Item, wer laut Wunschliste als Nächstes dran ist; „An Prio“ vergibt es direkt (Art „Wunschliste“). Items ohne Wunsch: „Würfeln“, Hauptspezialisierung `/roll 100` vor Zweitspezialisierung `/roll 50` (wie in den Lootregeln auf der Webseite). |
 | **Raid » Beute » Vergeben** | Alle im Raid vergebenen Items (Art: Wunschliste, Wurf, SR, DKP) – auch die, die andere verteilt haben. Sie stehen automatisch im Raid-Bericht (Raid » Webseite). |
 | **Raid » Webseite** | Für Offiziere, Gildenleitung und die Raidleitung (Leiter oder Assistent im Raid): Raid aus dem Raidplaner laden und den Raid-Bericht für die Webseite erzeugen. Der Raid-Bericht startet von selbst in der Raid-Instanz und endet nur von Hand („Raid-Bericht beenden“); wer als Leitung oder Raidleitung die Gruppe verlässt oder 5 Minuten außerhalb der Instanz ist, wird gefragt (höchstens alle 20 Minuten). Vergebene Beute steht bei allen mit Addon unter Beute » Vergeben und damit in jedem Raid-Bericht. |
 | **Leitung » Quiz** | Öffnet das Quiz (zehn Fragen für die ganze Gruppe, mit Rangliste); geht auch mit `/ea quiz`. |
@@ -85,7 +85,7 @@ Die Ruhmeshalle gibt es nur noch auf der Webseite (`/ea ruhm` nennt den Link).
 
 Die Würfelregeln entsprechen dem Raidplaner:
 - Reserviertes Item: Nur wer es reserviert hat, würfelt (`/roll 100`). Hat es nur eine Person reserviert, bekommt sie es direkt (Knopf „An SR“).
-- Nicht reserviert: Hauptspezialisierung `/roll 100` vor Off-Spec und Twinks `/roll 99`.
+- Nicht reserviert: Hauptspezialisierung `/roll 100` vor Zweitspezialisierung `/roll 50`.
 
 ## Zusammenarbeit mit der Webseite
 Ein Addon kann im Spiel nicht ins Internet. Der Austausch läuft deshalb über Text zum Kopieren und Einfügen. Felder sind mit `;` getrennt, eine Zeile pro Eintrag. Unbekannte Zeilen werden ignoriert, damit das Format später wachsen kann.

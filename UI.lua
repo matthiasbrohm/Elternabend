@@ -2822,15 +2822,15 @@ function UI:CreateLootPanel()
 
         local mode = ns.Web:LootMode()
         if mode == "wunschliste" then
-            rules:SetText("Auf der Wunschliste: „An Prio“ gibt es dem Nächsten in der Prio, bei Gleichstand „Auswürfeln“  ·  ohne Wunsch: Hauptspec /roll 100 vor Off-Spec & Twinks /roll 99")
+            rules:SetText("Auf der Wunschliste: „An Prio“ gibt es dem Nächsten in der Prio, bei Gleichstand „Auswürfeln“  ·  ohne Wunsch: Hauptspez /roll 100 vor Zweitspez /roll 50")
             lootColumns[3].head:SetText("WUNSCHLISTE – ALS NÄCHSTES DRAN")
             rollColumns[5].head:SetText("")
         elseif mode == "dkp" then
-            rules:SetText("DKP: Bieterrunde, das höchste Gebot gewinnt  ·  ohne Gebot: Hauptspec vor Off-Spec & Twinks")
+            rules:SetText("DKP: Bieterrunde, das höchste Gebot gewinnt  ·  ohne Gebot: Hauptspez vor Zweitspez")
             lootColumns[3].head:SetText("SOFT-RESERVE / PRIO")
             rollColumns[5].head:SetText("SR")
         else
-            rules:SetText("Reserviert: nur SR würfelt, bei einer Person direkt  ·  sonst Hauptspec vor Off-Spec & Twinks")
+            rules:SetText("Reserviert: nur SR würfelt, bei einer Person direkt  ·  sonst Hauptspez vor Zweitspez")
             lootColumns[3].head:SetText("SOFT-RESERVE")
             rollColumns[5].head:SetText("SR")
         end

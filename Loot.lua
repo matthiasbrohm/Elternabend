@@ -232,7 +232,7 @@ function Loot:StartRoll(item, opts)
             msg = string.format("%s – %d SR-Spieler – /roll %d (%ds)", item.link, #names, s.msMax, s.rollTime)
         end
     else
-        msg = string.format("%s – Hauptspec /roll %d, Off-Spec & Twinks /roll %d (%ds)", item.link, s.msMax, s.osMax, s.rollTime)
+        msg = string.format("%s – Hauptspez /roll %d, Zweitspez /roll %d (%ds)", item.link, s.msMax, s.osMax, s.rollTime)
     end
     ns.Announce(msg, true)
     ns.Comm:Send("ROLL", item.link .. "\t" .. s.rollTime)

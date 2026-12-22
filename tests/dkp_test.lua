@@ -93,7 +93,7 @@ test("DKP: Raid ohne DKP-Zeilen schaltet die Bieterrunde wieder ab", function()
     check(not ns.DKP:Active(), "DKP noch aktiv")
     ns.Loot:StartRoll({ itemId = 30904, link = LINK })
     w:advance(1)
-    seen(w, "chat", "Hauptspec /roll")
+    seen(w, "chat", "Hauptspez /roll")
     noErrors(w)
 end)
 

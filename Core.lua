@@ -16,7 +16,7 @@ local defaults = {
     settings = {
         rollTime = 20,       -- Sekunden pro Würfelrunde
         msMax = 100,         -- /roll 100 = Hauptspezialisierung
-        osMax = 99,          -- /roll 99  = Off-Spec und Twinks
+        osMax = 50,          -- /roll 50  = Zweitspezialisierung (wie in den Lootregeln der Gilde)
         minQuality = 3,      -- ab dieser Qualität im Plündermeister-Reiter (3 = Selten/blau, 4 = Episch)
         raidWarning = true,  -- Würfelrunden als Schlachtzugswarnung ansagen
         autoOpenLoot = true, -- Fenster beim Looten automatisch öffnen
@@ -592,6 +592,11 @@ ns:On("ADDON_LOADED", function(name)
     if (ns.db.optionsVersion or 1) < 3 then
         if ns.db.settings.minQuality == 4 then ns.db.settings.minQuality = 3 end
         ns.db.optionsVersion = 3
+    end
+    -- Umstellung 4: Zweitspezialisierung würfelt laut Lootregeln der Gilde /roll 50 (vorher 99)
+    if (ns.db.optionsVersion or 1) < 4 then
+        if ns.db.settings.osMax == 99 then ns.db.settings.osMax = 50 end
+        ns.db.optionsVersion = 4
     end
     C_ChatInfo.RegisterAddonMessagePrefix(ns.PREFIX)
     ns:Fire("INIT")
