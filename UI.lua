@@ -2715,7 +2715,7 @@ function UI:CreateLootPanel()
     local lootColumns = {
         { key = "icon", x = 4, icon = true },
         { key = "item", label = "Beute", x = 26, w = 270 },
-        { key = "sr", label = "Wunschliste – als Nächstes dran", x = 300, right = -190 },
+        { key = "sr", label = "Wunschliste – als Nächstes dran", x = 300, right = -256 },
     }
     local lootList = CreateList(p, lootColumns, function(row)
         row.rollBtn = T.Button(row, "Würfeln", 84, "primary")
@@ -2734,7 +2734,31 @@ function UI:CreateLootPanel()
             end
             StaticPopup_Show("ELTERNABEND_AWARD", d.link, d.srWinner.label, { name = d.srWinner.name, item = d })
         end)
+        -- Passen: Wer laut Wunschliste dran ist, braucht das Item gerade nicht – weiter an den Nächsten (nur heute)
+        row.passBtn = T.Button(row, "Passt", 60)
+        row.passBtn:SetHeight(19)
+        row.passBtn:SetPoint("RIGHT", row.srBtn, "LEFT", -6, 0)
+        row.passBtn:SetScript("OnClick", function(self)
+            local d = self:GetParent().data
+            if not (d and d.srWinner and d.srWinner.prio) then return end
+            local who = d.srWinner.name
+            ns.WL:Pass(d.itemId, who)
+            local nextUp = ns.WL:Next(d.itemId)
+            ns.Announce(string.format("%s: %s passt – %s", d.link, ns.ShortName(who),
+                nextUp and ("als Nächstes dran: " .. ns.ShortName(nextUp.name)) or "kein weiterer Wunsch im Raid, wird ausgewürfelt"))
+            ns:Fire("LOOT_UPDATE")
+        end)
+        row.passBtn:SetScript("OnEnter", function(self)
+            local d = self:GetParent().data
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Passt")
+            GameTooltip:AddLine((d and d.srWinner and ns.ShortName(d.srWinner.name) or "Wer dran ist") .. " braucht das Item gerade nicht: "
+                .. "Es geht an den Nächsten auf der Wunschliste. Gilt nur für heute – auf der Wunschliste bleibt er stehen.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        row.passBtn:SetScript("OnLeave", GameTooltip_Hide)
     end)
+    p.lootList = lootList
     lootList.panel:SetPoint("TOPLEFT", 0, -46)
     lootList.panel:SetPoint("RIGHT")
     lootList.panel:SetHeight(36 + ROW_H * 5)
@@ -2850,7 +2874,14 @@ function UI:CreateLootPanel()
             elseif prioLabel then
                 row.cols.sr:SetText(T.Hex("goldBright", "Prio: ") .. T.Hex("green", prioLabel))
             else
-                row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                local kind = ns.Loot.ItemKind(d.itemId)
+                if kind == "mount" or kind == "pet" then
+                    row.cols.sr:SetText(T.Hex("goldBright", ns.Loot.KIND_LABEL[kind]) .. T.Hex("muted", " – alle, die es möchten, /roll 100"))
+                elseif kind == "recipe" then
+                    row.cols.sr:SetText(T.Hex("goldBright", "Rezept") .. T.Hex("muted", " – nur wer es sofort lernen kann, Gilde zuerst"))
+                else
+                    row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                end
             end
             d.srWinner = #present == 1 and present[1] or nil
             d.tie = nil
@@ -2861,6 +2892,7 @@ function UI:CreateLootPanel()
             end
             row.srBtn:SetText(d.tie and "Auswürfeln" or (d.srWinner and d.srWinner.prio and "An Prio" or "An SR"))
             row.srBtn:SetShown(d.srWinner ~= nil)
+            row.passBtn:SetShown(d.srWinner ~= nil and d.srWinner.prio == true and not d.tie)
             row.srBtn:SetEnabled(not (d.tie and rolling))
             row.rollBtn:SetText(ns.DKP:Active() and "Bieten" or "Würfeln")
             row.rollBtn:SetEnabled(not rolling)
@@ -2885,7 +2917,7 @@ function UI:CreateLootPanel()
             col.pos:SetText(T.Hex("muted", i))
             col.name:SetText("|c" .. (playerHex[r.key] or T.hex.cream) .. ns.ShortName(r.name) .. "|r")
             col.roll:SetText(T.Hex("goldBright", r.roll))
-            local typeColor = r.label == "SR" and "green" or (r.label == "MS" and "cream" or (r.valid and "muted" or "red"))
+            local typeColor = r.label == "SR" and "green" or ((r.label == "MS" or r.tier == 2) and "cream" or (r.valid and "muted" or "red"))
             col.type:SetText(T.Hex(typeColor, r.label))
             col.sr:SetText(mode ~= "wunschliste" and r.sr and T.Hex("green", "ja") or "")
             local notes = {}

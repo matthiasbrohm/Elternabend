@@ -31,6 +31,29 @@ local function Tonight()
 end
 WL.Tonight = Tonight
 
+-- Passen (Lootregeln: „Bist du dran und brauchst das Item nicht mehr, darfst du es an den Nächsten weitergeben“):
+-- gilt nur für dieses Item und diesen Abend (12 Stunden). Auf der Wunschliste bleibt der Spieler stehen – wer es gar
+-- nicht mehr braucht, streicht es auf der Webseite.
+local function Passed()
+    ns.db.wishlistPassed = ns.db.wishlistPassed or {}
+    local now = time()
+    for k, t in pairs(ns.db.wishlistPassed) do
+        if now - t > TONIGHT then ns.db.wishlistPassed[k] = nil end
+    end
+    return ns.db.wishlistPassed
+end
+
+function WL:Pass(itemId, name)
+    local key = ns.NameKey(name)
+    if not key or not itemId then return end
+    Passed()[itemId .. ":" .. key] = time()
+    ns:Fire("WISHLIST_UPDATE")
+end
+
+function WL:HasPassed(itemId, key)
+    return key ~= nil and Passed()[itemId .. ":" .. key] ~= nil
+end
+
 function WL:Data()
     return ns.db and ns.db.wishlist
 end
@@ -107,10 +130,11 @@ function WL:Prio(itemId)
     if not d or not d.prio[itemId] then return out end
     local won = d.won[itemId] or {}
     local tonight = Tonight()
+    local passed = Passed()
     local later = {}
     for _, name in ipairs(d.prio[itemId]) do
         local key = ns.NameKey(name)
-        if key and not won[key] then
+        if key and not won[key] and not passed[itemId .. ":" .. key] then
             local p = { name = name, key = key, rank = self:Rank(itemId, key) }
             if tonight[key] then
                 p.tonight = true

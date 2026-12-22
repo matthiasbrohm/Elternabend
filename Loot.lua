@@ -173,6 +173,32 @@ function Loot:GetPresentReservers(itemId)
     return present
 end
 
+-- Was für ein Item? "mount", "pet", "recipe" oder nil (Ausrüstung und alles andere).
+-- Laut Lootregeln stehen Mounts, Haustiere und Rezepte nicht auf der Wunschliste und werden anders ausgewürfelt:
+-- Mounts und Haustiere /roll 100 unter allen Interessenten (auch Gäste), Rezepte /roll 100 nur unter denen, die
+-- es sofort lernen können – Gildenmitglieder zuerst.
+function Loot.ItemKind(itemId)
+    local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    if not info or not itemId then return nil end
+    local ok, _, _, _, _, _, classID, subclassID = pcall(info, itemId)
+    if not ok or type(classID) ~= "number" then return nil end
+    if classID == 9 then return "recipe" end         -- Rezept
+    if classID == 17 then return "pet" end           -- Kampfhaustier
+    if classID == 15 then                             -- Verschiedenes
+        if subclassID == 5 then return "mount" end
+        if subclassID == 2 then return "pet" end
+    end
+    return nil
+end
+Loot.KIND_LABEL = { mount = "Reittier", pet = "Haustier", recipe = "Rezept" }
+
+-- Gast = nicht in der Gilde (nur wenn die Gildenliste bekannt ist)
+local function IsGuest(name)
+    local M = ns.Members
+    if not M or not M.list or #M.list == 0 then return false end
+    return M:Find(name) == nil
+end
+
 -- Würfelrunde ------------------------------------------------------------
 local function NewRound(item)
     return { itemId = item.itemId, link = item.link, slot = item.slot, rolls = {}, order = 0 }
@@ -232,7 +258,14 @@ function Loot:StartRoll(item, opts)
             msg = string.format("%s – %d SR-Spieler – /roll %d (%ds)", item.link, #names, s.msMax, s.rollTime)
         end
     else
-        msg = string.format("%s – Hauptspez /roll %d, Zweitspez /roll %d (%ds)", item.link, s.msMax, s.osMax, s.rollTime)
+        cur.kind = Loot.ItemKind(item.itemId)
+        if cur.kind == "mount" or cur.kind == "pet" then
+            msg = string.format("%s – %s: alle, die es möchten, /roll %d (%ds)", item.link, Loot.KIND_LABEL[cur.kind], s.msMax, s.rollTime)
+        elseif cur.kind == "recipe" then
+            msg = string.format("%s – Rezept: nur wer es sofort lernen kann, /roll %d – Gilde zuerst (%ds)", item.link, s.msMax, s.rollTime)
+        else
+            msg = string.format("%s – Hauptspez /roll %d, Zweitspez /roll %d (%ds)", item.link, s.msMax, s.osMax, s.rollTime)
+        end
     end
     ns.Announce(msg, true)
     ns.Comm:Send("ROLL", item.link .. "\t" .. s.rollTime)
@@ -279,8 +312,10 @@ function Loot:GetSortedRolls()
         elseif r.max == s.msMax then
             if r.sr and cur.hasSR and s.srPriority then
                 tier, label = 1, "SR"
+            elseif cur.kind == "recipe" and IsGuest(r.name) then
+                tier, label = 4, "Gast" -- Rezepte: Gildenmitglieder zuerst
             else
-                tier, label = 2, "MS"
+                tier, label = 2, cur.kind and Loot.KIND_LABEL[cur.kind] or "MS"
             end
         elseif r.max == s.osMax then
             tier, label = 3, "OS/Twink"
