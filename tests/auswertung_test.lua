@@ -246,3 +246,19 @@ test("Willst du raiden: Filter und Zahlen in der Auswertung", function()
     equal(#p.rows, 5)
     noErrors(w)
 end)
+
+test("Auswertung: Rassen ohne Unterschied nach Geschlecht", function()
+    local w = Gilde()
+    local ns = w.ns
+    local A = ns.Analysis
+    for name, r in pairs({ ["Beta Lux"] = "Zwerg", ["Greta Glutherz"] = "Zwergin", ["Beta Eisenfuss"] = "Himmelsgeborener des Hohen Ordens",
+        ["Cora Funkel"] = "Himmelsgeborene des Hohen Ordens", ["Anna Sturmwind"] = "Nachtelfe" }) do
+        ns.db.races = ns.db.races or {}
+        ns.db.races[ns.Members:Find(name).key] = r
+    end
+    local list = A:Races({})
+    equal(#list, 3)
+    equal(list[1].label .. list[1].n .. list[2].label .. list[2].n .. list[3].label, "Himmelsgeborene2Zwerg2Nachtelf")
+    equal(Namen(A:Rows({ race = "Zwerg" })), "Beta Lux, Greta Glutherz")
+    noErrors(w)
+end)

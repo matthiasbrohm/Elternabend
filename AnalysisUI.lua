@@ -135,8 +135,8 @@ function UI:CreateAnalysisPanel()
     -- Trefferliste -------------------------------------------------------------------------------
     local columns = {
         { key = "name", label = "Charakter", x = 24, w = 150 },
-        { key = "class", label = "Klasse", x = 178, w = 88 },
-        { key = "race", label = "Rasse", x = 270, w = 84 },
+        { key = "class", label = "Klasse", x = 178, w = 80 },
+        { key = "race", label = "Rasse", x = 262, w = 94 },
         { key = "level", label = "St.", x = 358, w = 26 },
         { key = "role", label = "Rolle", x = 388, w = 46 },
         { key = "times", label = "Spielt meist", x = 438, w = 142 },

@@ -26,8 +26,20 @@ local function Races()
     return ns.db.races
 end
 
+-- Das Spiel nennt die Rasse je nach Geschlecht anders („Zwerg“, „Zwergin“). Hier zählt nur die Rasse; auch der
+-- Zusatz bei „Himmelsgeborene des Hohen Ordens“ fällt weg (die Allianz hat nur diese).
+local RACE_NAME = {
+    ["Menschin"] = "Mensch", ["Zwergin"] = "Zwerg", ["Gnomin"] = "Gnom", ["Nachtelfe"] = "Nachtelf", ["Nachtelfin"] = "Nachtelf",
+    ["Orcin"] = "Orc", ["Trollin"] = "Troll", ["Taurin"] = "Tauren", ["Untote"] = "Untoter",
+}
+function A.RaceName(name)
+    if not name then return nil end
+    if name:find("^Himmelsgeboren") then return "Himmelsgeborene" end
+    return RACE_NAME[name] or name
+end
+
 function A:Race(e)
-    return Races()[e.key]
+    return A.RaceName(Races()[e.key])
 end
 
 -- Fehlende Rassen beim Spiel erfragen. Liefert, wie viele neu dazugekommen sind und wie viele noch fehlen.
