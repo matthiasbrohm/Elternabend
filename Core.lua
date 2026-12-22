@@ -483,6 +483,13 @@ ns.OPTIONS = {
     { key = "raidReminderScreen", label = "Erinnerung auch groß in der Bildschirmmitte", hint = "mit Ton" },
     { key = "quizOpen", label = "Quizfenster öffnen, wenn die Leitung startet", hint = "sonst mit /ea quiz" },
     { key = "voteOpen", label = "Abstimmungsfenster öffnen, wenn die Leitung fragt", hint = "sonst unter Raid » Übersicht » Abstimmung" },
+    { key = "wishOpen", label = "Einmal fragen: Willst du raiden?", hint = "sonst eine Zeile im Chat",
+        -- wer schon vorher keine Fenster von der Leitung wollte („Ruhig“), bekommt auch dieses nicht
+        get = function()
+            if ns.db.options.wishOpen ~= nil then return ns.db.options.wishOpen end
+            return ns.db.options.voteOpen ~= false
+        end,
+        set = function(on) ns.db.options.wishOpen = on end },
     { key = "recruitPopup", label = "Fenster bei Gildenanfragen",
         hint = "sonst still unter Leitung » Anfragen",
         get = function() return ns.db.recruit.popup ~= false end,
@@ -527,7 +534,7 @@ ns.OPTIONS = {
 ns.PRESETS = {
     an = {},
     ruhig = { minimap = false, sounds = false, chatBoard = false, raidReminderScreen = false, quizOpen = false, voteOpen = false,
-        notices = false, awayButtonIdle = false, recruitPopup = false, rollWindow = false,
+        wishOpen = false, notices = false, awayButtonIdle = false, recruitPopup = false, rollWindow = false,
         rollWindowLead = false },
 }
 
@@ -619,7 +626,7 @@ local function Help()
     print("  /ea gruppenhinweis – Neue Gruppengesuche im Chat melden an/aus")
     print("  /ea ginv – Flüster-Einladung in die Gilde an/aus")
     print("  /ea gilde – Mitglieder der Gilde mit Mains und Twinks")
-    print("  /ea auswertung – Gilde nach Klasse, Rasse, Rolle und Spielzeit filtern und anflüstern")
+    print("  /ea auswertung – Gilde nach Klasse, Rasse, Rolle, Spielzeit und Raidlust filtern und anflüstern")
     print("  /ea main – Diesen Charakter als Main festlegen")
     print("  /ea quiz – Quiz: in der Gruppe startet es die Leitung für alle, allein ist es eine Proberunde")
     print("  /ea kind [Minuten] – „Kind wach, gleich zurück“ (Standard 5 Minuten)")

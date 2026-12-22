@@ -419,14 +419,14 @@ Die Angaben reisen mit dem Profil durch die Gilde. Man sieht sie
 - auf der **Webseite**: Die Klassenliste nimmt die Rolle mit (Feld 9, z. B. `h+d`); Raidplaner und Heldenstunde schlagen sie bei der Anmeldung vor.
 
 ## Auswertung
-Unter **Gilde » Auswertung** (oder `/ea auswertung`) lässt sich die Gilde filtern: Name, Klasse, Rasse, Rolle, Stufe, Wochentag und Tageszeit, nur Mains, nur online. Links steht die Trefferliste – ein Klick flüstert den Spieler an, auch wenn er gerade mit einem Twink online ist. Rechts stehen die Zahlen dazu: Klassen, Rassen und Rollen als Balken, die Spielzeiten als Raster Wochentag × Tageszeit mit den drei stärksten Zeiten. Ein Klick auf Balken oder Feld filtert die Liste danach.
+Unter **Gilde » Auswertung** (oder `/ea auswertung`) lässt sich die Gilde filtern: Name, Klasse, Rasse, Rolle, Stufe, Wochentag und Tageszeit, Raidlust, nur Mains, nur online. Links steht die Trefferliste – ein Klick flüstert den Spieler an, auch wenn er gerade mit einem Twink online ist. Rechts stehen die Zahlen dazu: Klassen, Rassen und Rollen als Balken, die Spielzeiten als Raster Wochentag × Tageszeit mit den drei stärksten Zeiten. Ein Klick auf Balken oder Feld filtert die Liste danach.
 - **Spielzeiten und Rollen** sind nur die Angaben, die jeder selbst eingetragen hat – das Addon misst nicht, wer wann online ist. „Ohne Angabe zeigen“ listet alle, die noch nichts eingetragen haben. Twinks zählen mit den Zeiten ihres Spielers.
 - **Rassen** stehen nicht in der Gildenliste; das Addon fragt sie beim Spiel nach und merkt sie sich. Beim ersten Öffnen kann es etwas dauern, bis alle da sind.
 - **Text an mehrere** (nur Gildenleitung, Offiziere und der Rang „Raidleitung“, auch mit Twinks): Spieler anhaken oder „Online anhaken“, dann „Anschreiben“. Der Text geht einzeln als Flüsternachricht raus, alle 1,5 Sekunden eine, an höchstens 40 Spieler, die gerade online sind; `{name}` wird zum Vornamen. Anhalten geht jederzeit, zwischen zwei Texten liegt mindestens eine Minute.
 
 ## Erste Schritte
-## Raidwünsche
-Der Reiter **Raidwünsche** ist entfernt (die Raidzeiten stehen fest). Ältere Addons schicken einen gespeicherten Raidwunsch weiter im Profil mit; er steht noch im Tooltip der Gildenliste.
+## Willst du raiden?
+Das Addon fragt jeden einmal, 45 Sekunden nach dem Einloggen (nicht im Kampf und nicht in einer Instanz): **Ja, gern**, **Ab und zu** oder **Eher nicht**. Wer das Fenster ohne Antwort schließt, wird nicht noch einmal gefragt. Mit der Einstellung „Ruhig“ (oder „Einmal fragen: Willst du raiden?“ aus) kommt statt des Fensters eine Zeile im Chat. Ändern, nachholen oder zurücknehmen geht unter **Gilde » Spielzeiten**. Die Antwort gilt für den Spieler mit allen Charakteren, steht im Tooltip der Gildenliste und lässt sich unter **Gilde » Auswertung** filtern („Raiden“) und auszählen. Wer den früheren Reiter „Raidwünsche“ ausgefüllt hatte, hat damit schon geantwortet; Tage und Startzeiten fragt das Addon nicht mehr ab, die Raidzeiten stehen fest.
 
 Für Neue gibt es auf der Startseite die Zeile **Erste Schritte** (oder `/ea schritte`): Discord beitreten, Main festlegen, Berufe erfassen, Spielzeiten eintragen, Raidtermine ansehen. Main, Berufe und Spielzeiten haken sich von selbst ab; die Zeile verschwindet, sobald alles erledigt ist. Die Gildenleitung sieht im Tooltip der Gildenliste und unter **Leitung » „Erste Schritte“**, wer noch etwas offen hat – und welche Neuen der letzten 30 Tage sich noch gar nicht gemeldet haben (kein Addon oder eine ältere Version).
 

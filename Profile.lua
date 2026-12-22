@@ -203,6 +203,20 @@ function Profile:SetRaid(wish, raid, roles)
     self:Changed()
 end
 
+-- Antwort auf „Willst du raiden?“ (1 ja, gern · 2 ab und zu · 3 eher nicht · nil = keine Angabe). Tage und
+-- Startzeiten aus dem früheren Reiter fallen dabei weg – die Raidzeiten stehen fest.
+function Profile:SetWish(wish)
+    local me = Me()
+    me.wishAsked = true
+    self:SetRaid(wish, nil, nil)
+end
+
+-- Einmal nach dem Einloggen fragen: nur in der Gilde und nur, wer noch nicht geantwortet hat
+function Profile:ShouldAskWish()
+    local me = Me()
+    return IsInGuild() and not me.wish and not me.wishAsked or false
+end
+
 -- Rollen je Charakter -------------------------------------------------------------------------
 -- Jeder trägt für seine Charaktere ein, was er spielen kann: eine Hauptrolle und was er notfalls auch kann.
 -- Code: Hauptrolle zuerst, „kann auch“ mit „+“ dahinter: "h", "t+d", "h+d+t". Leer = nichts eingetragen.

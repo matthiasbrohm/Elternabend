@@ -7195,6 +7195,21 @@ function UI:CreatePlayTimesPanel()
     legend:SetWidth(leftWidth - X0 - 16)
     legend:SetText("Die Zahl im Feld: so viele aus der Gilde spielen dann meist.")
 
+    -- Willst du raiden? Ein Klick speichert sofort, noch einer nimmt die Antwort zurück
+    local ask = T.Text(mine, "body")
+    ask:SetPoint("BOTTOMLEFT", 16, 94)
+    ask:SetText("Willst du raiden?")
+    p.wish = {}
+    for i, w in ipairs(P.WISHES) do
+        local b = T.Button(mine, w.label, 110)
+        b:SetPoint("BOTTOMLEFT", X0 + (i - 1) * 118, 88)
+        b:SetScript("OnClick", function()
+            P:SetWish(P.Me().wish ~= i and i or nil)
+            p:Refresh()
+        end)
+        p.wish[i] = b
+    end
+
     p.note = T.EditBox(mine, leftWidth - 32, "Notiz, z. B. meist ab 20:30, am Wochenende auch länger")
     p.note:SetPoint("BOTTOMLEFT", 16, 52)
     p.note:SetMaxLetters(60)
@@ -7308,6 +7323,10 @@ function UI:CreatePlayTimesPanel()
         end
         p.slots = P:Slots()
         p:PaintTiles()
+        for i, b in ipairs(p.wish) do
+            b:SetText(me.wish == i and T.Hex("goldBright", P.WISHES[i].label) or P.WISHES[i].label)
+            b:SetSelected(me.wish == i)
+        end
         local packed = P.Pack(p.days)
         p.state:SetText(p.dirty and T.Hex("orange", "Noch nicht gespeichert")
             or (P.Parse(packed) and T.Hex("green", "Gespeichert – die Gilde sieht deine Zeiten") or "Noch nichts eingetragen"))

@@ -63,7 +63,7 @@ function UI:CreateAnalysisPanel()
     end
 
     -- Filterleiste -------------------------------------------------------------------------------
-    p.search = T.EditBox(p, 140, "Name suchen …")
+    p.search = T.EditBox(p, 120, "Name suchen …")
     p.search:SetPoint("TOPLEFT")
     p.search:SetScript("OnTextChanged", function(_, user)
         if user then f.text = p.search:GetText() p:Refresh() end
@@ -82,26 +82,26 @@ function UI:CreateAnalysisPanel()
         for _, x in ipairs(list) do table.insert(out, { label = x.label .. "  (" .. x.n .. ")", value = x.value }) end
         return out
     end
-    Filter("class", 122, function(b)
+    Filter("class", 112, function(b)
         OpenMenu(b, FromBars(A:Classes(f), "Alle Klassen"), f.class, function(v) f.class = v end)
     end)
-    Filter("race", 122, function(b)
+    Filter("race", 108, function(b)
         OpenMenu(b, FromBars(A:Races(f), "Alle Rassen"), f.race, function(v) f.race = v end)
     end)
-    Filter("role", 108, function(b)
+    Filter("role", 92, function(b)
         OpenMenu(b, FromBars(A:Roles(f), "Alle Rollen"), f.role, function(v) f.role = v end)
     end)
-    Filter("level", 98, function(b)
+    Filter("level", 88, function(b)
         local e = { { label = "Alle Stufen" } }
         for _, l in ipairs(A.LEVELS) do table.insert(e, { label = l.label, value = l.key }) end
         OpenMenu(b, e, f.level, function(v) f.level = v end)
     end)
-    Filter("day", 98, function(b)
+    Filter("day", 82, function(b)
         local e = { { label = "Alle Tage" } }
         for d, day in ipairs(P.DAYS) do table.insert(e, { label = day, value = d }) end
         OpenMenu(b, e, f.day, function(v) f.day, f.noTimes = v, nil end)
     end)
-    Filter("slot", 118, function(b)
+    Filter("slot", 112, function(b)
         local e = { { label = "Jede Zeit" } }
         for s, slot in ipairs(P.SLOTS) do table.insert(e, { label = slot.label .. "  (" .. slot.hint .. ")", value = s }) end
         table.insert(e, { label = "Keine Angabe", value = "none" })
@@ -111,9 +111,15 @@ function UI:CreateAnalysisPanel()
             if f.noTimes then f.day = nil end
         end)
     end)
-    Filter("mains", 90, function() f.mains = not f.mains or nil p:Refresh() end):SetText("Nur Mains")
-    Filter("online", 72, function() f.online = not f.online or nil p:Refresh() end):SetText("Online")
-    Filter("reset", 30, function()
+    Filter("wish", 104, function(b)
+        local list = A:Wishes(f)
+        local e = { { label = "Raiden: alle" }, { label = "Ja oder ab und zu  (" .. (list[1].n + list[2].n) .. ")", value = "yes" } }
+        for _, x in ipairs(list) do table.insert(e, { label = x.label .. "  (" .. x.n .. ")", value = x.value }) end
+        OpenMenu(b, e, f.wish, function(v) f.wish = v end)
+    end)
+    Filter("mains", 84, function() f.mains = not f.mains or nil p:Refresh() end):SetText("Nur Mains")
+    Filter("online", 66, function() f.online = not f.online or nil p:Refresh() end):SetText("Online")
+    Filter("reset", 28, function()
         wipe(f)
         p.search:SetText("")
         p.search:ClearFocus()
@@ -167,6 +173,7 @@ function UI:CreateAnalysisPanel()
         if main then GameTooltip:AddLine("Rolle: " .. P.RoleText(main, also), 1, 1, 1, true) end
         local times = P.TimesText(d.times)
         GameTooltip:AddLine(times ~= "" and ("Spielt meist: " .. times) or "Noch keine Spielzeiten eingetragen", 0.95, 0.86, 0.6, true)
+        GameTooltip:AddLine("Willst du raiden? " .. (d.wish and P.WISHES[d.wish].label or "keine Antwort"), 0.95, 0.86, 0.6, true)
         if (d.note or "") ~= "" then GameTooltip:AddLine("„" .. d.note .. "“", 1, 1, 1, true) end
         if d.player.onlineAs and not A:IsMe(d.player) then
             GameTooltip:AddLine("Klick: " .. d.player.onlineAs.display .. " anflüstern", 0.84, 0.69, 0.35)
@@ -198,11 +205,11 @@ function UI:CreateAnalysisPanel()
     card:SetPoint("TOPRIGHT", 0, -34)
     card:SetPoint("BOTTOMRIGHT")
     card:SetWidth(RIGHT_W)
-    local VIEWS = { { "classes", "Klassen" }, { "races", "Rassen" }, { "roles", "Rollen" }, { "times", "Zeiten" } }
+    local VIEWS = { { "classes", "Klassen" }, { "races", "Rassen" }, { "roles", "Rollen" }, { "times", "Zeiten" }, { "raid", "Raiden" } }
     p.views = {}
     for i, v in ipairs(VIEWS) do
-        local b = T.Button(card, v[2], 84)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * 90, -12)
+        local b = T.Button(card, v[2], 68)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * 72, -12)
         b:SetScript("OnClick", function() p.view = v[1] p:Refresh() end)
         p.views[v[1]] = b
     end
@@ -231,7 +238,7 @@ function UI:CreateAnalysisPanel()
         b.num = T.Text(b, "small")
         b.num:SetPoint("LEFT", b.fill, "RIGHT", 6, 0)
         b:SetScript("OnClick", function()
-            local key = p.view == "classes" and "class" or p.view == "races" and "race" or "role"
+            local key = p.view == "classes" and "class" or p.view == "races" and "race" or p.view == "raid" and "wish" or "role"
             f[key] = f[key] ~= b.value and b.value or nil -- noch ein Klick hebt den Filter auf
             p:Refresh()
         end)
@@ -244,7 +251,7 @@ function UI:CreateAnalysisPanel()
     p.grid:SetPoint("RIGHT", -12, 0)
     p.grid:SetHeight(230)
     p.cells = {}
-    local CW, CH = 38, 34
+    local CW, CH, CX = 36, 34, 72
     for s, slot in ipairs(P.SLOTS) do
         local l = T.Text(p.grid, "small")
         l:SetPoint("TOPLEFT", 2, -30 - (s - 1) * (CH + 4))
@@ -253,13 +260,13 @@ function UI:CreateAnalysisPanel()
         for d, day in ipairs(P.DAYS) do
             if s == 1 then
                 local h = T.Text(p.grid, "kicker", "CENTER")
-                h:SetPoint("TOPLEFT", 80 + (d - 1) * (CW + 4), -2)
+                h:SetPoint("TOPLEFT", CX + (d - 1) * (CW + 4), -2)
                 h:SetWidth(CW)
                 h:SetText(day:upper())
             end
             local b = CreateFrame("Button", nil, p.grid, "BackdropTemplate")
             b:SetSize(CW, CH)
-            b:SetPoint("TOPLEFT", 80 + (d - 1) * (CW + 4), -20 - (s - 1) * (CH + 4))
+            b:SetPoint("TOPLEFT", CX + (d - 1) * (CW + 4), -20 - (s - 1) * (CH + 4))
             T.Backdrop(b, T.colors.ink, 0.6, 0.3)
             b.fill = b:CreateTexture(nil, "BORDER")
             b.fill:SetPoint("TOPLEFT", 1, -1)
@@ -316,6 +323,7 @@ function UI:CreateAnalysisPanel()
         Label("level", lvl, "Stufe")
         Label("day", f.day and P.DAYS[f.day], "Tag")
         Label("slot", f.noTimes and "Keine Angabe" or f.slot and P.SLOTS[f.slot].label, "Tageszeit")
+        Label("wish", f.wish and (f.wish == "yes" and "will raiden" or f.wish == "none" and "ohne Antwort" or P.WISHES[f.wish].label), "Raiden")
         self.buttons.mains:SetSelected(f.mains)
         self.buttons.online:SetSelected(f.online)
 
@@ -359,20 +367,26 @@ function UI:CreateAnalysisPanel()
         self.grid:SetShown(times)
         self.best:SetShown(times)
         self.noTimes:SetShown(times)
-        local data = times and {} or self.view == "classes" and A:Classes(f) or self.view == "races" and A:Races(f) or A:Roles(f)
+        local data = times and {} or self.view == "classes" and A:Classes(f) or self.view == "races" and A:Races(f)
+            or self.view == "raid" and A:Wishes(f) or A:Roles(f)
         local max = 1
         for _, x in ipairs(data) do max = math.max(max, x.n) end
         local current = self.view == "classes" and f.class or self.view == "races" and f.race or self.view == "roles" and f.role
+            or self.view == "raid" and f.wish
         for i, b in ipairs(self.bars) do
             local x = data[i]
             b:SetShown(x ~= nil)
             b.value = x and x.value
             if x then
-                local dim = current and current ~= x.value
+                local dim = current and current ~= x.value and not (current == "yes" and (x.value == 1 or x.value == 2))
                 b.label:SetText(x.value == current and T.Hex("goldBright", x.label) or x.label)
                 b.num:SetText(x.n)
                 b.fill:SetWidth(math.max(2, BAR_W * x.n / max))
                 local col = x.color
+                local hex = x.tone and T.hex[x.tone] -- „ff8cd97f“: Deckkraft, Rot, Grün, Blau
+                if hex then
+                    col = { r = tonumber(hex:sub(3, 4), 16) / 255, g = tonumber(hex:sub(5, 6), 16) / 255, b = tonumber(hex:sub(7, 8), 16) / 255 }
+                end
                 if col then b.fill:SetColorTexture(col.r, col.g, col.b, dim and 0.35 or 0.9)
                 else b.fill:SetColorTexture(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3], dim and 0.35 or 0.9) end
             end
@@ -382,6 +396,9 @@ function UI:CreateAnalysisPanel()
             self.info:SetText((self.missing or 0) > 0
                 and ("Bei " .. self.missing .. " Charakteren hat das Spiel die Rasse noch nicht verraten. Das Addon fragt weiter nach.")
                 or "Klick auf einen Balken filtert die Liste.")
+        elseif self.view == "raid" then
+            local _, with, total = A:Wishes(f)
+            self.info:SetText(with .. " von " .. total .. " Spielern haben „Willst du raiden?“ beantwortet. Eintragen: Gilde » Spielzeiten.")
         elseif self.view == "roles" then
             self.info:SetText("Mit „kann auch“ – wer mehrere Rollen spielt, zählt bei jeder. Eintragen: Gilde » Mitglieder » „Meine Rollen“.")
         else

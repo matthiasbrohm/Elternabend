@@ -1,6 +1,6 @@
 -- Elternabend: Auswertung der Gilde (Gilde » Auswertung) – Daten
 --
--- Filtert die Gildenliste nach Klasse, Rasse, Rolle, Stufe und Spielzeit und zählt aus. Spielzeiten und Rollen
+-- Filtert die Gildenliste nach Klasse, Rasse, Rolle, Stufe, Spielzeit und Raidlust und zählt aus. Spielzeiten, Raidlust und Rollen
 -- sind nur die Angaben, die jeder selbst eingetragen hat (Profile.lua); gemessen wird nichts.
 -- Die Rasse steht nicht in der Gildenliste: Das Spiel nennt sie zur Spielerkennung (GUID), oft erst beim
 -- zweiten Fragen. Was einmal bekannt ist, bleibt in ns.db.races[Schlüssel] gespeichert.
@@ -52,7 +52,8 @@ function A:LoadRaces()
 end
 
 -- Filtern -----------------------------------------------------------------------
--- filter: text, class, race, role, level, day (1–7), slot (1–4), noTimes, mains, online
+-- filter: text, class, race, role, level, day (1–7), slot (1–4), noTimes, wish (1–3, "yes" = ja oder
+--   ab und zu, "none" = keine Antwort), mains, online
 -- skip: diese Filter nicht anwenden (die Balken zeigen so auch die anderen Klassen, Rassen …)
 local function TimesMatch(days, f)
     if not days then return false end
@@ -71,6 +72,12 @@ function A:HasRole(e, role)
     return ns.Profile:Plays(e.key, e.classFile, role)
 end
 
+local function WishMatch(wish, want)
+    if want == "none" then return wish == nil end
+    if want == "yes" then return wish == 1 or wish == 2 end
+    return wish == want
+end
+
 function A:Rows(f, skip)
     skip = skip or {}
     local out, info = {}, {}
@@ -80,7 +87,8 @@ function A:Rows(f, skip)
         local i = info[m]
         if not i then
             local r = ns.Profile:For(m)
-            i = { times = r and r.times, days = r and ns.Profile.Parse(r.times), note = r and r.note }
+            i = { times = r and r.times, days = r and ns.Profile.Parse(r.times), note = r and r.note,
+                wish = r and ns.Profile.WISHES[r.wish or 0] and r.wish or nil }
             info[m] = i
         end
         local race = self:Race(e)
@@ -90,6 +98,7 @@ function A:Rows(f, skip)
             and (skip.class or not f.class or f.class == e.classFile)
             and (skip.race or not f.race or f.race == (race or "?"))
             and (skip.role or not f.role or self:HasRole(e, f.role))
+            and (skip.wish or not f.wish or WishMatch(i.wish, f.wish))
             and (not lvl or ((e.level or 0) >= lvl.min and (e.level or 0) <= lvl.max))
             and (text == "" or ns.Lower(e.display or ""):find(text, 1, true) ~= nil)
         if ok and not skip.times then
@@ -97,7 +106,7 @@ function A:Rows(f, skip)
             elseif f.day or f.slot then ok = TimesMatch(i.days, f) end
         end
         if ok then
-            table.insert(out, { e = e, player = m, race = race, times = i.times, days = i.days, note = i.note })
+            table.insert(out, { e = e, player = m, race = race, times = i.times, days = i.days, note = i.note, wish = i.wish })
         end
     end
     table.sort(out, function(a, b)
@@ -152,6 +161,24 @@ function A:Roles(f)
         end
     end
     return Bars(count, function(r) return ns.Profile.ROLE_LABEL[r] or "keine Angabe" end)
+end
+
+-- „Willst du raiden?“ – Spieler (nicht Charaktere) je Antwort, immer in derselben Reihenfolge; dazu wie viele
+-- geantwortet haben und wie viele es insgesamt sind
+function A:Wishes(f)
+    local count, seen, with, total = {}, {}, 0, 0
+    for _, r in ipairs(self:Rows(f, { wish = true })) do
+        if not seen[r.player] then
+            seen[r.player] = true
+            total = total + 1
+            if r.wish then with = with + 1 end
+            count[r.wish or "none"] = (count[r.wish or "none"] or 0) + 1
+        end
+    end
+    local out = {}
+    for i, w in ipairs(ns.Profile.WISHES) do table.insert(out, { value = i, label = w.label, n = count[i] or 0, tone = w.color }) end
+    table.insert(out, { value = "none", label = "keine Antwort", n = count.none or 0, tone = "muted" })
+    return out, with, total
 end
 
 -- Spieler (nicht Charaktere) je Wochentag und Tageszeit; dazu wie viele Angaben es gibt

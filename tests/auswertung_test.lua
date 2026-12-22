@@ -169,3 +169,61 @@ test("Auswertung: Rang „Raidleitung“ darf an mehrere schreiben – auch mit 
     equal(ns.Analysis:MaySend(), false)
     noErrors(w)
 end)
+
+test("Willst du raiden: fragt einmal nach dem Einloggen, nicht in der Instanz", function()
+    local w = Gilde()
+    local ns = w.ns
+    local P = ns.Profile
+    local innen = true
+    w.env.IsInInstance = function() return innen, "party" end
+    w:advance(30)
+    equal(ns.UI.wishFrame, nil, "fragt in der Instanz")
+    innen = false
+    w:advance(61)
+    local f = ns.UI.wishFrame
+    check(f and f:IsShown(), "Frage fehlt")
+    f.buttons[2]:Click()
+    check(not f:IsShown(), "Fenster noch offen")
+    equal(P.Me().wish, 2)
+    w:advance(5)
+    seen(w, "comm", "PRF.*%^2%^")
+    equal(P:ShouldAskWish(), false)
+    -- zurücknehmen und ändern unter Spielzeiten; danach wird nicht wieder gefragt
+    ns.UI:Show("spielzeiten")
+    local p = ns.UI.panels.spielzeiten
+    p.wish[2]:Click()
+    equal(P.Me().wish, nil)
+    equal(P:ShouldAskWish(), false)
+    p.wish[1]:Click()
+    equal(P.Me().wish, 1)
+    noErrors(w)
+end)
+
+test("Willst du raiden: Filter und Zahlen in der Auswertung", function()
+    local w = Gilde()
+    local ns = w.ns
+    local A = ns.Analysis
+    ns.db.profiles[ns.Members:Find("Beta Lux").key].wish = 1
+    ns.db.profiles[ns.Members:Find("Cora Funkel").key].wish = 3
+    equal(Namen(A:Rows({ wish = 1 })), "Beta Eisenfuss, Beta Lux", "gilt auch für den Twink")
+    equal(Namen(A:Rows({ wish = "yes", mains = true })), "Beta Lux")
+    equal(Namen(A:Rows({ wish = 3 })), "Cora Funkel")
+    equal(Namen(A:Rows({ wish = "none" })), "Anna Sturmwind, Greta Glutherz")
+    local list, with, total = A:Wishes({ wish = 3 })
+    equal(list[1].n, 1, "Twink darf nicht doppelt zählen")
+    equal(list[4].n, 2)
+    equal(with, 2)
+    equal(total, 4)
+    ns.UI:Show("auswertung")
+    local p = ns.UI.panels.auswertung
+    p.views.raid:Click()
+    p.bars[1]:Click()
+    equal(p.filter.wish, 1)
+    equal(#p.rows, 2)
+    p.buttons.wish:Click()
+    p.menu.buttons[2]:Click()
+    equal(p.filter.wish, "yes")
+    p.buttons.reset:Click()
+    equal(#p.rows, 5)
+    noErrors(w)
+end)
