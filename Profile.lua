@@ -206,7 +206,16 @@ end
 -- Antwort auf „Willst du raiden?“ (1 ja, gern · 2 ab und zu · 3 eher nicht · nil = keine Angabe). Tage und
 -- Startzeiten aus dem früheren Reiter fallen dabei weg – die Raidzeiten stehen fest.
 function Profile:SetWish(wish)
+    local me = Me()
+    me.wishAsked = true
     self:SetRaid(wish, nil, nil)
+end
+
+-- Einmal fragen: nur in der Gilde, nur auf Stufe 60 und nur, wer noch nicht geantwortet hat (accountweit –
+-- der zweite 60er fragt nicht noch einmal). level: neue Stufe beim Aufstieg, sonst die aktuelle.
+function Profile:ShouldAskWish(level)
+    local me = Me()
+    return IsInGuild() and (level or UnitLevel("player") or 0) >= ns.Members.MAX_LEVEL and not me.wish and not me.wishAsked or false
 end
 
 -- Rollen je Charakter -------------------------------------------------------------------------

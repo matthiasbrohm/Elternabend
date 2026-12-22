@@ -177,7 +177,7 @@ test("„Ruhig“: genau diese Schalter aus, alle anderen an", function()
     local w = Gruppe()
     w.ns.SetOpt("chatMain", false) -- wird von „Ruhig“ wieder angeschaltet
     Ruhig(w)
-    local off = { minimap = true, sounds = true, chatBoard = true, raidReminderScreen = true, quizOpen = true, voteOpen = true,
+    local off = { minimap = true, sounds = true, chatBoard = true, raidReminderScreen = true, quizOpen = true, voteOpen = true, wishOpen = true,
         notices = true, awayButtonIdle = true, recruitPopup = true, rollWindow = true, rollWindowLead = true,
         welcome = true, guildMap = true, hello = true, bye = true, groupWhisper = true } -- die letzten: standardmäßig aus, „Ruhig“ lässt sie so
     for _, o in ipairs(w.ns.OPTIONS) do
@@ -202,6 +202,7 @@ test("„Ruhig“: eine Stunde Gildenleben ohne Unterbrechung, das Wichtige komm
     seen(w, "print", "Neuer Auftrag")
     seen(w, "print", "Raid in")
     seen(w, "print", "/ea quiz")
+    seen(w, "print", "Willst du raiden")
     -- Twinks im Chat bleiben
     local line = w:chatLine("CHAT_MSG_GUILD", "Wer kommt mit?", "Alpha Elternabend")
     check(line and line:find("Beta"), "kein Main vor der Nachricht")

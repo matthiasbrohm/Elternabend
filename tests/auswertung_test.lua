@@ -170,22 +170,51 @@ test("Auswertung: Rang „Raidleitung“ darf an mehrere schreiben – auch mit 
     noErrors(w)
 end)
 
-test("Willst du raiden: selbst eintragen unter Spielzeiten – das Addon fragt nicht von sich aus", function()
+test("Willst du raiden: fragt einmal nach dem Einloggen, nicht in der Instanz", function()
     local w = Gilde()
     local ns = w.ns
     local P = ns.Profile
-    w:advance(300)
-    notSeen(w, "window")
-    ns.UI:Show("spielzeiten")
-    local p = ns.UI.panels.spielzeiten
-    p.wish[2]:Click()
+    local innen = true
+    w.env.IsInInstance = function() return innen, "party" end
+    w:advance(30)
+    equal(ns.UI.wishFrame, nil, "fragt in der Instanz")
+    innen = false
+    w:advance(61)
+    local f = ns.UI.wishFrame
+    check(f and f:IsShown(), "Frage fehlt")
+    f.buttons[2]:Click()
+    check(not f:IsShown(), "Fenster noch offen")
     equal(P.Me().wish, 2)
     w:advance(5)
     seen(w, "comm", "PRF.*%^2%^")
+    equal(P:ShouldAskWish(), false)
+    -- zurücknehmen und ändern unter Spielzeiten; danach wird nicht wieder gefragt
+    ns.UI:Show("spielzeiten")
+    local p = ns.UI.panels.spielzeiten
     p.wish[2]:Click()
-    equal(P.Me().wish, nil, "noch ein Klick nimmt die Antwort zurück")
+    equal(P.Me().wish, nil)
+    equal(P:ShouldAskWish(), false)
     p.wish[1]:Click()
     equal(P.Me().wish, 1)
+    noErrors(w)
+end)
+
+test("Willst du raiden: erst mit Stufe 60, auch beim Aufstieg, und nur einmal", function()
+    local w = Gilde()
+    local stufe = 59
+    w.env.UnitLevel = function() return stufe end
+    w:advance(300)
+    equal(w.ns.UI.wishFrame, nil, "fragt schon mit 59")
+    w:fire("PLAYER_LEVEL_UP", 60)
+    stufe = 60
+    w:advance(31)
+    local f = w.ns.UI.wishFrame
+    check(f and f:IsShown(), "Frage fehlt nach dem Aufstieg")
+    f.close:Click()
+    w:clear()
+    w:fire("PLAYER_LEVEL_UP", 60) -- z. B. ein zweiter Charakter
+    w:advance(300)
+    notSeen(w, "window", "Raidfrage")
     noErrors(w)
 end)
 
