@@ -8,7 +8,8 @@
 -- befördert oder entfernt hat – und füllt die Chronik beim ersten Start.
 --
 -- Gespeichert je Gilde in ns.db.guildlog[Gildenname]:
---   snapshot  key -> { name, rank, level, class, seen }   (seen = zuletzt online, Zeitstempel)
+--   snapshot  key -> { name, rank, level, class, seen, joined, before }   (seen = zuletzt online, Zeitstempel;
+--             joined = Eintritt; before = Eintritt unbekannt, aber vor diesem Zeitpunkt)
 --   events    { t, type, name, class, … }  neueste zuerst
 -- Die Chronik liegt nur auf dem eigenen Rechner; jeder Offizier führt seine eigene.
 local _, ns = ...
@@ -173,6 +174,44 @@ local function Seed(store, blizz)
     return true
 end
 
+-- Eintrittsdatum --------------------------------------------------------------------------
+-- Letzter Eintritt dieses Charakters vor einem Zeitpunkt, laut Chronik. War er dazwischen schon einmal weg und der
+-- neue Eintritt fehlt, bleibt es offen (zweiter Rückgabewert true).
+local function JoinBefore(store, name, t)
+    for _, e in ipairs(store.events) do -- neueste zuerst
+        if e.t <= t and (e.type == "join" or e.type == "leave") and ns.SameName(e.name, name) then
+            if e.type == "join" then return e.t end
+            if e.t < t then return nil, true end
+        end
+    end
+end
+
+-- Eintrittsdatum an die gemerkten Mitglieder und an frühere Austritte hängen. So bleibt es auch dann erhalten,
+-- wenn der Eintritt selbst aus der Chronik fällt (sie behält die letzten MAX_EVENTS Einträge).
+local function FillJoined(store)
+    -- Wer keinen Eintritt in der Chronik hat, war schon vor ihrem Beginn da – oder vor dem ältesten Eintrag, wenn
+    -- sie voll ist und vorn schon etwas herausgefallen ist
+    local events = store.events
+    local cutoff = #events >= MAX_EVENTS and events[#events].t or store.since
+    local joined, left = {}, {}
+    for _, e in ipairs(events) do
+        local key = e.name and ns.NameKey(e.name)
+        if key and e.type == "join" then joined[key] = joined[key] or e.t end
+        if e.type == "leave" and not e.joined and not e.before then table.insert(left, e) end
+    end
+    for _, snap in pairs(store.snapshot) do
+        if not snap.joined then
+            snap.joined = joined[ns.NameKey(snap.name or "") or ""]
+            if snap.joined then snap.before = nil else snap.before = snap.before or cutoff end
+        end
+    end
+    for _, e in ipairs(left) do
+        local at, open = JoinBefore(store, e.name, e.t)
+        e.joined = at
+        if not at and not open and cutoff and e.t > cutoff then e.before = cutoff end
+    end
+end
+
 -- Vergleich mit dem gemerkten Stand ------------------------------------------------------
 function Log:Check()
     if not self:Active() then return end
@@ -187,6 +226,10 @@ function Log:Check()
 
     local now = time()
     local first = known == 0
+    if not first and self.filled ~= store then
+        self.filled = store
+        FillJoined(store)
+    end
     local changed = false
     local since = store.checked or now -- Ereignisse sind irgendwann seit dem letzten Abgleich passiert
     local limit = self:Threshold() * 86400
@@ -229,7 +272,7 @@ function Log:Check()
             end
         end
         -- Den alten Eintrag weiterbenutzen statt bei jedem Abgleich einen neuen je Mitglied anzulegen
-        local snap = old or {}
+        local snap = old or { joined = not first and now or nil, before = first and now or nil }
         snap.name, snap.rank, snap.level, snap.class, snap.seen = e.name, e.rank, e.level, e.classFile, seen
         snap.main = e.main and e.main.name or nil
         snap.gone, snap.goneSince = nil, nil -- der Charakter ist (wieder) in der Liste
@@ -247,7 +290,7 @@ function Log:Check()
             ns.Members.dirty = true
         elseif now - old.gone >= 30 then
             Add(store, { t = old.gone, type = "leave", name = old.name, class = old.class, level = old.level, rank = old.rank,
-                since = old.goneSince, main = old.main })
+                since = old.goneSince, main = old.main, joined = old.joined, before = not old.joined and old.before or nil })
             store.snapshot[key] = nil
             changed = true
         else
@@ -325,10 +368,16 @@ function Log:OnBlizzardLog()
     local blizz = self:BlizzardLog()
     if #blizz == 0 then return end
     local changed = Seed(store, blizz)
+    if changed then FillJoined(store) end
     local now = time()
     local enriched = false
     for _, e in ipairs(store.events) do
-        if not e.old and e.since and now - e.t < 14 * 86400 and Enrich(e, blizz) then enriched = true end
+        if not e.old and e.since and now - e.t < 14 * 86400 and Enrich(e, blizz) then
+            enriched = true
+            local m = e.type == "join" and ns.Members:Find(e.name)
+            local snap = m and store.snapshot[m.key]
+            if snap then snap.joined = e.t end -- Blizzards Zeit ist genauer
+        end
     end
     if enriched then table.sort(store.events, function(a, b) return a.t > b.t end) end
     if changed or enriched then ns:Fire("GUILDLOG_UPDATE") end
@@ -350,8 +399,10 @@ function Log.Describe(e)
     if e.type == "join" then
         return "ist eingetreten" .. (e.by and (" – eingeladen von " .. e.by) or "") .. (e.level and (" (Stufe " .. e.level .. ")") or "")
     elseif e.type == "leave" then
-        if e.how == "remove" then return "wurde entfernt" .. (e.by and (" von " .. e.by) or "") end
-        return (e.how == "quit" and "ist ausgetreten" or "ist nicht mehr in der Gilde") .. (e.rank and (" (" .. e.rank .. (e.level and (", Stufe " .. e.level) or "") .. ")") or "")
+        local since = e.joined and (" – dabei seit " .. date("%d.%m.%Y", e.joined))
+            or e.before and (" – dabei seit vor dem " .. date("%d.%m.%Y", e.before)) or ""
+        if e.how == "remove" then return "wurde entfernt" .. (e.by and (" von " .. e.by) or "") .. since end
+        return (e.how == "quit" and "ist ausgetreten" or "ist nicht mehr in der Gilde") .. since .. (e.rank and (" (" .. e.rank .. (e.level and (", Stufe " .. e.level) or "") .. ")") or "")
     elseif e.type == "back" then
         return "ist wieder da – nach " .. Log.Duration(e.away, true)
     elseif e.type == "rank" then

@@ -3448,6 +3448,15 @@ function UI:CreateLeadPanel()
         GameTooltip:AddLine(L.Describe(e), 1, 1, 1, true)
         if e.old then GameTooltip:AddLine("Aus Blizzards Gildenprotokoll – Zeit ungefähr", 0.6, 0.6, 0.6)
         elseif e.since then GameTooltip:AddLine("Bemerkt beim Abgleich – passiert seit " .. date("%d.%m. %H:%M", e.since), 0.6, 0.6, 0.6) end
+        if e.type == "leave" then
+            if e.joined then
+                GameTooltip:AddLine("Eingetreten am " .. date("%d.%m.%Y", e.joined) .. " – war " .. L.Duration(math.max(0, e.t - e.joined)) .. " dabei", 0.95, 0.86, 0.6, true)
+            elseif e.before then
+                GameTooltip:AddLine("Eingetreten vor dem " .. date("%d.%m.%Y", e.before) .. " – weiter reicht deine Chronik nicht zurück", 0.6, 0.6, 0.6, true)
+            else
+                GameTooltip:AddLine("Eintritt unbekannt", 0.6, 0.6, 0.6)
+            end
+        end
         local m = M:Find(e.name)
         if m and m.main then GameTooltip:AddLine("Twink von " .. m.main.display, 0.78, 0.75, 0.68) end
         local rest
