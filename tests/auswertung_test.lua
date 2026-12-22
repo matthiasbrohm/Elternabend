@@ -170,30 +170,20 @@ test("Auswertung: Rang „Raidleitung“ darf an mehrere schreiben – auch mit 
     noErrors(w)
 end)
 
-test("Willst du raiden: fragt einmal nach dem Einloggen, nicht in der Instanz", function()
+test("Willst du raiden: selbst eintragen unter Spielzeiten – das Addon fragt nicht von sich aus", function()
     local w = Gilde()
     local ns = w.ns
     local P = ns.Profile
-    local innen = true
-    w.env.IsInInstance = function() return innen, "party" end
-    w:advance(30)
-    equal(ns.UI.wishFrame, nil, "fragt in der Instanz")
-    innen = false
-    w:advance(61)
-    local f = ns.UI.wishFrame
-    check(f and f:IsShown(), "Frage fehlt")
-    f.buttons[2]:Click()
-    check(not f:IsShown(), "Fenster noch offen")
-    equal(P.Me().wish, 2)
-    w:advance(5)
-    seen(w, "comm", "PRF.*%^2%^")
-    equal(P:ShouldAskWish(), false)
-    -- zurücknehmen und ändern unter Spielzeiten; danach wird nicht wieder gefragt
+    w:advance(300)
+    notSeen(w, "window")
     ns.UI:Show("spielzeiten")
     local p = ns.UI.panels.spielzeiten
     p.wish[2]:Click()
-    equal(P.Me().wish, nil)
-    equal(P:ShouldAskWish(), false)
+    equal(P.Me().wish, 2)
+    w:advance(5)
+    seen(w, "comm", "PRF.*%^2%^")
+    p.wish[2]:Click()
+    equal(P.Me().wish, nil, "noch ein Klick nimmt die Antwort zurück")
     p.wish[1]:Click()
     equal(P.Me().wish, 1)
     noErrors(w)
