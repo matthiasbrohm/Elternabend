@@ -1,6 +1,6 @@
 -- Elternabend: Gilde » Auswertung
 -- Oben die Filter, links die Trefferliste (Klick = anflüstern), rechts die Zahlen als Balken bzw. Raster –
--- ein Klick auf einen Balken oder ein Feld filtert danach. Offiziere und Gildenleitung haken Spieler an und
+-- ein Klick auf einen Balken oder ein Feld filtert danach. Gildenleitung, Offiziere und Raidleitung haken Spieler an und
 -- schreiben ihnen einen gemeinsamen Text (Analysis:Send).
 local _, ns = ...
 local T = ns.Theme

@@ -422,7 +422,7 @@ Die Angaben reisen mit dem Profil durch die Gilde. Man sieht sie
 Unter **Gilde » Auswertung** (oder `/ea auswertung`) lässt sich die Gilde filtern: Name, Klasse, Rasse, Rolle, Stufe, Wochentag und Tageszeit, nur Mains, nur online. Links steht die Trefferliste – ein Klick flüstert den Spieler an, auch wenn er gerade mit einem Twink online ist. Rechts stehen die Zahlen dazu: Klassen, Rassen und Rollen als Balken, die Spielzeiten als Raster Wochentag × Tageszeit mit den drei stärksten Zeiten. Ein Klick auf Balken oder Feld filtert die Liste danach.
 - **Spielzeiten und Rollen** sind nur die Angaben, die jeder selbst eingetragen hat – das Addon misst nicht, wer wann online ist. „Ohne Angabe zeigen“ listet alle, die noch nichts eingetragen haben. Twinks zählen mit den Zeiten ihres Spielers.
 - **Rassen** stehen nicht in der Gildenliste; das Addon fragt sie beim Spiel nach und merkt sie sich. Beim ersten Öffnen kann es etwas dauern, bis alle da sind.
-- **Text an mehrere** (nur Offiziere und Gildenleitung): Spieler anhaken oder „Online anhaken“, dann „Anschreiben“. Der Text geht einzeln als Flüsternachricht raus, alle 1,5 Sekunden eine, an höchstens 40 Spieler, die gerade online sind; `{name}` wird zum Vornamen. Anhalten geht jederzeit, zwischen zwei Texten liegt mindestens eine Minute.
+- **Text an mehrere** (nur Gildenleitung, Offiziere und der Rang „Raidleitung“, auch mit Twinks): Spieler anhaken oder „Online anhaken“, dann „Anschreiben“. Der Text geht einzeln als Flüsternachricht raus, alle 1,5 Sekunden eine, an höchstens 40 Spieler, die gerade online sind; `{name}` wird zum Vornamen. Anhalten geht jederzeit, zwischen zwei Texten liegt mindestens eine Minute.
 
 ## Erste Schritte
 ## Raidwünsche

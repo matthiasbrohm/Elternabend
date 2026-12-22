@@ -150,3 +150,22 @@ test("Auswertung: Mitglieder sehen alles, dürfen aber nicht an mehrere schreibe
     equal(ok, false)
     noErrors(w)
 end)
+
+test("Auswertung: Rang „Raidleitung“ darf an mehrere schreiben – auch mit einem Twink", function()
+    local w = Gilde({ officer = false })
+    local ns = w.ns
+    equal(ns.Analysis:MaySend(), false)
+    w.env.GetGuildInfo = function() return "Elternabend", "Raidleitung", 4 end
+    equal(ns.Analysis:MaySend(), true)
+    equal(ns.Board:AmOfficer(), false, "sonst keine Offiziersrechte")
+    ns.UI:Show("auswertung")
+    check(ns.UI.panels.auswertung.write:IsShown(), "Knopf fehlt")
+    -- Twink eines Raidleiters
+    w.env.GetGuildInfo = function() return "Elternabend", "Twink", 6 end
+    local e, m = ns.Members.byKey[ns.PlayerKey()], ns.Members:Find("Beta Lux")
+    m.rank, e.main, e.trusted = "Raidleitung", m, true
+    equal(ns.Analysis:MaySend(), true)
+    e.trusted = false -- nur selbst behauptet
+    equal(ns.Analysis:MaySend(), false)
+    noErrors(w)
+end)

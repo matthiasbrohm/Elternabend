@@ -4,7 +4,7 @@
 -- sind nur die Angaben, die jeder selbst eingetragen hat (Profile.lua); gemessen wird nichts.
 -- Die Rasse steht nicht in der Gildenliste: Das Spiel nennt sie zur Spielerkennung (GUID), oft erst beim
 -- zweiten Fragen. Was einmal bekannt ist, bleibt in ns.db.races[Schlüssel] gespeichert.
--- Dazu: ein Text an mehrere Spieler (nur Offiziere und Gildenleitung), langsam nacheinander geflüstert.
+-- Dazu: ein Text an mehrere Spieler (nur Gildenleitung, Offiziere und Raidleitung), langsam nacheinander geflüstert.
 local _, ns = ...
 
 local A = {}
@@ -184,13 +184,23 @@ A.SEND_MAX = 40        -- höchstens so viele auf einmal
 local SEND_GAP = 1.5   -- Sekunden zwischen zwei Nachrichten (zu schnell wertet das Spiel als Spam)
 local SEND_PAUSE = 60  -- Sekunden bis zum nächsten Text an mehrere
 
-function A:MaySend() return ns.Board:AmOfficer() end
+-- Neben Offizieren und Gildenleitung auch der Gildenrang „Raidleitung“ (am Namen erkannt, egal an welcher Stelle er
+-- steht) – und die Twinks der Raidleiter, außer jemand hat sich nur selbst als deren Twink gemeldet.
+local function IsRaidLead(rank) return ns.Lower(strtrim(rank or "")) == "raidleitung" end
+
+function A:MaySend()
+    if ns.Board:AmOfficer() then return true end
+    local _, rank = GetGuildInfo("player")
+    if IsRaidLead(rank) then return true end
+    local e = ns.Members.byKey[ns.PlayerKey() or ""]
+    return e ~= nil and e.main ~= nil and e.trusted ~= false and IsRaidLead(e.main.rank)
+end
 
 -- players: Liste von Spielern (Mains aus der Gildenliste). „{name}“ im Text wird der Vorname.
 -- Liefert true oder den Grund, warum nicht.
 function A:Send(players, text)
     text = strtrim(((text or ""):gsub("[\r\n|]", " ")))
-    if not self:MaySend() then return false, "Texte an mehrere verschicken nur Offiziere und Gildenleitung." end
+    if not self:MaySend() then return false, "Texte an mehrere verschicken nur Gildenleitung, Offiziere und Raidleitung." end
     if self.sending then return false, "Es wird gerade noch ein Text verschickt." end
     if text == "" then return false, "Bitte zuerst einen Text eingeben." end
     if #text > 230 then return false, "Der Text ist zu lang für eine Nachricht – bitte etwas kürzen." end
