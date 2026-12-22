@@ -385,7 +385,7 @@ function Ready:CheckReminder()
     if left > REMIND_BEFORE or left < 0 or ns.db.reminded == key or not ns.Opt("raidReminder") then return end
     ns.db.reminded = key
     local mins = math.floor(left / 60 + 0.5)
-    local text = string.format("Raid in %d Minuten%s – Reparieren, Fläschchen und Essen nicht vergessen!",
+    local text = string.format("Raid in %d Minuten%s – Reparieren, Consumables und Essen nicht vergessen!",
         mins, raid.title and (": " .. raid.title) or "")
     if ns.Opt("raidReminderScreen") then
         if RaidNotice_AddMessage and RaidWarningFrame then
