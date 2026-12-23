@@ -4472,6 +4472,22 @@ function UI:CreateGroupsPanel()
     p.list = list
     list.onEnter = function(row, g)
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        if g.held then
+            GameTooltip:AddLine("Heldenstunde  ·  " .. ns.WebGroups.When(g))
+            GameTooltip:AddLine("Dungeon-Treff ab Stufe " .. g.level .. ": Weekly, Klassenquest, Ruf, Set-Teile. Es gibt keine Platzgrenze – "
+                .. "kurz vor dem Start werden aus den Anmeldungen Gruppen gebildet.", 1, 1, 1, true)
+            if g.wishes ~= "" then GameTooltip:AddLine("Wünsche: " .. g.wishes, 1, 1, 1, true) end
+            for _, gr in ipairs(g.groups) do
+                local names = {}
+                for _, m in ipairs(gr.people) do names[#names + 1] = m.name .. " (" .. G.ROLES[m.as] .. ")" end
+                GameTooltip:AddLine("Gruppe " .. gr.nr .. " · " .. gr.what, 1, 0.86, 0.5)
+                GameTooltip:AddLine(table.concat(names, ", ") .. (gr.missing ~= "" and ("  –  fehlt: " .. gr.missing) or ""), 1, 1, 1, true)
+            end
+            GameTooltip:AddLine("Anmelden im Discord oder auf der Webseite  ·  Klick: wer ist dabei?", 0.84, 0.69, 0.35, true)
+            GameTooltip:AddLine("Stand " .. date("%H:%M", g.snap) .. " Uhr", 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+            return
+        end
         if g.web then
             -- Suche aus Discord oder Dungeonfinder (Schnappschuss der Mac-App)
             GameTooltip:AddLine(g.what .. "  ·  " .. ns.WebGroups.When(g))
@@ -4496,6 +4512,11 @@ function UI:CreateGroupsPanel()
         GameTooltip:Show()
     end
     list.onClick = function(_, g, button)
+        if g.held then
+            p.selected, p.hero = nil, g.id
+            p:Refresh()
+            return
+        end
         if g.web then
             ns.Print("„" .. g.what .. "“ (von " .. g.by .. ") – melden kannst du dich im Discord oder im Dungeonfinder: " .. G.WEBSITE)
             return
@@ -4503,7 +4524,7 @@ function UI:CreateGroupsPanel()
         if button == "RightButton" then
             if ChatFrame_SendTell then ChatFrame_SendTell(g.leader) elseif ChatFrameUtil and ChatFrameUtil.SendTell then ChatFrameUtil.SendTell(g.leader) end
         else
-            p.selected = g.id
+            p.selected, p.hero = g.id, nil
             p:Refresh()
         end
     end
@@ -4584,6 +4605,11 @@ function UI:CreateGroupsPanel()
     siteLabel:SetText("Dungeonfinder auf der Webseite:")
     local site = LinkBox(p, G.WEBSITE, leftWidth - 210 - 250)
     site:SetPoint("LEFT", siteLabel, "RIGHT", 10, 0)
+    -- Ist eine Heldenstunde ausgewählt, steht hier ihr Link
+    local heroSite = LinkBox(p, G.HELDENSTUNDE, leftWidth - 210 - 250)
+    heroSite:SetPoint("LEFT", siteLabel, "RIGHT", 10, 0)
+    heroSite:Hide()
+    p.heroSite = heroSite
 
     -- Wie aktuell sind die Suchen aus dem Discord? Mit App: Knopf zum Neuladen (Addons lesen Dateien nur beim Laden)
     p.webReload = T.Button(p, "Neu laden", 78)
@@ -4933,21 +4959,93 @@ function UI:CreateGroupsPanel()
         end
     end
 
+    -- Ausgewählte Heldenstunde: erst die Anmeldungen nach Rolle, später die Gruppen (die eigene zuerst und ausführlich)
+    local function RefreshHero(e)
+        local count, me = ns.WebGroups.HeroCount(e)
+        p.whoSub:SetWordWrap(false)
+        p.whoTitle:SetText("Heldenstunde")
+        p.whoSub:SetText(ns.WebGroups.When(e) .. "  ·  ab Stufe " .. e.level .. "  ·  " .. count .. " dabei")
+        local lines = {}
+        local function Add(text) lines[#lines + 1] = text end
+        local function Person(m, role)
+            return T.Hex("muted", G.ROLES[role]) .. "   |c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r"
+        end
+        local ORDER = { "tank", "heal", "dd" }
+        if e.state == "abgesagt" then
+            Add(T.Hex("red", "Diese Heldenstunde fällt aus."))
+        elseif #e.groups > 0 then
+            local mine = me and e.groups[me.group]
+            local function Head(gr)
+                Add(T.Hex("goldBright", (gr == mine and "Deine Gruppe" or ("Gruppe " .. gr.nr)) .. ": " .. gr.what))
+            end
+            if mine then
+                Head(mine)
+                for _, role in ipairs(ORDER) do
+                    for _, m in ipairs(mine.people) do if m.as == role then Add(Person(m, role)) end end
+                end
+                if mine.missing ~= "" then Add(T.Hex("orange", "Fehlt noch: " .. mine.missing)) end
+            end
+            for _, gr in ipairs(e.groups) do
+                if gr ~= mine then
+                    Head(gr)
+                    for _, role in ipairs(ORDER) do
+                        local names = {}
+                        for _, m in ipairs(gr.people) do
+                            if m.as == role then names[#names + 1] = "|c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r" end
+                        end
+                        if #names > 0 then Add(T.Hex("muted", G.ROLES[role]) .. "   " .. table.concat(names, ", ")) end
+                    end
+                end
+            end
+            local rest = {}
+            for _, m in ipairs(e.people) do if not m.maybe and not e.groups[m.group] then rest[#rest + 1] = m.name end end
+            if #rest > 0 then Add(T.Hex("muted", "Noch ohne Gruppe: " .. table.concat(rest, ", "))) end
+        else
+            for _, role in ipairs(ORDER) do
+                for _, m in ipairs(e.people) do
+                    if not m.maybe and m.role == role then
+                        local also = {}
+                        for r in m.also:gmatch("%a+") do if G.ROLES[r] then also[#also + 1] = G.ROLES[r] end end
+                        Add(Person(m, role) .. (#also > 0 and T.Hex("muted", "  auch " .. table.concat(also, ", ")) or ""))
+                    end
+                end
+            end
+            local maybe = {}
+            for _, m in ipairs(e.people) do if m.maybe then maybe[#maybe + 1] = m.name end end
+            if #maybe > 0 then Add(T.Hex("muted", "Vielleicht: " .. table.concat(maybe, ", "))) end
+            if #lines == 0 then Add(T.Hex("muted", "Noch niemand angemeldet – sei der Erste!")) end
+            if e.wishes ~= "" then Add(T.Hex("muted", "Wünsche: " .. e.wishes)) end
+        end
+        local rows = #p.whoRows
+        if #lines > rows then
+            local more = #lines - rows + 1
+            lines[rows] = T.Hex("muted", "… und " .. more .. " weitere Zeilen – alles im Discord")
+        end
+        for i, r in ipairs(p.whoRows) do r:SetText(lines[i] or "") end
+    end
+
     function p:Refresh()
         -- wer die Liste sieht, hat die Gesuche gesehen: Plakette weg bis zum nächsten neuen
         if not q:IsShown() then G:MarkSeen() end
         local mine = G:Mine()
         local groups = G:List()
-        if not p.selected or not G.list[p.selected] then
+        -- Heldenstunde (von der Webseite) steht ganz oben
+        local heroes = ns.WebGroups:Heroes()
+        local hero
+        for _, e in ipairs(heroes) do if e.id == p.hero then hero = e end end
+        if not hero then p.hero = nil end
+        if not hero and (not p.selected or not G.list[p.selected]) then
             p.selected = nil
             for _, g in ipairs(groups) do
                 if g ~= mine then p.selected = g.id; break end
             end
+            if not p.selected and heroes[1] then hero = heroes[1]; p.hero = hero.id end
         end
         -- Dazu die Suchen aus Discord und Dungeonfinder (Hinweis, melden nur dort)
         local web = ns.WebGroups:Active()
         p:UpdateWebStand()
         local rows = {}
+        for _, e in ipairs(heroes) do rows[#rows + 1] = e end
         for _, g in ipairs(groups) do rows[#rows + 1] = g end
         for _, e in ipairs(web) do
             e.web = true
@@ -4962,6 +5060,16 @@ function UI:CreateGroupsPanel()
             return "  " .. T.Hex(G.Fits(d, myLevel) and "green" or "muted", d.min .. "–" .. d.max)
         end
         list:SetData(rows, function(row, g)
+            if g.held then
+                local count, me = ns.WebGroups.HeroCount(g)
+                row.cols.who:SetText((g == hero and T.Hex("goldBright", "» ") or "") .. "Elternabend")
+                row.cols.what:SetText(T.Hex("goldBright", "Heldenstunde") .. "  " .. T.Hex((myLevel or 0) >= g.level and "green" or "muted", "ab " .. g.level)
+                    .. (me and not me.maybe and T.Hex("green", "  ·  du bist dabei") or ""))
+                row.cols.need:SetText(count == 0 and T.Hex("muted", "noch niemand") or (count .. " dabei"))
+                row.cols.status:SetText(g.state == "abgesagt" and T.Hex("red", "fällt aus")
+                    or T.Hex("goldBright", ns.WebGroups.When(g)) .. (#g.groups > 0 and T.Hex("green", "  ·  Gruppen") or ""))
+                return
+            end
             if g.web then
                 row.cols.who:SetText(T.Hex("muted", g.by))
                 row.cols.what:SetText(T.Hex("cream", g.what) .. LevelText(g.what))
@@ -5012,13 +5120,18 @@ function UI:CreateGroupsPanel()
             b:SetText("Als " .. G.ROLES[role] .. (rmain == role and (" " .. ns.Profile.STAR) or (ralso and ralso[role]) and T.Hex("green", " +") or ""))
             b:SetSelected(rmain == role)
         end
-        if own then
+        siteLabel:SetText(hero and "Heldenstunde, hier anmelden:" or "Dungeonfinder auf der Webseite:")
+        site:SetShown(not hero)
+        heroSite:SetShown(hero ~= nil)
+        if hero then
+            p.selText:SetText(T.Hex("muted", "Anmelden im Discord oder auf der Webseite."))
+        elseif own then
             p.selText:SetText(T.Hex("muted", "Das ist dein eigenes Gesuch."))
         else
             p.selText:SetText(sel and ("bei " .. T.Hex("goldBright", ns.ShortName(sel.leader)) .. ": " .. sel.what)
                 or T.Hex("muted", "Erst oben ein Gesuch anklicken."))
         end
-        RefreshWho(sel)
+        if hero then RefreshHero(hero) else RefreshWho(sel) end
 
         -- Laufendes Gesuch im Formular zeigen (nach neu laden, nach Einladungen, nach „Aktualisieren“),
         -- damit man es direkt ändern kann – eigene, noch nicht gespeicherte Änderungen bleiben stehen

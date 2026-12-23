@@ -19,6 +19,7 @@ ns.Groups = Groups
 local MAX_AGE = 90 * 60 -- Gesuche verschwinden nach 90 Minuten
 Groups.ROLES = { tank = "Tank", heal = "Heiler", dd = "DD" }
 Groups.WEBSITE = "https://www.gilde-elternabend.de/dungeonfinder.php"
+Groups.HELDENSTUNDE = "https://www.gilde-elternabend.de/heldenstunde.php"
 
 local function Clean(s)
     return (tostring(s or ""):gsub("[\t\r\n|]", " "))
@@ -50,6 +51,8 @@ Groups.DUNGEONS = {
     { name = "Zul'Farrak", zone = "Tanaris", min = 44, max = 54 },
     { name = "Maraudon", zone = "Desolace", min = 46, max = 55 },
     { name = "Gefängnis der Insel Alcaz", zone = "Insel Alcaz", min = 48, max = 53 },
+    -- Questreihe zum Drachenfeueramulett (Einstimmung für Onyxias Hort), Schwarzfelstiefen mit Marschall Windsor
+    { name = "Onyxia-Vorquest: Windsor (BRD)", zone = "Schwarzfels", min = 50, max = 60 },
     { name = "Der Tempel von Atal'Hakkar", zone = "Sümpfe des Elends", min = 50, max = 56 },
     { name = "Schwarzfelstiefen", zone = "Schwarzfels", min = 52, max = 60 },
     { name = "Untere Schwarzfelsspitze", zone = "Schwarzfels", min = 55, max = 60 },
@@ -63,7 +66,7 @@ Groups.DUNGEONS = {
 
 -- Suchwort je Dungeon: Name ohne Artikel, klein („todesminen“) – so passt auch „Todesminen ab Brücke“
 for _, d in ipairs(Groups.DUNGEONS) do
-    d.key = d.name:gsub("^Der ", ""):gsub("^Die ", ""):gsub("^Das ", ""):lower()
+    d.key = d.name:gsub(" %(BRD%)$", ""):gsub("^Der ", ""):gsub("^Die ", ""):gsub("^Das ", ""):lower()
 end
 
 -- Dungeon zu einem Gesuchstext, oder nil (freie Gesuche wie „Hogger“ oder „PvP“). Bei mehreren Treffern

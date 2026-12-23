@@ -12,7 +12,7 @@ end
 test("Dungeonliste: vollständig, sinnvolle Stufen, nach Stufe sortiert", function()
     local w = Welt()
     local list = w.ns.Groups.DUNGEONS
-    equal(#list, 31)
+    equal(#list, 32)
     local seenNames = {}
     for i, d in ipairs(list) do
         check(d.name ~= "" and d.zone ~= "", "Name oder Ort fehlt bei Nr. " .. i)
@@ -30,6 +30,9 @@ test("Dungeon zum Gesuchstext: genau, ohne Artikel, mit Zusatz – und freie Ges
     equal(D("todesminen ab Brücke").name, "Die Todesminen")
     equal(D("Scharlachrotes Kloster: Friedhof").min, 28)
     equal(D("Zul'Farrak").max, 54)
+    equal(D("Onyxia-Vorquest: Windsor (BRD)").min, 50)
+    equal(D("Onyxia-Vorquest: Windsor ab 21 Uhr").min, 50)
+    equal(D("Schwarzfelstiefen").min, 52)
     equal(D("Hogger"), nil)
     equal(D("PvP Alterac"), nil)
     equal(D(""), nil)
@@ -58,7 +61,7 @@ test("Knopf „Dungeons“ öffnet die Liste, ein Klick trägt den Dungeon ein",
     check(not p.pickMenu:IsShown(), "Liste ist schon offen")
     p.pick:Click()
     check(p.pickMenu:IsShown(), "Liste öffnet nicht")
-    equal(#p.pickMenu.rows, 31)
+    equal(#p.pickMenu.rows, 32)
     local zeile
     for _, row in ipairs(p.pickMenu.rows) do
         if row.dungeon.name == "Gnomeregan" then zeile = row end

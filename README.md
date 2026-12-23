@@ -425,6 +425,11 @@ Unter **Gilde » Auswertung** (oder `/ea auswertung`) lässt sich die Gilde filt
 - **Text an mehrere** (nur Gildenleitung, Offiziere und der Rang „Raidleitung“, auch mit Twinks): Spieler anhaken oder „Online anhaken“, dann „Anschreiben“. Der Text geht einzeln als Flüsternachricht raus, alle 1,5 Sekunden eine, an höchstens 40 Spieler, die gerade online sind; `{name}` wird zum Vornamen. Anhalten geht jederzeit, zwischen zwei Texten liegt mindestens eine Minute.
 
 ## Erste Schritte
+## Heldenstunde
+Der feste Dungeon-Treff ab Stufe 58 (Mo, Mi, Fr und So um 21:00) steht im Reiter **Gruppen » Offene Gruppen** ganz oben, sobald der Termin auf der Webseite angelegt ist (24 Stunden vorher). Ein Klick zeigt rechts, wer in welcher Rolle dabei ist und welche Dungeons gewünscht sind; stehen die Gruppen fest, kommt die eigene zuerst, danach die übrigen. Anmelden geht im Discord oder auf der Webseite – der Link steht unten zum Kopieren. Die Daten kommen wie die Discord-Suchen über die Abgleich-App und sind so aktuell wie der angezeigte Stand.
+
+Für die Einstimmung auf Onyxias Hort gibt es in der Dungeonliste den Eintrag **„Onyxia-Vorquest: Windsor (BRD)“** – genauso wie bei `/gruppe` im Discord.
+
 ## Willst du raiden?
 Das Addon fragt jeden Spieler einmal, sobald er einen Charakter auf Stufe 60 hat – 45 Sekunden nach dem Einloggen oder 30 Sekunden nach dem Aufstieg auf 60 (nicht im Kampf und nicht in einer Instanz): **Ja, gern**, **Ab und zu** oder **Eher nicht**. Wer das Fenster ohne Antwort schließt, wird nicht noch einmal gefragt. Mit der Einstellung „Ruhig“ (oder „Mit Stufe 60 einmal fragen: Willst du raiden?“ aus) kommt statt des Fensters eine Zeile im Chat. Ändern, nachholen oder zurücknehmen geht unter **Gilde » Spielzeiten**. Die Antwort gilt für den Spieler mit allen Charakteren, steht im Tooltip der Gildenliste und lässt sich unter **Gilde » Auswertung** filtern („Raiden“) und auszählen. Wer den früheren Reiter „Raidwünsche“ ausgefüllt hatte, hat damit schon geantwortet; Tage und Startzeiten fragt das Addon nicht mehr ab, die Raidzeiten stehen fest.
 

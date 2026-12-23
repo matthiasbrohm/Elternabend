@@ -9,6 +9,11 @@
 --   LFGWEB  Stand ID Dungeon Start Dauer Ersteller Tank Heiler DD Hinweis Quelle   (Gilde; Antwort auf LFGQ per Flüstern)
 --   LFGWEBSTAND  Stand   – kommt vor den Suchen, auch wenn es gerade keine gibt: So weiß jeder, wie aktuell die
 --                Liste ist, und Suchen aus einem älteren Schnappschuss (im Discord inzwischen geschlossen) verschwinden.
+-- Im selben Text steht auch die Heldenstunde (fester Dungeon-Treff ab Stufe 58, Mo/Mi/Fr/So 21:00):
+--           held;ID;Start;Dauer in Minuten;ab Stufe;Stand (offen, gruppen = Gruppen stehen, abgesagt);Wünsche
+--           heldg;ID;Nr;Dungeon;was noch fehlt
+--           heldp;ID;Charakter;Klasse;Rolle;kann auch;Gruppe (0 = keine);Rolle in der Gruppe;z = dabei, v = vielleicht
+--   HELD    in Stücken: Stand, dann diese Zeilen, getrennt durch „~“
 -- Es ist ein Schnappschuss: Stand ist der letzte Abgleich der App. Melden geht nur im Discord oder auf der
 -- Webseite. Suchen verschwinden 30 Minuten nach dem Start oder wenn der Schnappschuss älter als 6 Stunden ist.
 local _, ns = ...
@@ -20,7 +25,7 @@ local LATE = 30 * 60      -- so lange nach dem Start stehen Suchen noch da
 local OLD = 6 * 3600      -- ältere Schnappschüsse zählen nicht mehr
 
 local function Clean(s, max)
-    s = tostring(s or ""):gsub("[\t\r\n|;]", " ")
+    s = tostring(s or ""):gsub("[\t\r\n|;~]", " ")
     s = s:gsub("[\240-\244][\128-\191][\128-\191][\128-\191]", "") -- Emojis aus Discord-Namen: kennt die Schrift des Spiels nicht
     s = strtrim(s)
     if max and #s > max then s = s:sub(1, max):gsub("[\192-\255][\128-\191]*$", "") end
@@ -43,6 +48,68 @@ function WG.Parse(text)
         end
     end
     return snap, list
+end
+
+-- Heldenstunde ------------------------------------------------------------------------------
+-- Zeilen der Webseite: liefert die Termine und dieselben Zeilen gesäubert zum Weitergeben
+local ROLE = { tank = true, heal = true, dd = true }
+function WG.ParseHeroes(text)
+    local list, byId, raw = {}, {}, {}
+    for line in tostring(text or ""):gmatch("[^\n~]+") do
+        local f = {}
+        for field in (line .. ";"):gmatch("([^;]*);") do f[#f + 1] = Clean(field, 160) end
+        local ok
+        if f[1] == "held" and f[2] ~= "" and tonumber(f[3]) then
+            local e = { held = true, id = f[2], start = tonumber(f[3]), duration = tonumber(f[4]) or 180, level = tonumber(f[5]) or 58,
+                state = f[6] or "offen", wishes = f[7] or "", people = {}, groups = {} }
+            byId[e.id] = e
+            list[#list + 1] = e
+            ok = true
+        elseif f[1] == "heldg" and byId[f[2]] and tonumber(f[3]) then
+            byId[f[2]].groups[tonumber(f[3])] = { nr = tonumber(f[3]), what = f[4] or "", missing = f[5] or "", people = {} }
+            ok = true
+        elseif f[1] == "heldp" and byId[f[2]] and (f[3] or "") ~= "" and ROLE[f[5]] then
+            local e = byId[f[2]]
+            local m = { name = f[3], class = f[4] or "", role = f[5], also = f[6] or "", group = tonumber(f[7]) or 0,
+                as = ROLE[f[8]] and f[8] or f[5], maybe = f[9] == "v" }
+            e.people[#e.people + 1] = m
+            if e.groups[m.group] then table.insert(e.groups[m.group].people, m) end
+            ok = true
+        end
+        if ok then raw[#raw + 1] = table.concat(f, ";") end
+    end
+    return list, table.concat(raw, "~")
+end
+
+function WG:SetHeroes(snap, list)
+    if not snap or snap < (self.heroStand or 0) then return false end
+    self.heroStand, self.heroes = snap, list
+    return true
+end
+
+-- Kommende und laufende Heldenstunden
+function WG:Heroes()
+    local now, out = time(), {}
+    if self.heroStand and now - self.heroStand <= OLD then
+        for _, e in ipairs(self.heroes or {}) do
+            if now < e.start + e.duration * 60 then
+                e.snap = self.heroStand
+                out[#out + 1] = e
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.start < b.start end)
+    return out
+end
+
+-- Wie viele sind dabei, und bin ich es (mit irgendeinem Charakter)?
+function WG.HeroCount(e)
+    local n, mine = 0, nil
+    for _, m in ipairs(e.people) do
+        if not m.maybe then n = n + 1 end
+        if not mine and ns.Board:IsMePerson(m.name) then mine = m end
+    end
+    return n, mine
 end
 
 -- Neuester bekannter Schnappschuss (eigener oder von anderen); ältere Suchen fallen weg
@@ -103,7 +170,9 @@ function WG:Load()
     if type(d) ~= "table" then return end
     local snap, list = WG.Parse(d.gruppen)
     if not snap or time() - snap > OLD then return end
-    self.own = { snap = snap, list = list }
+    local heroes, raw = WG.ParseHeroes(d.gruppen)
+    self.own = { snap = snap, list = list, heroes = raw }
+    self:SetHeroes(snap, heroes)
     self:SetStand(snap)
     for _, e in ipairs(list) do self:Store(e, snap) end
     ns:Fire("GROUPS_UPDATE")
@@ -119,6 +188,18 @@ function WG:Share(channel, target)
                 e.need.tank, e.need.heal, e.need.dd, e.note, e.source }, "\t"), channel or "GUILD", target, true)
         end
     end
+    -- Auch leer senden: So verschwindet eine Heldenstunde, die es auf der Webseite nicht mehr gibt
+    ns.Comm:SendLarge("HELD", self.own.snap .. "~" .. self.own.heroes, channel or "GUILD", target)
+end
+
+ns.Comm.handlers.HELD = function(sender, parts)
+    if not ns.Members:Find(sender) then return end
+    local data = ns.Comm:Assemble(sender, parts)
+    if not data then return end
+    local snap, rest = data:match("^(%d+)~(.*)$")
+    snap = tonumber(snap)
+    if not snap or snap > time() + 3600 or time() - snap > OLD then return end
+    if WG:SetHeroes(snap, (WG.ParseHeroes(rest))) then ns:Fire("GROUPS_UPDATE") end
 end
 
 ns.Comm.handlers.LFGWEB = function(sender, parts)
