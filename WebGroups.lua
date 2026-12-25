@@ -13,6 +13,8 @@
 --           held;ID;Start;Dauer in Minuten;ab Stufe;Stand (offen, gruppen = Gruppen stehen, abgesagt);Wünsche
 --           heldg;ID;Nr;Dungeon;was noch fehlt
 --           heldp;ID;Charakter;Klasse;Rolle;kann auch;Gruppe (0 = keine);Rolle in der Gruppe;z = dabei, v = vielleicht
+--           heldk;Dauer in Minuten;ab Stufe;Starts der nächsten Wochen mit Komma;davon abgesagt (für den Kalender)
+--           weekly;ID;Start;Ende;Name;Ziel 1;Ziel 2;Ziel 3;Tipp   (Weekly der Woche, Ziel = „Dungeon: Boss – Gegenstand“)
 --   HELD    in Stücken: Stand, dann diese Zeilen, getrennt durch „~“
 -- Es ist ein Schnappschuss: Stand ist der letzte Abgleich der App. Melden geht nur im Discord oder auf der
 -- Webseite. Suchen verschwinden 30 Minuten nach dem Start oder wenn der Schnappschuss älter als 6 Stunden ist.
@@ -55,9 +57,10 @@ end
 local ROLE = { tank = true, heal = true, dd = true }
 function WG.ParseHeroes(text)
     local list, byId, raw = {}, {}, {}
+    local cal = { weekly = {}, held = {} } -- für den Kalender
     for line in tostring(text or ""):gmatch("[^\n~]+") do
         local f = {}
-        for field in (line .. ";"):gmatch("([^;]*);") do f[#f + 1] = Clean(field, 160) end
+        for field in (line .. ";"):gmatch("([^;]*);") do f[#f + 1] = Clean(field, 260) end
         local ok
         if f[1] == "held" and f[2] ~= "" and tonumber(f[3]) then
             local e = { held = true, id = f[2], start = tonumber(f[3]), duration = tonumber(f[4]) or 180, level = tonumber(f[5]) or 58,
@@ -75,15 +78,27 @@ function WG.ParseHeroes(text)
             e.people[#e.people + 1] = m
             if e.groups[m.group] then table.insert(e.groups[m.group].people, m) end
             ok = true
+        elseif f[1] == "weekly" and f[2] ~= "" and tonumber(f[3]) and tonumber(f[4]) and (f[5] or "") ~= "" then
+            cal.weekly[#cal.weekly + 1] = { id = f[2], start = tonumber(f[3]), finish = tonumber(f[4]), name = f[5],
+                goals = { f[6], f[7], f[8] }, tip = f[9] or "" }
+            ok = true
+        elseif f[1] == "heldk" and f[4] then
+            local off = {}
+            for s in (f[5] or ""):gmatch("%d+") do off[s] = true end
+            for s in f[4]:gmatch("%d+") do
+                cal.held[#cal.held + 1] = { start = tonumber(s), dur = tonumber(f[2]) or 180, level = tonumber(f[3]) or 58, off = off[s] }
+            end
+            ok = true
         end
         if ok then raw[#raw + 1] = table.concat(f, ";") end
     end
-    return list, table.concat(raw, "~")
+    return list, table.concat(raw, "~"), cal
 end
 
-function WG:SetHeroes(snap, list)
+function WG:SetHeroes(snap, list, cal)
     if not snap or snap < (self.heroStand or 0) then return false end
     self.heroStand, self.heroes = snap, list
+    if cal then ns.Calendar:SetWeb(snap, cal) end
     return true
 end
 
@@ -170,9 +185,9 @@ function WG:Load()
     if type(d) ~= "table" then return end
     local snap, list = WG.Parse(d.gruppen)
     if not snap or time() - snap > OLD then return end
-    local heroes, raw = WG.ParseHeroes(d.gruppen)
+    local heroes, raw, cal = WG.ParseHeroes(d.gruppen)
     self.own = { snap = snap, list = list, heroes = raw }
-    self:SetHeroes(snap, heroes)
+    self:SetHeroes(snap, heroes, cal)
     self:SetStand(snap)
     for _, e in ipairs(list) do self:Store(e, snap) end
     ns:Fire("GROUPS_UPDATE")
@@ -199,7 +214,8 @@ ns.Comm.handlers.HELD = function(sender, parts)
     local snap, rest = data:match("^(%d+)~(.*)$")
     snap = tonumber(snap)
     if not snap or snap > time() + 3600 or time() - snap > OLD then return end
-    if WG:SetHeroes(snap, (WG.ParseHeroes(rest))) then ns:Fire("GROUPS_UPDATE") end
+    local heroes, _, cal = WG.ParseHeroes(rest)
+    if WG:SetHeroes(snap, heroes, cal) then ns:Fire("GROUPS_UPDATE") end
 end
 
 ns.Comm.handlers.LFGWEB = function(sender, parts)

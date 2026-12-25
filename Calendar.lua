@@ -3,6 +3,8 @@
 -- Zeigt in einer Monatsansicht:
 --   * Raidtermine aus dem Raidplaner der Webseite (ein Offizier fügt sie ein, das Addon
 --     verteilt sie an alle in der Gilde – wie bei der Pinnwand ohne eigenen Server)
+--   * Heldenstunde (fester Dungeon-Treff) und die Weekly der Woche von der Webseite – sie kommen mit
+--     den Discord-Suchen über die Abgleich-App (WebGroups.lua) und bleiben gespeichert
 --   * Ereignisse aus Blizzards Ingame-Kalender: Dunkelmond-Jahrmarkt, „Zu den Waffen“
 --     (PvP-Bonus auf einem Schlachtfeld), sonstige Feiertage, Gildenereignisse
 --
@@ -20,12 +22,14 @@ ns.Calendar = Cal
 
 Cal.KINDS = {
     raid = { label = "Raids", color = "goldBright" },
+    held = { label = "Heldenstunde", color = "blue" },
+    weekly = { label = "Weekly (ab 60)", color = "orange" },
     dmf = { label = "Dunkelmond-Jahrmarkt", color = "purple" },
     pvp = { label = "Zu den Waffen (PvP)", color = "red" },
     guild = { label = "Gildenkalender", color = "green" },
     other = { label = "Weitere Feiertage", color = "muted" },
 }
-Cal.ORDER = { "raid", "dmf", "pvp", "guild", "other" }
+Cal.ORDER = { "raid", "held", "weekly", "dmf", "pvp", "guild", "other" }
 
 local function DB() return ns.db.calendar end
 
@@ -67,6 +71,38 @@ end
 function Cal:Raids()
     if not ns.Info:AtHome() then return {} end
     return DB().raids.list
+end
+
+-- Heldenstunden und Weekly von der Webseite. Ein neuerer Stand ersetzt alles Kommende und Laufende;
+-- Vergangenes bleibt 40 Tage stehen, damit der Monat beim Zurückschauen nicht leer wird.
+function Cal:SetWeb(snap, cal)
+    local old = DB().web or {}
+    if snap < (old.snap or 0) then return end
+    local now = time()
+    local web = { snap = snap, weekly = {}, held = {} }
+    for _, w in ipairs(old.weekly or {}) do
+        if w.finish <= now and w.finish > now - 40 * 86400 then table.insert(web.weekly, w) end
+    end
+    for _, h in ipairs(old.held or {}) do
+        if h.start + h.dur * 60 <= now and h.start > now - 40 * 86400 then table.insert(web.held, h) end
+    end
+    for _, w in ipairs(cal.weekly) do if w.finish > now then table.insert(web.weekly, w) end end
+    for _, h in ipairs(cal.held) do if h.start + h.dur * 60 > now then table.insert(web.held, h) end end
+    DB().web = web
+    ns:Fire("CALENDAR_UPDATE")
+end
+
+function Cal:Web(key)
+    if not ns.Info:AtHome() then return {} end
+    return DB().web and DB().web[key] or {}
+end
+
+-- Die Weekly, die gerade läuft (oder nil, solange sie auf der Webseite niemand ausgewählt hat)
+function Cal:Weekly()
+    local now = time()
+    for _, w in ipairs(self:Web("weekly")) do
+        if w.start <= now and now < w.finish then return w end
+    end
 end
 
 -- Offizier fügt den Export aus dem Raidplaner ein
@@ -276,6 +312,28 @@ function Cal:Month(year, month)
         days[d] = {}
         for _, e in ipairs(list) do table.insert(days[d], e) end
     end
+    local function Add(t, e)
+        if t.year ~= year or t.month ~= month then return end
+        days[t.day] = days[t.day] or {}
+        table.insert(days[t.day], 1, e)
+    end
+    -- Weekly: läuft von Mittwoch 5 Uhr bis Mittwoch 5 Uhr, letzter Spieltag ist also Dienstag. In der Tagesansicht
+    -- steht sie an jedem Tag, in den Monatskästchen nur am ersten, am letzten und heute (quiet = nicht im Kästchen).
+    local today = date("%Y%m%d")
+    for _, w in ipairs(self:Web("weekly")) do
+        local t = date("*t", w.start)
+        local last = date("%Y%m%d", w.finish - 12 * 3600)
+        for i = 0, 7 do
+            local noon = time({ year = t.year, month = t.month, day = t.day + i, hour = 12 })
+            local day = date("%Y%m%d", noon)
+            if day > last then break end
+            Add(date("*t", noon), { kind = "weekly", title = w.name, start = w.start, finish = w.finish, weekly = w,
+                last = day == last, quiet = i > 0 and day ~= last and day ~= today })
+        end
+    end
+    for _, h in ipairs(self:Web("held")) do
+        Add(date("*t", h.start), { kind = "held", title = "Heldenstunde", start = h.start, held = h })
+    end
     for _, r in ipairs(self:Raids()) do
         local t = date("*t", r.start)
         if t.year == year and t.month == month then
@@ -295,6 +353,8 @@ function Cal:Short(e)
     if e.kind == "dmf" then return "Jahrmarkt" end
     if e.kind == "pvp" then return (e.title:gsub("^Zu den Waffen: ", "PvP: "):gsub("^Call to Arms: ", "PvP: ")) end
     if e.kind == "raid" then return date("%H:%M", e.start) .. " " .. e.title end
+    if e.kind == "held" then return date("%H:%M", e.start) .. (e.held.off and " fällt aus" or " Heldenstunde") end
+    if e.kind == "weekly" then return (e.last and "Weekly endet" or "Weekly") .. ": " .. e.title end
     if e.kind == "guild" and e.start then return date("%H:%M", e.start) .. " " .. e.title end
     return e.title
 end
@@ -311,6 +371,8 @@ function Cal:Summary()
             table.insert(running, self:Short(e) .. (e.finish and (" bis " .. date("%d.%m.", e.finish)) or ""))
         end
     end
+    local weekly = self:Weekly()
+    if weekly then table.insert(running, "Weekly " .. weekly.name .. " bis " .. date("%d.%m. %H:%M", weekly.finish)) end
     local nextRaid
     for _, r in ipairs(self:Raids()) do
         if r.start + (r.dur or 120) * 60 > now and r.status ~= "abgesagt" then nextRaid = r break end

@@ -352,12 +352,16 @@ Die Raid-Übersicht hat eine Spalte **Lagerfeuer**: wie viele Lagerfeuer-Buffs j
 Der Reiter **Kalender** (`/ea kalender`) zeigt einen Monat auf einen Blick, ein Klick auf einen Tag zeigt die Einzelheiten rechts daneben:
 
 - **Raids** aus dem Raidplaner der Webseite – mit Uhrzeit, Dauer und Zusagen.
+- **Heldenstunde** – die Termine der nächsten drei Wochen; am Tag selbst steht dabei, wie viele angemeldet sind.
+- **Weekly** – die Stufe-60-Wochenquest von Pix Xizzix mit Dungeons, Bossen und Gegenständen, sobald die Gildenleitung sie auf der Webseite ausgewählt hat. Im Monat steht sie am ersten und letzten Tag und heute, in der Tagesansicht an jedem Tag.
 - **Dunkelmond-Jahrmarkt** – von wann bis wann und, soweit der Ingame-Kalender es verrät, wo er steht.
 - **Zu den Waffen** – das PvP-Wochenende mit dem Bonus-Schlachtfeld.
 - **Gildenkalender** – Ereignisse, die jemand in Blizzards Gildenkalender eingetragen hat.
 - **Weitere Feiertage** wie Schlotternächte oder der Angelwettbewerb.
 
-Jede Art lässt sich unten rechts ein- und ausblenden. Im Start-Reiter steht, ob gerade Jahrmarkt oder PvP-Wochenende ist und wann der nächste Raid beginnt; die Raid-Erinnerung kurz vor dem Start gilt auch für diese Termine.
+Jede Art lässt sich unten rechts ein- und ausblenden. Im Start-Reiter steht, ob gerade Jahrmarkt oder PvP-Wochenende ist, welche Weekly läuft und wann der nächste Raid beginnt; die Raid-Erinnerung kurz vor dem Start gilt auch für diese Termine.
+
+Heldenstunde und Weekly kommen wie die Discord-Suchen über die Abgleich-App und werden an die Gilde weitergegeben; niemand muss etwas einfügen.
 
 **Raidtermine ins Spiel holen:** Ein Offizier öffnet auf `gilde-elternabend.de/raidplaner.php` (mit Offizierspasswort) den Bereich „Termine fürs Addon“, kopiert den Text und fügt ihn im Kalender mit **Raidtermine einfügen** ein. Das Addon schickt die Termine an alle in der Gilde; wer später einloggt, holt sie sich von einem anderen Mitglied. Angenommen werden nur Termine von Offizieren, die neueren gewinnen.
 

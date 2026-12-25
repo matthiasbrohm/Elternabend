@@ -3682,9 +3682,9 @@ end
 local MONTHS = { "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
     "September", "Oktober", "November", "Dezember" }
 local WEEKDAYS = { "Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag" }
-local KIND_HEX = { raid = "goldBright", dmf = "ffc79bf2", pvp = "red", guild = "green", other = "muted" }
+local KIND_HEX = { raid = "goldBright", held = "ff8fc4ff", weekly = "orange", dmf = "ffc79bf2", pvp = "red", guild = "green", other = "muted" }
 local KIND_RGB = {
-    raid = T.colors.goldBright, dmf = { 0.78, 0.61, 0.95 }, pvp = { 0.95, 0.45, 0.40 },
+    raid = T.colors.goldBright, held = { 0.56, 0.77, 1 }, weekly = { 1, 0.70, 0.35 }, dmf = { 0.78, 0.61, 0.95 }, pvp = { 0.95, 0.45, 0.40 },
     guild = { 0.55, 0.85, 0.50 }, other = { 0.78, 0.745, 0.678 },
 }
 
@@ -3781,7 +3781,7 @@ function UI:CreateCalendarPanel()
 
     local sf = T.Scroll(side)
     sf:SetPoint("TOPLEFT", 16, -56)
-    sf:SetPoint("BOTTOMRIGHT", -12, 168)
+    sf:SetPoint("BOTTOMRIGHT", -12, 194)
     p.detail = T.Text(sf.content, "small")
     p.detail:SetPoint("TOPLEFT")
     p.detail:SetPoint("RIGHT", sf.content, "RIGHT", -6, 0)
@@ -3790,8 +3790,8 @@ function UI:CreateCalendarPanel()
 
     local line = side:CreateTexture(nil, "ARTWORK")
     line:SetHeight(1)
-    line:SetPoint("BOTTOMLEFT", 16, 160)
-    line:SetPoint("BOTTOMRIGHT", -16, 160)
+    line:SetPoint("BOTTOMLEFT", 16, 186)
+    line:SetPoint("BOTTOMRIGHT", -16, 186)
     line:SetColorTexture(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3], 0.25)
 
     local fk = T.Text(side, "kicker")
@@ -3836,6 +3836,27 @@ function UI:CreateCalendarPanel()
             table.insert(out, T.Hex("cream", r.name) .. (r.status == "abgesagt" and ("  " .. T.Hex("red", "abgesagt")) or ""))
             local slots = (r.slots or 0) > 0 and (" von " .. r.slots) or ""
             table.insert(out, (r.yes or 0) .. slots .. " Zusagen  ·  Anmelden im Raidplaner auf " .. ns.WEBSITE)
+        elseif e.kind == "held" then
+            local h = e.held
+            table.insert(out, T.Hex(hex, "Heldenstunde  ·  " .. date("%H:%M", h.start) .. " – " .. date("%H:%M Uhr", h.start + h.dur * 60))
+                .. (h.off and ("  " .. T.Hex("red", "fällt aus")) or ""))
+            if not h.off then
+                table.insert(out, "Dungeon-Treff ab Stufe " .. h.level .. ", ohne Platzgrenze.")
+                local now
+                for _, x in ipairs(ns.WebGroups:Heroes()) do if x.start == h.start then now = x end end
+                if now then
+                    table.insert(out, T.Hex("cream", ns.WebGroups.HeroCount(now) .. " dabei") .. "  ·  mehr unter Gruppen » Offene Gruppen")
+                end
+                table.insert(out, T.Hex("dim", "Anmelden im Discord oder auf " .. ns.WEBSITE .. ", ab 24 Stunden vorher."))
+            end
+        elseif e.kind == "weekly" then
+            local w = e.weekly
+            table.insert(out, T.Hex(hex, "Weekly ab Stufe 60  ·  bis " .. date("%d.%m. %H:%M Uhr", w.finish)))
+            table.insert(out, T.Hex("cream", "Gefragt: " .. w.name))
+            for _, goal in ipairs(w.goals) do if goal ~= "" then table.insert(out, "– " .. goal) end end
+            table.insert(out, "Vorher annehmen: Pix Xizzix, Beutebucht (28.4, 75.8)")
+            if w.tip ~= "" then table.insert(out, T.Hex("dim", w.tip)) end
+            if e.last then table.insert(out, T.Hex("red", "Letzter Tag – heute noch abgeben!")) end
         else
             local head = Cal.KINDS[e.kind].label
             if e.kind == "pvp" or e.kind == "other" or e.kind == "guild" then head = e.title end
@@ -3881,7 +3902,7 @@ function UI:CreateCalendarPanel()
                 cell.num:SetFontObject(isToday and T.fonts.value or T.fonts.small)
                 local shown = {}
                 for _, e in ipairs(days[d] or {}) do
-                    if Cal:Shown(e.kind) then table.insert(shown, e) end
+                    if Cal:Shown(e.kind) and not e.quiet then table.insert(shown, e) end
                 end
                 for l = 1, 3 do
                     local slot, e = cell.lines[l], shown[l]
