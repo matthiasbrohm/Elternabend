@@ -292,3 +292,57 @@ test("Gildenbank: /ea holen öffnet das Fenster von Hand oder sagt, warum nicht"
     check(f and f:IsShown(), "Fenster fehlt")
     noErrors(officer)
 end)
+
+-- Eine Anfrage von Beta Lux, die vor so vielen Tagen zuletzt geändert wurde
+local function Alt(w, id, st, days)
+    local t = w.env.time() - days * 86400
+    return { kind = "R", id = id, who = "Beta Lux", created = t - 60, updated = t, item = "item:8170", name = "Rote Wolltasche",
+        quality = 1, qty = 2, note = "", st = st, by = "Anna Sturmwind" }
+end
+
+test("Gildenbank: „ist unterwegs zu dir“ kommt nach dem Aufräumen nicht bei jedem Einloggen wieder", function()
+    local member = Welt("Beta Lux")
+    local B = member.ns.GuildBank
+    -- frisch verschickt: einmal melden, auch wenn der Datensatz noch einmal kommt
+    local fresh = B:Serialize(Alt(member, "neu1", "versandt", 1))
+    B:Receive(fresh)
+    seen(member, "print", "2x Rote Wolltasche ist unterwegs zu dir")
+    member:clear()
+    B:Receive(fresh)
+    notSeen(member, "print", "unterwegs zu dir")
+    -- nach dem nächsten Einloggen auch nicht
+    member = login({ guild = "Elternabend", name = "Beta", surname = "Lux", db = member.env.ElternabendDB })
+    B = member.ns.GuildBank
+    B:Receive(fresh)
+    notSeen(member, "print", "unterwegs zu dir")
+    -- längst erledigt, ein anderes Addon hat es noch: weder melden noch wieder aufnehmen
+    B:Receive(B:Serialize(Alt(member, "alt1", "versandt", 15)))
+    notSeen(member, "print", "unterwegs zu dir")
+    equal(member.ns.db.guildbank.records.alt1, nil)
+    noErrors(member)
+end)
+
+test("Gildenbank: Abgelaufenes wird beim Abgleich weder angeboten noch verschickt noch angefordert", function()
+    local w = Welt("Anna Sturmwind")
+    local B, recs = w.ns.GuildBank, w.ns.db.guildbank.records
+    recs.alt1 = Alt(w, "alt1", "versandt", 15)
+    recs.alt2 = Alt(w, "alt2", "neu", 31)
+    recs.offen = Alt(w, "offen", "neu", 20)
+    check(not B:Inventory():find("alt", 1, true), B:Inventory())
+    check(B:Inventory():find("offen", 1, true), "offene Anfrage fehlt")
+    w:clear()
+    B:AnswerRequest("Beta Lux", "abc#")
+    w:advance(20)
+    seen(w, "comm", "BNKN .*R%^offen")
+    notSeen(w, "comm", "R%^alt")
+    -- aufgeräumt: nicht wieder anfordern, auch wenn es jemand mit älterem Addon noch anbietet
+    B:Prune()
+    equal(recs.alt1, nil)
+    equal(recs.alt2, nil)
+    check(recs.offen, "offene Anfrage gelöscht")
+    w:clear()
+    B:AnswerRequest("Beta Lux", "def#alt1:1;alt2:2;offen:" .. B:Digest(recs.offen))
+    w:advance(20)
+    notSeen(w, "comm", "BNKW")
+    noErrors(w)
+end)
