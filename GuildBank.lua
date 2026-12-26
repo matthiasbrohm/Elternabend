@@ -17,7 +17,7 @@
 --     stand: neu / frei / abgelehnt / versandt / zurueck; von = wer zuletzt entschieden hat
 local _, ns = ...
 
-local Bank = { recent = {}, answered = {}, notified = {}, live = {} }
+local Bank = { recent = {}, answered = {}, notified = {}, live = {}, gone = {} }
 ns.GuildBank = Bank
 
 local KEEP_OPEN_DAYS = 30      -- offene Anfragen
@@ -166,6 +166,14 @@ function Bank:Parse(data)
         r.name, r.note = Clean(r.name, 120), Clean(r.note, NOTE_MAX)
         return r
     end
+end
+
+-- Abgelaufene Anfragen: werden gelöscht, nicht mehr verteilt und nicht mehr angenommen. Sonst bringt sie der
+-- nächste Abgleich von jemandem zurück, der sie noch hat, und der Hinweis dazu käme nach jedem Einloggen wieder.
+function Bank:Expired(r)
+    if r.kind ~= "R" then return false end
+    local keep = OPEN_STATES[r.st] and KEEP_OPEN_DAYS or KEEP_DONE_DAYS
+    return Now() - r.updated > keep * 86400
 end
 
 -- Zusammenführen -------------------------------------------------------------------------------------
@@ -600,6 +608,10 @@ function Bank:Receive(data)
     if not self:Open() then return end
     local r = self:Parse(data)
     if not r then return end
+    if self:Expired(r) then
+        self.gone[r.id] = true -- in dieser Sitzung nicht noch einmal anfordern
+        return
+    end
     self.recent[r.id] = { digest = Hash(data), at = GetTime() }
     if self:Merge(r, true) then
         self:CheckNews(DB().records[r.id])
@@ -609,7 +621,9 @@ end
 
 function Bank:Inventory()
     local parts = {}
-    for id, r in pairs(DB().records) do table.insert(parts, id .. ":" .. self:Digest(r)) end
+    for id, r in pairs(DB().records) do
+        if not self:Expired(r) then table.insert(parts, id .. ":" .. self:Digest(r)) end
+    end
     return table.concat(parts, ";")
 end
 
@@ -627,11 +641,11 @@ function Bank:AnswerRequest(sender, data)
     for id, digest in inv:gmatch("([^:;]+):([^;]+)") do theirs[id] = digest end
     local send, want = {}, {}
     for id, r in pairs(DB().records) do
-        if theirs[id] ~= self:Digest(r) then table.insert(send, id) end
+        if not self:Expired(r) and theirs[id] ~= self:Digest(r) then table.insert(send, id) end
     end
     for id, digest in pairs(theirs) do
         local r = DB().records[id]
-        if not r or self:Digest(r) ~= digest then table.insert(want, id) end
+        if not self.gone[id] and (not r or self:Digest(r) ~= digest) then table.insert(want, id) end
     end
     if #send == 0 and #want == 0 then return end
     local asked = GetTime()
@@ -654,7 +668,7 @@ function Bank:SendWanted(list)
     if not self:Open() then return end
     for id in (list or ""):gmatch("[^;]+") do
         local r = DB().records[id]
-        if r then
+        if r and not self:Expired(r) then
             local rc = self.recent[id]
             if not (rc and GetTime() - rc.at < 30 and rc.digest == self:Digest(r)) then self:Broadcast(r) end
         end
@@ -679,11 +693,10 @@ end
 
 -- Aufräumen ---------------------------------------------------------------------------------------------------
 function Bank:Prune()
-    local now = Now()
     for id, r in pairs(DB().records) do
-        if r.kind == "R" then
-            local keep = OPEN_STATES[r.st] and KEEP_OPEN_DAYS or KEEP_DONE_DAYS
-            if now - r.updated > keep * 86400 then DB().records[id] = nil end
+        if self:Expired(r) then
+            DB().records[id] = nil
+            self.gone[id] = true
         end
     end
 end
