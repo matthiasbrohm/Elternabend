@@ -64,7 +64,7 @@ test("Knopf „Dungeons“ öffnet die Liste, ein Klick trägt den Dungeon ein",
     equal(#p.pickMenu.rows, 32)
     local zeile
     for _, row in ipairs(p.pickMenu.rows) do
-        if row.dungeon.name == "Gnomeregan" then zeile = row end
+        if row.item.name == "Gnomeregan" then zeile = row end
     end
     zeile:Click()
     equal(p.what:GetText(), "Gnomeregan")
@@ -117,7 +117,7 @@ test("Obere Schwarzfelsspitze: in der Liste, Wahl setzt die Zehnergruppe – ohn
     local p = Panel(w)
     local function Waehle(name)
         p.pick:Click()
-        for _, row in ipairs(p.pickMenu.rows) do if row.dungeon.name == name then row:Click() end end
+        for _, row in ipairs(p.pickMenu.rows) do if row.item.name == name then row:Click() end end
     end
     w.ns.db.groups.myRole = "heal"
     Waehle("Obere Schwarzfelsspitze")

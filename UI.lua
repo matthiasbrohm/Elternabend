@@ -4511,21 +4511,21 @@ function UI:CreateGroupsPanel()
         end
         if g.web then
             -- Suche aus Discord oder Dungeonfinder (Schnappschuss der Mac-App)
-            GameTooltip:AddLine(g.what .. "  ·  " .. ns.WebGroups.When(g))
-            GameTooltip:AddLine("Von " .. g.by .. "  ·  gesucht: " .. G.NeedText(g.need), 1, 1, 1)
+            GameTooltip:AddLine(G.Title(g) .. "  ·  " .. ns.WebGroups.When(g))
+            GameTooltip:AddLine("Von " .. g.by .. "  ·  gesucht: " .. G.NeedOf(g), 1, 1, 1)
             if g.note ~= "" then GameTooltip:AddLine("„" .. g.note .. "“", 1, 1, 1, true) end
             GameTooltip:AddLine("Diese Suche steht im Discord bzw. im Dungeonfinder der Webseite – melden kannst du dich nur dort.", 0.84, 0.69, 0.35, true)
             GameTooltip:AddLine("Stand " .. date("%H:%M", g.snap) .. " Uhr – inzwischen kann sie schon voll sein.", 0.6, 0.6, 0.6, true)
             GameTooltip:Show()
             return
         end
-        GameTooltip:AddLine(ns.ShortName(g.leader) .. ": " .. g.what)
-        GameTooltip:AddLine("Gesucht: " .. G.NeedText(g.need), 1, 1, 1)
+        GameTooltip:AddLine(ns.ShortName(g.leader) .. ": " .. G.Title(g))
+        GameTooltip:AddLine("Gesucht: " .. G.NeedOf(g), 1, 1, 1)
         if g.note ~= "" then GameTooltip:AddLine("„" .. g.note .. "“", 1, 1, 1, true) end
-        local d = G.Dungeon(g.what)
+        local d = G.Target(g)
         if d then
             local fits = G.Fits(d, UnitLevel("player"))
-            GameTooltip:AddLine("Empfohlen: Stufe " .. d.min .. "–" .. d.max .. "  ·  " .. d.zone,
+            GameTooltip:AddLine("Empfohlen: Stufe " .. d.min .. "–" .. d.max .. (d.zone and ("  ·  " .. d.zone) or ""),
                 fits and 0.4 or 0.6, fits and 0.85 or 0.6, fits and 0.4 or 0.6)
         end
         GameTooltip:AddLine("Seit " .. math.floor((GetTime() - g.started) / 60) .. " Minuten", 0.6, 0.6, 0.6)
@@ -4539,7 +4539,7 @@ function UI:CreateGroupsPanel()
             return
         end
         if g.web then
-            ns.Print("„" .. g.what .. "“ (von " .. g.by .. ") – melden kannst du dich im Discord oder im Dungeonfinder: " .. G.WEBSITE)
+            ns.Print("„" .. G.Title(g) .. "“ (von " .. g.by .. ") – melden kannst du dich im Discord oder im Dungeonfinder: " .. G.WEBSITE)
             return
         end
         if button == "RightButton" then
@@ -4586,6 +4586,11 @@ function UI:CreateGroupsPanel()
         p.joinButtons[role] = b
         prev = b
     end
+    -- Beim Questen ist die Rolle egal: ein Knopf statt der drei
+    p.joinQuest = T.Button(p, "Mitkommen", 316)
+    p.joinQuest:SetPoint("BOTTOMLEFT", 0, 40)
+    p.joinQuest:SetScript("OnClick", function() if p.selected then G:Join(p.selected, "dd", p.alt) end end)
+    p.joinQuest:Hide()
     -- Mit welchem Charakter? Wer als Jäger online ist, aber mit seinem Tank mitkommen will, wählt ihn hier –
     -- der Suchende sieht dann „mit Thorin, loggt dafür um“. Klick: nächster Charakter, Rechtsklick: zurück.
     p.altButton = T.Button(p, "", 210)
@@ -4687,88 +4692,135 @@ function UI:CreateGroupsPanel()
     own:SetWidth(OWN_W)
     local inner = OWN_W - 32
     -- Wofür: frei eintragen („Hogger“, „PvP“, „Weltboss“) oder einen Dungeon aus der Liste wählen
-    local PICK_W = 92
-    p.what = T.EditBox(own, inner - PICK_W - 8, "Wofür? Frei eintragen")
+    local PICK_W, ZONE_W = 84, 74
+    p.what = T.EditBox(own, inner - PICK_W - ZONE_W - 12, "Wofür? Frei eintragen")
     p.what:SetPoint("TOPLEFT", 16, -30)
-    p.pick = T.Button(own, "Dungeons", PICK_W)
-    p.pick:SetHeight(26)
-    p.pick:SetPoint("LEFT", p.what, "RIGHT", 8, 0)
-    p.pick:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine("Dungeon wählen")
-        GameTooltip:AddLine("Liste aller Dungeons mit empfohlenem Stufenbereich. Für alles andere – PvP, "
-            .. "Weltboss, Hogger – einfach links hineinschreiben.", 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    p.pick:SetScript("OnLeave", GameTooltip_Hide)
-
-    -- Aufklappliste unter dem Feld: scrollbar, passende Dungeons für die eigene Stufe grün
-    local PICK_ROWS = 12
-    local pickMenu = T.Panel(q)
-    pickMenu:SetFrameStrata("DIALOG")
-    pickMenu:SetPoint("TOPRIGHT", p.pick, "BOTTOMRIGHT", 0, -2)
-    pickMenu:SetSize(inner + 40, 12 + PICK_ROWS * ROW_H) -- etwas breiter als die Karte: lange Namen passen
-    pickMenu:EnableMouse(true)
-    pickMenu:Hide()
-    p.pickMenu = pickMenu
-    local pickSf = T.Scroll(pickMenu)
-    pickSf:SetPoint("TOPLEFT", 6, -6)
-    pickSf:SetPoint("BOTTOMRIGHT", -4, 6)
-    pickSf.content:SetHeight(#G.DUNGEONS * ROW_H)
-    pickMenu.rows = {}
-    for i, d in ipairs(G.DUNGEONS) do
-        local row = CreateFrame("Button", nil, pickSf.content)
-        row:SetHeight(ROW_H)
-        row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
-        row:SetPoint("RIGHT", pickSf.content, "RIGHT")
-        local hl = row:CreateTexture(nil, "HIGHLIGHT")
-        hl:SetAllPoints()
-        hl:SetColorTexture(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3], 0.14)
-        row.level = T.Text(row, "small", "RIGHT")
-        row.level:SetPoint("RIGHT", -4, 0)
-        row.level:SetWidth(44)
-        row.name = T.Text(row, "small")
-        row.name:SetPoint("LEFT", 6, 0)
-        row.name:SetPoint("RIGHT", row.level, "LEFT", -6, 0)
-        row.name:SetWordWrap(false)
-        row.name:SetText(d.name)
-        row.dungeon = d
-        row:SetScript("OnClick", function()
-            pickMenu:Hide()
-            p.what:SetText(d.name)
-            p.what:ClearFocus()
-            -- Gesucht wird die volle Gruppe dieses Dungeons (z. B. 10 in der Oberen Schwarzfelsspitze), ohne den eigenen Platz
-            p:SetNeed(G.Size(d))
-        end)
-        row:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-            GameTooltip:AddLine(d.name)
-            GameTooltip:AddLine(d.zone .. "  ·  empfohlen für Stufe " .. d.min .. "–" .. d.max, 1, 1, 1)
+    local function PickButton(text, width, anchor, title, tip)
+        local b = T.Button(own, text, width)
+        b:SetHeight(26)
+        b:SetPoint("LEFT", anchor, "RIGHT", 6, 0)
+        b:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(title)
+            GameTooltip:AddLine(tip, 1, 1, 1, true)
             GameTooltip:Show()
         end)
-        row:SetScript("OnLeave", GameTooltip_Hide)
-        pickMenu.rows[i] = row
+        b:SetScript("OnLeave", GameTooltip_Hide)
+        return b
     end
+    p.pick = PickButton("Dungeons", PICK_W, p.what, "Dungeon wählen",
+        "Liste aller Dungeons mit empfohlenem Stufenbereich. Für alles andere – PvP, Weltboss, Hogger – einfach links hineinschreiben.")
+    p.pickZone = PickButton("Gebiete", ZONE_W, p.pick, "Gemeinsam questen",
+        "Liste der Questgebiete mit empfohlenem Stufenbereich. Gesucht werden ein bis vier Mitspieler, die Rolle ist egal. "
+        .. "Welche Quests, schreibst du in die Notiz.")
+
+    -- Aufklapplisten unter dem Feld: scrollbar, Passendes für die eigene Stufe grün
+    local PICK_ROWS = 12
+    local function PickMenu(items, onPick, where)
+        local menu = T.Panel(q)
+        menu:SetFrameStrata("DIALOG")
+        menu:SetPoint("TOPRIGHT", p.pickZone, "BOTTOMRIGHT", 0, -2)
+        menu:SetSize(inner + 40, 12 + PICK_ROWS * ROW_H) -- etwas breiter als die Karte: lange Namen passen
+        menu:EnableMouse(true)
+        menu:Hide()
+        menu.scroll = T.Scroll(menu)
+        menu.scroll:SetPoint("TOPLEFT", 6, -6)
+        menu.scroll:SetPoint("BOTTOMRIGHT", -4, 6)
+        menu.scroll.content:SetHeight(#items * ROW_H)
+        menu.rows = {}
+        for i, d in ipairs(items) do
+            local row = CreateFrame("Button", nil, menu.scroll.content)
+            row:SetHeight(ROW_H)
+            local hl = row:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetAllPoints()
+            hl:SetColorTexture(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3], 0.14)
+            row.level = T.Text(row, "small", "RIGHT")
+            row.level:SetPoint("RIGHT", -4, 0)
+            row.level:SetWidth(44)
+            row.name = T.Text(row, "small")
+            row.name:SetPoint("LEFT", 6, 0)
+            row.name:SetPoint("RIGHT", row.level, "LEFT", -6, 0)
+            row.name:SetWordWrap(false)
+            row.name:SetText(d.name)
+            row.item = d
+            row:SetScript("OnClick", function()
+                menu:Hide()
+                onPick(d)
+                p.what:ClearFocus()
+                p.what:SetCursorPosition(0) -- lange Namen von vorn zeigen
+            end)
+            row:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+                GameTooltip:AddLine(d.name)
+                GameTooltip:AddLine(where(d) .. "empfohlen für Stufe " .. d.min .. "–" .. d.max, 1, 1, 1)
+                GameTooltip:Show()
+            end)
+            row:SetScript("OnLeave", GameTooltip_Hide)
+            menu.rows[i] = row
+        end
+        -- Zeilen in dieser Reihenfolge untereinander, Farben nach Stufe; here: Gebiet, in dem man gerade steht
+        function menu:Arrange(rows, level, here)
+            for i, row in ipairs(rows) do
+                local d = row.item
+                local fits = G.Fits(d, level)
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+                row:SetPoint("RIGHT", self.scroll.content, "RIGHT")
+                row.level:SetText(T.Hex(fits and "green" or "muted", d.min .. "–" .. d.max))
+                row.name:SetText((fits and T.Hex("goldBright", d.name) or d.name) .. (d == here and T.Hex("muted", "  ·  du bist hier") or ""))
+            end
+        end
+        return menu
+    end
+    local pickMenu = PickMenu(G.DUNGEONS, function(d)
+        p.zone = nil
+        p.what:SetText(d.name)
+        -- Gesucht wird die volle Gruppe dieses Dungeons (z. B. 10 in der Oberen Schwarzfelsspitze), ohne den eigenen Platz
+        p:SetNeed(G.Size(d))
+    end, function(d) return d.zone .. "  ·  " end)
+    p.pickMenu = pickMenu
     function pickMenu:Open()
         local level = UnitLevel("player")
         local first
         for i, row in ipairs(self.rows) do
-            local d = row.dungeon
-            local fits = G.Fits(d, level)
-            if fits and not first then first = i end
-            row.level:SetText(T.Hex(fits and "green" or "muted", d.min .. "–" .. d.max))
-            row.name:SetText(fits and T.Hex("goldBright", d.name) or d.name)
+            if not first and G.Fits(row.item, level) then first = i end
         end
+        self:Arrange(self.rows, level)
         self:Show()
         -- So weit blättern, dass der erste passende Dungeon oben steht (eine Zeile Vorlauf)
         local most = math.max(0, (#self.rows - PICK_ROWS) * ROW_H)
-        pickSf:SetVerticalScroll(math.min(most, math.max(0, ((first or 1) - 2) * ROW_H)))
-        pickSf.UpdateThumb()
+        self.scroll:SetVerticalScroll(math.min(most, math.max(0, ((first or 1) - 2) * ROW_H)))
+        self.scroll.UpdateThumb()
+    end
+    local zoneMenu = PickMenu(G.GEBIETE, function(z) p:SetZone(z) end, function() return "" end)
+    p.zoneMenu = zoneMenu
+    -- Oben das Gebiet, in dem man gerade steht, dann die passenden, dann der Rest (jeweils nach Stufe)
+    function zoneMenu:Open()
+        local level = UnitLevel("player")
+        local here = GetRealZoneText and GetRealZoneText()
+        here = here and not ns.IsSecret(here) and G.Zone(here) or nil
+        local sorted = {}
+        for pass = 1, 3 do
+            for _, row in ipairs(self.rows) do
+                local rank = row.item == here and 1 or (G.Fits(row.item, level) and 2 or 3)
+                if rank == pass then sorted[#sorted + 1] = row end
+            end
+        end
+        self.sorted = sorted
+        self:Arrange(sorted, level, here)
+        self:Show()
+        self.scroll:SetVerticalScroll(0)
+        self.scroll.UpdateThumb()
     end
     p.pick:SetScript("OnClick", function()
+        zoneMenu:Hide()
         if pickMenu:IsShown() then pickMenu:Hide() else pickMenu:Open() end
     end)
-    q:HookScript("OnHide", function() pickMenu:Hide() end)
+    p.pickZone:SetScript("OnClick", function()
+        pickMenu:Hide()
+        if zoneMenu:IsShown() then zoneMenu:Hide() else zoneMenu:Open() end
+    end)
+    q:HookScript("OnHide", function() pickMenu:Hide(); zoneMenu:Hide() end)
     -- Gesucht wird eine volle Fünfergruppe – ohne den Platz, den man selbst belegt („Ich gehe mit als“).
     -- Wer einen Dungeon aus der Liste wählt, bekommt dessen Gruppengröße (SetNeed).
     local MAX = { tank = 2, heal = 3, dd = 9 }
@@ -4779,6 +4831,13 @@ function UI:CreateGroupsPanel()
         if self.Refresh and self.needButtons and self.needButtons.dd then self:Refresh() end
     end
     p:SetNeed(G.SIZE)
+    -- Gemeinsam questen: Gebiet gewählt, gesucht werden Mitspieler ohne Rolle (stehen im Feld DD)
+    function p:SetZone(z)
+        self.zone = z
+        self.need = { tank = 0, heal = 0, dd = G.QUEST_DEFAULT }
+        self.what:SetText(z.name)
+        self:Refresh()
+    end
     p.needButtons = {}
     prev = nil
     for _, role in ipairs({ "tank", "heal", "dd" }) do
@@ -4800,6 +4859,19 @@ function UI:CreateGroupsPanel()
         p.needButtons[role] = b
         prev = b
     end
+    -- Beim Questen statt der drei Rollen: ein Knopf für die Zahl der Mitspieler
+    p.needQuest = T.Button(own, "", inner)
+    p.needQuest:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    p.needQuest:SetPoint("TOPLEFT", p.what, "BOTTOMLEFT", 0, -8)
+    p.needQuest:SetScript("OnClick", function(_, button)
+        local n = p.need.dd + (button == "RightButton" and -1 or 1)
+        if n > G.QUEST_MAX then n = 1 elseif n < 1 then n = G.QUEST_MAX end
+        p.need.dd = n
+        p:Refresh()
+    end)
+    p.needQuest:SetScript("OnEnter", p.needButtons.dd:GetScript("OnEnter"))
+    p.needQuest:SetScript("OnLeave", GameTooltip_Hide)
+    p.needQuest:Hide()
     -- Als was gehst du selbst mit? Steht bei den anderen unter „Wer ist dabei?“ (Klick: weiter, Rechtsklick: zurück)
     -- Noch nie gewählt: die Hauptrolle aus „Meine Rollen“ für diesen Charakter
     if ns.db.groups.myRole == nil and not G:Mine() then
@@ -4867,9 +4939,10 @@ function UI:CreateGroupsPanel()
     p.post:SetPoint("TOPLEFT", p.toChat, "BOTTOMLEFT", 0, -8)
     p.post:SetScript("OnClick", function()
         pickMenu:Hide()
+        zoneMenu:Hide()
         p.what:ClearFocus()
         p.note:ClearFocus()
-        G:Post(p.what:GetText(), p.need, p.note:GetText(), ns.db.groups.myRole)
+        G:Post(p.what:GetText(), p.need, p.note:GetText(), ns.db.groups.myRole, p.zone ~= nil)
     end)
     p.close = T.Button(own, "Beenden", inner - 178)
     p.close:SetPoint("LEFT", p.post, "RIGHT", 8, 0)
@@ -4912,10 +4985,10 @@ function UI:CreateGroupsPanel()
     -- Unter „Wer ist dabei?“: Rolle, Name in Klassenfarbe, Stand
     local STATE = { dabei = { "in der Gruppe", "green" }, eingeladen = { "eingeladen", "green" }, gemeldet = { "gemeldet", "goldBright" },
         umloggen = { "loggt um", "goldBright" }, leitet = { "sucht die Gruppe", "goldBright" } }
-    local function WhoLine(e)
-        local role = e.role ~= "" and G.ROLES[e.role] or "–"
+    local function WhoLine(e, quest)
+        local role = quest and "" or T.Hex("muted", e.role ~= "" and G.ROLES[e.role] or "–") .. "   "
         local st = STATE[e.state] or STATE.gemeldet
-        return T.Hex("muted", role) .. "   |c" .. ClassHex(e.classFile ~= "" and e.classFile or nil) .. e.name .. "|r  " .. T.Hex(st[2], st[1])
+        return role .. "|c" .. ClassHex(e.classFile ~= "" and e.classFile or nil) .. e.name .. "|r  " .. T.Hex(st[2], st[1])
     end
     local function RefreshWho(sel)
         for _, r in ipairs(p.whoRows) do r:SetText("") end
@@ -4926,9 +4999,10 @@ function UI:CreateGroupsPanel()
             return
         end
         p.whoSub:SetWordWrap(false)
-        p.whoTitle:SetText(sel.what)
+        p.whoTitle:SetText(G.Title(sel))
         local leader = ns.Members and ns.Members:Find(sel.leader)
-        p.whoSub:SetText("Sucht: |c" .. ClassHex(leader and leader.classFile) .. ns.ShortName(sel.leader) .. "|r  ·  noch " .. G.NeedText(sel.need))
+        p.whoSub:SetText("Sucht: |c" .. ClassHex(leader and leader.classFile) .. ns.ShortName(sel.leader) .. "|r"
+            .. (sel.quest and leader and tonumber(leader.level) and (" (Stufe " .. leader.level .. ")") or "") .. "  ·  noch " .. G.NeedOf(sel))
         local who = G:Who(sel)
         if not who then
             p.whoRows[1]:SetText(T.Hex("muted", "Noch keine Angaben – kommt mit dem nächsten Stand des Suchenden."))
@@ -4947,7 +5021,7 @@ function UI:CreateGroupsPanel()
         end)
         local others = 0
         for i, e in ipairs(sorted) do
-            if p.whoRows[i] then p.whoRows[i]:SetText(WhoLine(e)) end
+            if p.whoRows[i] then p.whoRows[i]:SetText(WhoLine(e, sel.quest)) end
             if e.state ~= "leitet" then others = others + 1 end
         end
         local nextRow = #sorted + 1
@@ -5075,8 +5149,8 @@ function UI:CreateGroupsPanel()
         p.empty:SetShown(#rows == 0)
         -- Empfohlene Stufe hinter bekannten Dungeons: grün, wenn sie zur eigenen Stufe passt
         local myLevel = UnitLevel("player")
-        local function LevelText(what)
-            local d = G.Dungeon(what)
+        local function LevelText(g)
+            local d = G.Target(g)
             if not d then return "" end
             return "  " .. T.Hex(G.Fits(d, myLevel) and "green" or "muted", d.min .. "–" .. d.max)
         end
@@ -5093,8 +5167,8 @@ function UI:CreateGroupsPanel()
             end
             if g.web then
                 row.cols.who:SetText(T.Hex("muted", g.by))
-                row.cols.what:SetText(T.Hex("cream", g.what) .. LevelText(g.what))
-                row.cols.need:SetText(T.Hex("muted", G.NeedText(g.need)))
+                row.cols.what:SetText(T.Hex("cream", G.Title(g)) .. LevelText(g))
+                row.cols.need:SetText(T.Hex("muted", G.NeedOf(g)))
                 -- Zeit in der breiten Spalte „Status“, sonst wird sie hinter langen Dungeonnamen abgeschnitten
                 row.cols.status:SetText(T.Hex("goldBright", ns.WebGroups.When(g)) .. T.Hex("muted", "  ·  ")
                     .. T.Hex("ff8f9bff", g.source == "web" and "Webseite" or "Discord"))
@@ -5103,9 +5177,9 @@ function UI:CreateGroupsPanel()
             local selected = g.id == p.selected
             row.cols.who:SetText((selected and T.Hex("goldBright", "» ") or "") .. ns.ShortName(g.leader))
             -- Notiz dezent hinter dem Ziel; zu lang wird sie gekürzt, im Tooltip steht sie ganz
-            row.cols.what:SetText(T.Hex("goldBright", g.what) .. LevelText(g.what)
+            row.cols.what:SetText(T.Hex("goldBright", G.Title(g)) .. LevelText(g)
                 .. (g.note ~= "" and T.Hex("muted", "  ·  " .. g.note) or ""))
-            row.cols.need:SetText(G.NeedText(g.need))
+            row.cols.need:SetText(G.NeedOf(g))
             local sent = G.sent[g.id]
             if g == mine then
                 row.cols.status:SetText(T.Hex("green", "deine Gruppe"))
@@ -5136,7 +5210,11 @@ function UI:CreateGroupsPanel()
         -- Die eigenen Rollen des gewählten Charakters: Hauptrolle mit Stern, „kann auch“ +
         local asChar = shown or { key = ns.PlayerKey(), classFile = select(2, UnitClass("player")) }
         local rmain, ralso = ns.Profile:RoleOf(asChar.key, asChar.classFile)
+        local quest = sel ~= nil and sel.quest == true
+        p.joinQuest:SetShown(quest)
+        p.joinQuest:SetEnabled(quest and not own and sel.need.dd > 0)
         for role, b in pairs(p.joinButtons) do
+            b:SetShown(not quest)
             b:SetEnabled(sel ~= nil and not own and sel.need[role] > 0)
             b:SetText("Als " .. G.ROLES[role] .. (rmain == role and (" " .. ns.Profile.STAR) or (ralso and ralso[role]) and T.Hex("green", " +") or ""))
             b:SetSelected(rmain == role)
@@ -5149,7 +5227,7 @@ function UI:CreateGroupsPanel()
         elseif own then
             p.selText:SetText(T.Hex("muted", "Das ist dein eigenes Gesuch."))
         else
-            p.selText:SetText(sel and ("bei " .. T.Hex("goldBright", ns.ShortName(sel.leader)) .. ": " .. sel.what)
+            p.selText:SetText(sel and ("bei " .. T.Hex("goldBright", ns.ShortName(sel.leader)) .. ": " .. G.Title(sel))
                 or T.Hex("muted", "Erst oben ein Gesuch anklicken."))
         end
         if hero then RefreshHero(hero) else RefreshWho(sel) end
@@ -5157,26 +5235,33 @@ function UI:CreateGroupsPanel()
         -- Laufendes Gesuch im Formular zeigen (nach neu laden, nach Einladungen, nach „Aktualisieren“),
         -- damit man es direkt ändern kann – eigene, noch nicht gespeicherte Änderungen bleiben stehen
         if mine then
-            local key = table.concat({ mine.id, mine.what, mine.note, mine.need.tank, mine.need.heal, mine.need.dd }, "\t")
+            local key = table.concat({ mine.id, mine.what, mine.note, mine.need.tank, mine.need.heal, mine.need.dd, mine.quest and "gebiet" or "" }, "\t")
             if p.syncedKey ~= key then
                 p.syncedKey = key
                 p.need.tank, p.need.heal, p.need.dd = mine.need.tank, mine.need.heal, mine.need.dd
-                if not p.what:HasFocus() then p.what:SetText(mine.what) end
+                p.zone = mine.quest and G.Zone(mine.what) or nil
+                if p.zone or not p.what:HasFocus() then p.what:SetText(mine.what) end
                 if not p.note:HasFocus() then p.note:SetText(mine.note or "") end
             end
         else
             p.syncedKey = nil
         end
-        for role, b in pairs(p.needButtons) do b:SetText(G.ROLES[role] .. ": " .. p.need[role]) end
+        for role, b in pairs(p.needButtons) do
+            b:SetShown(not p.zone)
+            b:SetText(G.ROLES[role] .. ": " .. p.need[role])
+        end
+        p.needQuest:SetShown(p.zone ~= nil)
+        p.needQuest:SetText("Mitspieler gesucht: " .. T.Hex("goldBright", p.need.dd))
         p.whisperMe:SetChecked(ns.db.groups.whisper == true)
         local myRole = ns.db.groups.myRole
-        p.myRole:SetText("Ich gehe mit als: " .. (myRole and T.Hex("goldBright", G.ROLES[myRole]) or T.Hex("muted", "– (wählen)")))
+        p.myRole:SetEnabled(not p.zone)
+        p.myRole:SetText(p.zone and "Zum Questen ist jede Rolle willkommen" or "Ich gehe mit als: " .. (myRole and T.Hex("goldBright", G.ROLES[myRole]) or T.Hex("muted", "– (wählen)")))
         p:UpdatePost()
         p.close:SetEnabled(mine ~= nil)
         local applicants = G:Applicants()
         if mine then
             p.ownState:SetText(T.Hex("green", "Läuft") .. "  ·  seit " .. math.floor((GetTime() - mine.started) / 60) ..
-                " Min  ·  noch " .. G.NeedText(mine.need)
+                " Min  ·  noch " .. G.NeedOf(mine)
                 .. (mine.target and ("\n" .. T.Hex("muted", "Schließt von selbst, sobald die Gruppe voll ist.")) or ""))
         else
             p.ownState:SetText(T.Hex("muted", "Tipp: Schau vorher kurz unter „Offene Gruppen“ – dort stehen auch die Suchen "
@@ -5200,7 +5285,7 @@ function UI:CreateGroupsPanel()
                     -- Mit Twink: „Beta » Thorin“ – der Name in Klassenfarbe ist der, der mitkommt
                     local who = a.alt and (T.Hex("muted", ns.ShortName(a.name) .. " » ") .. "|c" .. ClassHex(a.classFile ~= "" and a.classFile or nil)
                         .. ns.ShortName(a.alt) .. "|r") or ("|c" .. ClassHex(a.classFile ~= "" and a.classFile or nil) .. ns.ShortName(a.name) .. "|r")
-                    row.text:SetText(who .. "  " .. T.Hex("muted", G.ROLES[a.role]) .. state)
+                    row.text:SetText(who .. (mine and mine.quest and "" or ("  " .. T.Hex("muted", G.ROLES[a.role]))) .. state)
                     row.yes:SetEnabled(a.state == "new" or a.state == "relog")
                     row.no:SetEnabled(a.state == "new")
                     row.yes:SetScript("OnClick", function() G:Invite(a) end)
@@ -5221,6 +5306,7 @@ function UI:CreateGroupsPanel()
         end
         local changed = strtrim(p.what:GetText() or "") ~= mine.what
             or strtrim(p.note:GetText() or "") ~= (mine.note or "")
+            or (p.zone ~= nil) ~= (mine.quest == true)
             or p.need.tank ~= mine.need.tank or p.need.heal ~= mine.need.heal or p.need.dd ~= mine.need.dd
         local wait = G:ChatWait()
         local chatNow = ns.db.groups.chat and wait <= 0
@@ -5231,7 +5317,14 @@ function UI:CreateGroupsPanel()
             p.post:SetText("Aktualisieren")
         end
     end
-    p.what:HookScript("OnTextChanged", function() p:UpdatePost() end)
+    p.what:HookScript("OnTextChanged", function()
+        -- Gebiet gewählt und dann etwas anderes hineingeschrieben: wieder ein gewöhnliches Gesuch mit Rollen
+        if p.zone and strtrim(p.what:GetText() or "") ~= p.zone.name then
+            p.zone = nil
+            p:SetNeed(G.SIZE)
+        end
+        p:UpdatePost()
+    end)
     p.note:HookScript("OnTextChanged", function() p:UpdatePost() end)
     local chatChange = p.toChat.onChange
     p.toChat.onChange = function(checked)

@@ -3,8 +3,10 @@
 -- „Suche 2 für Barrow Deeps“: Wer eine Gruppe sucht, trägt ein, was und wen er
 -- braucht. Alle mit Addon sehen es im Reiter „Gruppen“ und melden sich mit einem
 -- Klick als Tank, Heiler oder DD. Der Suchende sieht die Meldungen und lädt ein.
---   LFG      id Was Tank Heiler DD Notiz Alter Gepostet Flüstern   (Gilde; Gepostet = "1": steht schon im Gildenchat;
---            Flüstern = "w": Wer sich meldet, flüstert den Suchenden zusätzlich an – Schalter beim Suchenden)
+--   LFG      id Was Tank Heiler DD Notiz Alter Gepostet Flüstern Art   (Gilde; Gepostet = "1": steht schon im Gildenchat;
+--            Flüstern = "w": Wer sich meldet, flüstert den Suchenden zusätzlich an – Schalter beim Suchenden;
+--            Art = "gebiet": gemeinsam questen, Was = Name des Gebiets, Rolle egal – die Plätze stehen dann im Feld DD,
+--            damit ältere Versionen sie auch sehen)
 --   LFGEND   id                                  (Gilde)
 --   LFGQ                                         (Gilde, beim Einloggen)
 --   LFGJOIN  id Rolle Klasse [Twink]             (Flüstern an den Suchenden; Twink: mit diesem Charakter, loggt dafür um)
@@ -17,6 +19,7 @@ local Groups = { list = {}, applicants = {}, sent = {} }
 ns.Groups = Groups
 
 local MAX_AGE = 90 * 60 -- Gesuche verschwinden nach 90 Minuten
+local MAX_AGE_QUEST = 3 * 3600 -- Questen im Gebiet: 3 Stunden, da kann man auch später dazustoßen
 Groups.ROLES = { tank = "Tank", heal = "Heiler", dd = "DD" }
 Groups.WEBSITE = "https://www.gilde-elternabend.de/dungeonfinder.php"
 Groups.HELDENSTUNDE = "https://www.gilde-elternabend.de/heldenstunde.php"
@@ -87,6 +90,85 @@ function Groups.Size(d)
     return { tank = s.tank or 0, heal = s.heal or 0, dd = s.dd or 0 }
 end
 
+-- Questgebiete zur Auswahl (Knopf „Gebiete“): Name, „Questen <ort>“, empfohlene Stufen; auch = anderer Name im Spiel.
+-- Dieselbe Liste wie auf der Webseite und im Discord – bei Änderungen beide anpassen. Reine Hordegebiete fehlen.
+-- Stufen sind Richtwerte aus Fanseiten; Shen'dralas und Hyjal sind dort uneinheitlich.
+Groups.GEBIETE = {
+    { name = "Wald von Elwynn", ort = "im Wald von Elwynn", min = 1, max = 10 },
+    { name = "Teldrassil", ort = "in Teldrassil", min = 1, max = 11 },
+    { name = "Dun Morogh", ort = "in Dun Morogh", min = 1, max = 12 },
+    { name = "Insel Zephras", ort = "auf der Insel Zephras", min = 1, max = 12 },
+    { name = "Westfall", ort = "in Westfall", min = 9, max = 18 },
+    { name = "Loch Modan", ort = "in Loch Modan", min = 10, max = 18 },
+    { name = "Dunkelküste", ort = "an der Dunkelküste", min = 11, max = 19 },
+    { name = "Rotkammgebirge", ort = "im Rotkammgebirge", min = 15, max = 25 },
+    { name = "Steinkrallengebirge", ort = "im Steinkrallengebirge", min = 15, max = 25 },
+    { name = "Dämmerwald", ort = "im Dämmerwald", min = 19, max = 30 },
+    { name = "Eschental", ort = "im Eschental", min = 19, max = 30 },
+    { name = "Sumpfland", ort = "im Sumpfland", min = 20, max = 30 },
+    { name = "Vorgebirge von Hillsbrad", ort = "im Vorgebirge von Hillsbrad", min = 20, max = 31 },
+    { name = "Tausend Nadeln", ort = "in Tausend Nadeln", min = 24, max = 35 },
+    { name = "Alteracgebirge", ort = "im Alteracgebirge", min = 27, max = 39 },
+    { name = "Desolace", ort = "in Desolace", min = 30, max = 39 },
+    { name = "Arathihochland", ort = "im Arathihochland", min = 30, max = 40 },
+    { name = "Schlingendorntal", ort = "im Schlingendorntal", min = 30, max = 50 },
+    { name = "Flusslande", ort = "in den Flusslanden", min = 35, max = 45 },
+    { name = "Marschen von Dustwallow", ort = "in den Marschen von Dustwallow", min = 36, max = 43, auch = "Düstermarschen" },
+    { name = "Sümpfe des Elends", ort = "in den Sümpfen des Elends", min = 36, max = 43 },
+    { name = "Ödland", ort = "im Ödland", min = 36, max = 45 },
+    { name = "Shen'dralas", ort = "in Shen'dralas", min = 38, max = 45 },
+    { name = "Tanaris", ort = "in Tanaris", min = 40, max = 50 },
+    { name = "Feralas", ort = "in Feralas", min = 41, max = 49 },
+    { name = "Hinterland", ort = "im Hinterland", min = 41, max = 49, auch = "Das Hinterland" },
+    { name = "Azshara", ort = "in Azshara", min = 42, max = 55 },
+    { name = "Sengende Schlucht", ort = "in der Sengenden Schlucht", min = 43, max = 56 },
+    { name = "Verwüstete Lande", ort = "in den Verwüsteten Landen", min = 46, max = 55, auch = "Die verwüsteten Lande" },
+    { name = "Westliche Pestländer", ort = "in den Westlichen Pestländern", min = 46, max = 57 },
+    { name = "Teufelswald", ort = "im Teufelswald", min = 47, max = 54 },
+    { name = "Krater von Un'Goro", ort = "im Krater von Un'Goro", min = 48, max = 55, auch = "Un'Goro-Krater" },
+    { name = "Brennende Steppe", ort = "in der Brennenden Steppe", min = 50, max = 59 },
+    { name = "Östliche Pestländer", ort = "in den Östlichen Pestländern", min = 54, max = 59 },
+    { name = "Silithus", ort = "in Silithus", min = 55, max = 59 },
+    { name = "Winterquell", ort = "in Winterquell", min = 55, max = 60 },
+    { name = "Hyjal", ort = "am Hyjal", min = 55, max = 60, auch = "Berg Hyjal" },
+}
+Groups.QUEST_MAX = 4 -- Mitspieler, die man zum Questen höchstens sucht (mit einem selbst fünf)
+Groups.QUEST_DEFAULT = 2
+
+local function ZoneKey(name)
+    return (tostring(name or ""):lower():gsub("[\226][\128][\152\153]", ""):gsub("'", ""))
+end
+local zoneByKey = {}
+for _, z in ipairs(Groups.GEBIETE) do
+    zoneByKey[ZoneKey(z.name)] = z
+    if z.auch then zoneByKey[ZoneKey(z.auch)] = z end
+end
+
+-- Gebiet zum genauen Namen, oder nil. Ob ein Gesuch zum Questen ist, sagt nur g.quest – „Hyjal“ allein kann auch der Raid sein.
+function Groups.Zone(name)
+    return zoneByKey[ZoneKey(name)]
+end
+
+-- Dungeon oder Gebiet eines Gesuchs (beide mit min und max), oder nil
+function Groups.Target(g)
+    if g.quest then return Groups.Zone(g.what) end
+    return Groups.Dungeon(g.what)
+end
+
+-- „Questen in Westfall“ bzw. einfach das Ziel
+function Groups.Title(g)
+    if not g.quest then return Clean(g.what) end
+    local z = Groups.Zone(g.what)
+    return "Questen " .. (z and z.ort or ("in " .. Clean(g.what)))
+end
+
+-- Was noch gesucht wird: Rollen, beim Questen einfach Mitspieler
+function Groups.NeedOf(g)
+    if not g.quest then return Groups.NeedText(g.need) end
+    local n = g.need.tank + g.need.heal + g.need.dd
+    return n > 0 and (n .. " Mitspieler") or "voll"
+end
+
 -- Passt die Stufe in den empfohlenen Bereich?
 function Groups.Fits(d, level)
     return level ~= nil and level >= d.min and level <= d.max
@@ -94,7 +176,13 @@ end
 
 -- Text für den Gildenchat, damit auch Mitglieder ohne Addon das Gesuch sehen
 function Groups.ChatText(m)
-    local text = "Suche für " .. Clean(m.what) .. " noch " .. Groups.NeedText(m.need)
+    local text
+    if m.quest then
+        local z = Groups.Zone(m.what)
+        text = "Suche noch " .. Groups.NeedOf(m) .. " zum " .. Groups.Title(m) .. (z and (" (" .. z.min .. "–" .. z.max .. ")") or "")
+    else
+        text = "Suche für " .. Clean(m.what) .. " noch " .. Groups.NeedText(m.need)
+    end
     if m.note ~= "" then text = text .. " – " .. Clean(m.note) end
     text = text .. ". Mit Addon über /ea gruppen melden, sonst anflüstern!"
     -- Chatnachrichten dürfen höchstens 255 Zeichen haben; nicht mitten im Umlaut kürzen
@@ -110,14 +198,15 @@ end
 function Groups.UpdateText(m)
     local need = m.need
     if m.full or need.tank + need.heal + need.dd == 0 then
-        return Clean(m.what) .. ": Gruppe ist voll, danke!"
+        return Groups.Title(m) .. ": Gruppe ist voll, danke!"
     end
     local parts = {}
     if need.tank > 0 then table.insert(parts, need.tank .. " Tank") end
     if need.heal > 0 then table.insert(parts, need.heal .. " Heiler") end
     if need.dd > 0 then table.insert(parts, need.dd .. " DD") end
     local list = #parts > 1 and (table.concat(parts, ", ", 1, #parts - 1) .. " und " .. parts[#parts]) or parts[1]
-    local text = Clean(m.what) .. ": noch " .. list .. " gesucht – anflüstern oder /ea gruppen"
+    if m.quest then list = Groups.NeedOf(m) end
+    local text = Groups.Title(m) .. ": noch " .. list .. " gesucht – anflüstern oder /ea gruppen"
     if #text > 255 then text = (text:sub(1, 252):gsub("[\192-\255][\128-\191]*$", "")) .. "…" end
     return text
 end
@@ -154,7 +243,8 @@ function Groups:ChatWait()
 end
 
 -- role: als was der Suchende selbst mitgeht (tank/heal/dd) – erscheint bei den anderen unter „Wer ist dabei?“
-function Groups:Post(what, need, note, role)
+-- quest: gemeinsam questen, what ist dann der Name eines Gebiets und need.dd die Zahl der Mitspieler (Rolle egal)
+function Groups:Post(what, need, note, role, quest)
     what = strtrim(what or "")
     if what == "" then
         ns.Print("Bitte eintragen, wofür du eine Gruppe suchst.")
@@ -172,7 +262,8 @@ function Groups:Post(what, need, note, role)
         wipe(self.applicants)
     end
     mine.what, mine.note = what, strtrim(note or "")
-    mine.role = Groups.ROLES[role or ""] and role or nil
+    mine.quest = quest and Groups.Zone(what) ~= nil or nil
+    mine.role = not mine.quest and Groups.ROLES[role or ""] and role or nil
     mine.need = { tank = need.tank or 0, heal = need.heal or 0, dd = need.dd or 0 }
     mine.started = mine.started or GetTime()
     -- Zielgröße: wer jetzt schon in der Gruppe ist plus die gesuchten Plätze.
@@ -216,7 +307,7 @@ function Groups:Post(what, need, note, role)
     self:QueueWho()
     -- Eigene Nachrichten kommen nicht zurück: deshalb hier bestätigen
     ns.Print(string.format(isNew and "Dein Gesuch für %s ist in der Gilde unterwegs (%s)."
-        or "Dein Gesuch für %s ist aktualisiert (%s).", what, self.NeedText(mine.need))
+        or "Dein Gesuch für %s ist aktualisiert (%s).", self.Title(mine), self.NeedOf(mine))
         .. (chatNote and (" " .. chatNote) or ""))
     ns:Fire("GROUPS_UPDATE")
     return true
@@ -226,7 +317,8 @@ function Groups:Broadcast(channel, target)
     local m = self.mine
     if not m then return end
     ns.Comm:Send("LFG", table.concat({ m.id, Clean(m.what), m.need.tank, m.need.heal, m.need.dd, Clean(m.note),
-        math.floor(GetTime() - m.started), m.posted and "1" or "", ns.db.groups.whisper and "w" or "" }, "\t"), channel or "GUILD", target)
+        math.floor(GetTime() - m.started), m.posted and "1" or "", ns.db.groups.whisper and "w" or "",
+        m.quest and "gebiet" or nil }, "\t"), channel or "GUILD", target)
 end
 
 -- Schalter „Bei Anmeldungen anflüstern lassen“: Läuft ein Gesuch, gleich allen Bescheid geben
@@ -242,7 +334,7 @@ function Groups:Close()
     local m = self.mine
     if not m then return end
     ns.Comm:Send("LFGEND", m.id, "GUILD")
-    ns.Print("Dein Gesuch für " .. m.what .. " ist beendet.")
+    ns.Print("Dein Gesuch für " .. Groups.Title(m) .. " ist beendet.")
     self.list[m.id] = nil
     self.mine = nil
     wipe(self.applicants)
@@ -326,7 +418,7 @@ function Groups:Who(g)
         local key = ns.NameKey(name)
         if not key or byName[key] then return end
         byName[key] = true
-        out[#out + 1] = { role = role or "", name = ns.ShortName(name) or name, classFile = classFile or "", state = state }
+        out[#out + 1] = { role = not g.quest and role or "", name = ns.ShortName(name) or name, classFile = classFile or "", state = state }
     end
     -- zuerst der Suchende selbst, mit seiner Rolle
     local me = ns.UnitFullName("player")
@@ -368,7 +460,7 @@ end
 -- Eigene Rolle ändern, während die Suche läuft
 function Groups:SetMyRole(role)
     if self.mine then
-        self.mine.role = self.ROLES[role or ""] and role or nil
+        self.mine.role = not self.mine.quest and self.ROLES[role or ""] and role or nil
         self:QueueWho()
         ns:Fire("GROUPS_UPDATE")
     end
@@ -431,6 +523,7 @@ end
 function Groups:Join(id, role, alt)
     local g = self.list[id]
     if not g or g == self.mine then return end
+    if g.quest then role = "dd" end -- Rolle egal: die Plätze stehen im Feld DD
     local _, classFile = UnitClass("player")
     if alt and ns.SameName(alt, ns.UnitFullName("player")) then alt = nil end
     if alt then
@@ -441,10 +534,10 @@ function Groups:Join(id, role, alt)
     self.sent[id] = { role = role, state = "sent", alt = alt }
     -- Der Suchende möchte angeflüstert werden: echte Flüsternachricht, die man nicht übersieht
     if g.whisper then
-        ns.SendChat(string.format("[Elternabend] Ich möchte als %s mit zu %s%s – Reiter „Gruppen“ » „Eigene Gruppe“",
-            self.ROLES[role], Clean(g.what), alt and (" (mit " .. ns.ShortName(alt) .. ", logge dafür um)") or ""), "WHISPER", g.leader)
+        ns.SendChat(string.format("[Elternabend] Ich möchte %s%s – Reiter „Gruppen“ » „Eigene Gruppe“",
+            g.quest and ("mit zum " .. self.Title(g)) or ("als " .. self.ROLES[role] .. " mit zu " .. Clean(g.what)), alt and (" (mit " .. ns.ShortName(alt) .. ", logge dafür um)") or ""), "WHISPER", g.leader)
     end
-    ns.Print("Du hast dich bei " .. ns.ShortName(g.leader) .. " als " .. self.ROLES[role] .. " gemeldet"
+    ns.Print("Du hast dich bei " .. ns.ShortName(g.leader) .. (g.quest and "" or (" als " .. self.ROLES[role])) .. " gemeldet"
         .. (alt and (" – mit " .. ns.ShortName(alt) .. ". Zum Einladen loggst du dann um.") or "."))
     ns:Fire("GROUPS_UPDATE")
 end
@@ -453,7 +546,7 @@ end
 function Groups:List()
     local list = {}
     for id, g in pairs(self.list) do
-        if GetTime() - g.started > MAX_AGE then
+        if GetTime() - g.started > (g.quest and MAX_AGE_QUEST or MAX_AGE) then
             self.list[id] = nil
         else
             table.insert(list, g)
@@ -517,12 +610,13 @@ ns.Comm.handlers.LFG = function(sender, parts)
         need = { tank = tonumber(parts[4]) or 0, heal = tonumber(parts[5]) or 0, dd = tonumber(parts[6]) or 0 },
         note = parts[7] or "", started = GetTime() - (tonumber(parts[8]) or 0),
         whisper = parts[10] == "w",
+        quest = parts[11] == "gebiet" or nil,
     }
     -- Steht das Gesuch schon im Gildenchat, nicht noch einmal melden
     if isNew and (tonumber(parts[8]) or 0) < 60 and ns.db.groups.notify and parts[9] ~= "1" then
         local note = Groups.list[id].note
         ns.Print(string.format("%s sucht eine Gruppe für %s (%s)%s – /ea gruppen",
-            ns.ShortName(sender), parts[3], Groups.NeedText(Groups.list[id].need), note ~= "" and (" – „" .. note .. "“") or ""))
+            ns.ShortName(sender), Groups.Title(Groups.list[id]), Groups.NeedOf(Groups.list[id]), note ~= "" and (" – „" .. note .. "“") or ""))
     end
     ns:Fire("GROUPS_UPDATE")
 end
@@ -576,7 +670,8 @@ ns.Comm.handlers.LFGJOIN = function(sender, parts)
     Groups:QueueWho()
     ns.Sound(SOUNDKIT and SOUNDKIT.READY_CHECK or 8960, "Master", true)
     if ns.db.groups.whisper and FlashClientIcon then FlashClientIcon() end -- Spiel im Hintergrund: Taskleiste blinkt
-    ns.Print(string.format("%s möchte als %s mit%s – Reiter „Gruppen“ » „Eigene Gruppe“", ns.ShortName(sender), Groups.ROLES[parts[3]],
+    ns.Print(string.format("%s möchte %smit%s – Reiter „Gruppen“ » „Eigene Gruppe“", ns.ShortName(sender),
+        m.quest and "" or ("als " .. Groups.ROLES[parts[3]] .. " "),
         alt and (" (mit " .. ns.ShortName(alt) .. ", loggt dafür um)") or ""))
     ns:Fire("GROUPS_UPDATE")
 end
@@ -636,7 +731,7 @@ function Groups:AdjustNeed(members)
     m.members = Groups.MemberKeys()
     self:Broadcast()
     self:ChatUpdate(m)
-    ns.Print(string.format("Dein Gesuch für %s: jemand ist dazugekommen – gesucht wird noch %s.", m.what, self.NeedText(m.need)))
+    ns.Print(string.format("Dein Gesuch für %s: jemand ist dazugekommen – gesucht wird noch %s.", self.Title(m), self.NeedOf(m)))
     ns:Fire("GROUPS_UPDATE")
     return true
 end
@@ -651,7 +746,7 @@ function Groups:CheckFull()
         return
     end
     if members >= m.target then
-        ns.Print(string.format("Deine Gruppe ist voll (%d Spieler) – das Gesuch für %s wird geschlossen.", members, m.what))
+        ns.Print(string.format("Deine Gruppe ist voll (%d Spieler) – das Gesuch für %s wird geschlossen.", members, self.Title(m)))
         m.full = true
         self:ChatUpdate(m)
         self:Close()
@@ -675,7 +770,7 @@ if hooksecurefunc and ReloadUI then
 end
 
 local function Snapshot(g)
-    return { id = g.id, leader = g.leader, what = g.what, note = g.note, posted = g.posted, chatKey = g.chatKey, target = g.target, role = g.role,
+    return { id = g.id, leader = g.leader, what = g.what, note = g.note, posted = g.posted, chatKey = g.chatKey, target = g.target, role = g.role, quest = g.quest,
         need = { tank = g.need.tank, heal = g.need.heal, dd = g.need.dd }, members = g.members, age = GetTime() - g.started }
 end
 
