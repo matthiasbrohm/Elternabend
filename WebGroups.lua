@@ -5,8 +5,9 @@
 -- liest sie beim Einloggen oder nach /reload und gibt sie über den Addon-Kanal an die Gilde weiter –
 -- so sehen alle mit Addon, was im Discord gesucht wird, auch ohne App.
 --   Format: #ELTERNABEND-GRUPPEN;1;<Stand>
---           gruppe;ID;Dungeon;Start;Dauer;Ersteller;freie Tanks;freie Heiler;freie DDs;Hinweis;Quelle
---   LFGWEB  Stand ID Dungeon Start Dauer Ersteller Tank Heiler DD Hinweis Quelle   (Gilde; Antwort auf LFGQ per Flüstern)
+--           gruppe;ID;Dungeon;Start;Dauer;Ersteller;freie Tanks;freie Heiler;freie DDs;Hinweis;Quelle;Art
+--           (Art „gebiet“: gemeinsam questen – Dungeon ist dann der Name des Gebiets, die Plätze stehen bei den DDs)
+--   LFGWEB  Stand ID Dungeon Start Dauer Ersteller Tank Heiler DD Hinweis Quelle Art   (Gilde; Antwort auf LFGQ per Flüstern)
 --   LFGWEBSTAND  Stand   – kommt vor den Suchen, auch wenn es gerade keine gibt: So weiß jeder, wie aktuell die
 --                Liste ist, und Suchen aus einem älteren Schnappschuss (im Discord inzwischen geschlossen) verschwinden.
 -- Im selben Text steht auch die Heldenstunde (fester Dungeon-Treff ab Stufe 58, Mo/Mi/Fr/So 21:00):
@@ -17,7 +18,7 @@
 --           weekly;ID;Start;Ende;Name;Ziel 1;Ziel 2;Ziel 3;Tipp   (Weekly der Woche, Ziel = „Dungeon: Boss – Gegenstand“)
 --   HELD    in Stücken: Stand, dann diese Zeilen, getrennt durch „~“
 -- Es ist ein Schnappschuss: Stand ist der letzte Abgleich der App. Melden geht nur im Discord oder auf der
--- Webseite. Suchen verschwinden 30 Minuten nach dem Start oder wenn der Schnappschuss älter als 6 Stunden ist.
+-- Webseite. Suchen verschwinden 30 Minuten nach dem Start (Questen: am geplanten Ende) oder wenn der Schnappschuss älter als 6 Stunden ist.
 local _, ns = ...
 
 local WG = { list = {} }
@@ -46,7 +47,7 @@ function WG.Parse(text)
         if f[1] == "gruppe" and f[2] ~= "" and tonumber(f[4]) then
             list[#list + 1] = { id = Clean(f[2], 20), what = Clean(f[3], 40), start = tonumber(f[4]), duration = tonumber(f[5]) or 0,
                 by = Clean(f[6], 40), need = { tank = tonumber(f[7]) or 0, heal = tonumber(f[8]) or 0, dd = tonumber(f[9]) or 0 },
-                note = Clean(f[10], 80), source = f[11] == "web" and "web" or "discord" }
+                note = Clean(f[10], 80), source = f[11] == "web" and "web" or "discord", quest = f[12] == "gebiet" or nil }
         end
     end
     return snap, list
@@ -153,11 +154,16 @@ function WG:Store(e, snap)
     return true
 end
 
+-- Bis wann steht eine Suche da? Beim Questen bis zum geplanten Ende: Nachzügler können dazustoßen
+local function Until(e)
+    return e.start + (e.quest and math.max(LATE, e.duration * 60) or LATE)
+end
+
 -- Noch aktuelle Suchen, nach Startzeit
 function WG:Active()
     local now, out = time(), {}
     for id, e in pairs(self.list) do
-        if e.start < now - LATE or now - (e.snap or 0) > OLD then
+        if now > Until(e) or now - (e.snap or 0) > OLD then
             self.list[id] = nil
         else
             out[#out + 1] = e
@@ -198,9 +204,9 @@ function WG:Share(channel, target)
     if not self.own or not ns.Info:AtHome() then return end
     ns.Comm:Send("LFGWEBSTAND", tostring(self.own.snap), channel or "GUILD", target, true)
     for _, e in ipairs(self.own.list) do
-        if e.start >= time() - LATE then
+        if time() <= Until(e) then
             ns.Comm:Send("LFGWEB", table.concat({ self.own.snap, e.id, e.what, e.start, e.duration, e.by,
-                e.need.tank, e.need.heal, e.need.dd, e.note, e.source }, "\t"), channel or "GUILD", target, true)
+                e.need.tank, e.need.heal, e.need.dd, e.note, e.source, e.quest and "gebiet" or nil }, "\t"), channel or "GUILD", target, true)
         end
     end
     -- Auch leer senden: So verschwindet eine Heldenstunde, die es auf der Webseite nicht mehr gibt
@@ -224,7 +230,7 @@ ns.Comm.handlers.LFGWEB = function(sender, parts)
     if not snap or not start or not parts[3] or parts[3] == "" or time() - snap > OLD then return end
     local e = { id = Clean(parts[3], 20), what = Clean(parts[4], 40), start = start, duration = tonumber(parts[6]) or 0,
         by = Clean(parts[7], 40), need = { tank = tonumber(parts[8]) or 0, heal = tonumber(parts[9]) or 0, dd = tonumber(parts[10]) or 0 },
-        note = Clean(parts[11], 80), source = parts[12] == "web" and "web" or "discord" }
+        note = Clean(parts[11], 80), source = parts[12] == "web" and "web" or "discord", quest = parts[13] == "gebiet" or nil }
     if WG:Store(e, snap) then ns:Fire("GROUPS_UPDATE") end
 end
 
