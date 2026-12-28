@@ -4510,11 +4510,11 @@ function UI:CreateGroupsPanel()
             return
         end
         if g.web then
-            -- Suche aus Discord oder Dungeonfinder (Schnappschuss der Mac-App)
+            -- Suche aus Discord oder der Gruppensuche der Webseite (Schnappschuss der Mac-App)
             GameTooltip:AddLine(G.Title(g) .. "  ·  " .. ns.WebGroups.When(g))
             GameTooltip:AddLine("Von " .. g.by .. "  ·  gesucht: " .. G.NeedOf(g), 1, 1, 1)
             if g.note ~= "" then GameTooltip:AddLine("„" .. g.note .. "“", 1, 1, 1, true) end
-            GameTooltip:AddLine("Diese Suche steht im Discord bzw. im Dungeonfinder der Webseite – melden kannst du dich nur dort.", 0.84, 0.69, 0.35, true)
+            GameTooltip:AddLine("Diese Suche steht im Discord bzw. in der Gruppensuche der Webseite – melden kannst du dich nur dort.", 0.84, 0.69, 0.35, true)
             GameTooltip:AddLine("Stand " .. date("%H:%M", g.snap) .. " Uhr – inzwischen kann sie schon voll sein.", 0.6, 0.6, 0.6, true)
             GameTooltip:Show()
             return
@@ -4539,7 +4539,7 @@ function UI:CreateGroupsPanel()
             return
         end
         if g.web then
-            ns.Print("„" .. G.Title(g) .. "“ (von " .. g.by .. ") – melden kannst du dich im Discord oder im Dungeonfinder: " .. G.WEBSITE)
+            ns.Print("„" .. G.Title(g) .. "“ (von " .. g.by .. ") – melden kannst du dich im Discord oder in der Gruppensuche der Webseite: " .. G.WEBSITE)
             return
         end
         if button == "RightButton" then
@@ -4628,7 +4628,7 @@ function UI:CreateGroupsPanel()
 
     local siteLabel = T.Text(p, "muted")
     siteLabel:SetPoint("BOTTOMLEFT", 2, 8)
-    siteLabel:SetText("Dungeonfinder auf der Webseite:")
+    siteLabel:SetText("Gruppensuche auf der Webseite:")
     local site = LinkBox(p, G.WEBSITE, leftWidth - 210 - 250)
     site:SetPoint("LEFT", siteLabel, "RIGHT", 10, 0)
     -- Ist eine Heldenstunde ausgewählt, steht hier ihr Link
@@ -5136,7 +5136,7 @@ function UI:CreateGroupsPanel()
             end
             if not p.selected and heroes[1] then hero = heroes[1]; p.hero = hero.id end
         end
-        -- Dazu die Suchen aus Discord und Dungeonfinder (Hinweis, melden nur dort)
+        -- Dazu die Suchen aus Discord und Webseite (Hinweis, melden nur dort)
         local web = ns.WebGroups:Active()
         p:UpdateWebStand()
         local rows = {}
@@ -5219,7 +5219,7 @@ function UI:CreateGroupsPanel()
             b:SetText("Als " .. G.ROLES[role] .. (rmain == role and (" " .. ns.Profile.STAR) or (ralso and ralso[role]) and T.Hex("green", " +") or ""))
             b:SetSelected(rmain == role)
         end
-        siteLabel:SetText(hero and "Heldenstunde, hier anmelden:" or "Dungeonfinder auf der Webseite:")
+        siteLabel:SetText(hero and "Heldenstunde, hier anmelden:" or "Gruppensuche auf der Webseite:")
         site:SetShown(not hero)
         heroSite:SetShown(hero ~= nil)
         if hero then

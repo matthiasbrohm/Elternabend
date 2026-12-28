@@ -1,4 +1,4 @@
--- Elternabend: Gruppensuchen aus Discord und Dungeonfinder als Hinweis im Reiter „Gruppen“
+-- Elternabend: Gruppensuchen aus Discord und Webseite als Hinweis im Reiter „Gruppen“
 --
 -- Ein Addon kann nicht ins Internet. Die Mac-App „Elternabend Abgleich“ holt die offenen Suchen von
 -- gilde-elternabend.de und schreibt sie in Abgleich.lua (Feld „gruppen“). Das Addon dieses Rechners

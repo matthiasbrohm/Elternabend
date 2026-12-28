@@ -3,7 +3,9 @@
 -- Rezepte, die man nicht beim Lehrer lernt, sondern über einen Rezept-Gegenstand
 -- (Muster, Pläne, Bauplan, Formel, Rezept …) von einem Händler, als Beute oder aus einer Quest.
 -- Zuordnung Zauber-ID des Rezepts -> Gegenstands-ID des Rezepts (Classic).
--- Die Daten stammen aus AtlasLootClassic (Hoizame, GPL-2.0): nur die ID-Zuordnung, aufbereitet.
+-- Die Daten stammen aus AtlasLootClassic (https://github.com/Hoizame/AtlasLootClassic), Lizenz: GPL Version 2
+-- (siehe LICENSE). Geändert am 08.11.2026: aus Data/Recipe.lua nur die Sonderrezepte übernommen, davon nur die
+-- IDs, umgedreht zu Zauber-ID -> Gegenstands-ID.
 local _, ns = ...
 
 ns.SpecialRecipes = {

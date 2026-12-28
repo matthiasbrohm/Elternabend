@@ -29,7 +29,7 @@ local function Clean(s)
 end
 
 -- Dungeons zur Auswahl (Reiter „Gruppen“): Name, Ort des Eingangs, empfohlene Stufen.
--- Dieselbe Liste wie im Dungeonfinder der Webseite (dungeons.php) – bei Änderungen beide anpassen.
+-- Dieselbe Liste wie in der Gruppensuche der Webseite (dungeons.php) – bei Änderungen beide anpassen.
 -- size: Plätze, wenn es keine Fünfergruppe ist (sonst 1 Tank, 1 Heiler, 3 DD) – wie „rollen“ in dungeons.php.
 Groups.DUNGEONS = {
     { name = "Halle der Thanen", zone = "Eisenschmiede", min = 13, max = 18 },
