@@ -9,6 +9,13 @@ local DETAIL_W = 360
 
 local function Fmt(t) return t and date("%d.%m. %H:%M", t) or "?" end
 
+-- Name in Klassenfarbe; ohne bekannte Klasse (z. B. nicht mehr in der Gilde) in der Farbe fallback
+local function ClassName(name, fallback)
+    local m = ns.Members:Find(name)
+    local col = m and m.classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.classFile]
+    return T.Hex(col and col.colorStr or fallback, ns.ShortName(name))
+end
+
 function UI:CreateGuildBankPanel()
     local p = self:NewPanel()
     local B = ns.GuildBank
@@ -329,7 +336,7 @@ function UI:CreateGuildBankPanel()
         d.icon:SetTexture(M:Icon(r))
         d.name:SetText((r.qty > 1 and (r.qty .. "x ") or "") .. M:Link(r))
         local lines = {
-            "Von: " .. T.Hex("goldBright", ns.ShortName(r.who)) .. T.Hex("muted", "  ·  " .. Fmt(r.created)),
+            "Von: " .. ClassName(r.who, "goldBright") .. T.Hex("muted", "  ·  " .. Fmt(r.created)),
             "Stand: " .. T.Hex(st[2], st[1]) .. ((r.by ~= "" and r.st ~= "neu" and r.st ~= "zurueck") and T.Hex("muted", " von " .. ns.ShortName(r.by)) or ""),
             "In der Bank: " .. B:StockOf(r.item),
         }
@@ -578,7 +585,7 @@ function UI:CreateGuildBankPanel()
                 local st = B.STATES[r.st]
                 row.cols.icon:SetTexture(M:Icon(r))
                 row.cols.name:SetText((r.qty > 1 and (r.qty .. "x ") or "") .. M:Link(r) .. (r.id == self.selected and T.Hex("goldBright", "  «") or ""))
-                row.cols.who:SetText(ns.ShortName(r.who))
+                row.cols.who:SetText(ClassName(r.who, "cream"))
                 row.cols.when:SetText(T.Hex("muted", Fmt(r.created)))
                 row.cols.st:SetText(T.Hex(st[2], st[1]))
             end)

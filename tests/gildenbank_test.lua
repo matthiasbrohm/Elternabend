@@ -186,6 +186,31 @@ test("Reiter Gildenbank: Unterreiter von Gilde, anfragen per Knopf, Offizier sie
     noErrors(officer)
 end)
 
+test("Reiter Gildenbank: Name bei Anfragen in Klassenfarbe, Unbekannte ohne", function()
+    local w = login({ guild = "Elternabend", name = "Anna", surname = "Sturmwind", roster = {
+        { name = "Anna Sturmwind", online = true, rank = "Offizier", rankIndex = 1 },
+        { name = "Beta Lux", online = true, rank = "Mitglied", rankIndex = 3, classFile = "DRUID" },
+    } })
+    w.env.RAID_CLASS_COLORS = { DRUID = { colorStr = "ffff7c0a" } }
+    w:advance(40)
+    local function Request(id, who, created)
+        w.ns.db.guildbank.records[id] = { id = id, kind = "R", who = who, item = "item:8170", name = "Leder", qty = 1,
+            note = "", st = "neu", by = "", created = created, t = created }
+    end
+    local now = w.env.time()
+    Request("a", "Beta Lux", now)
+    Request("b", "Fremde Person", now - 60)
+    w.ns.UI:Show("gildenbank")
+    local p = w.ns.UI.panels.gildenbank
+    w:call(p.viewButtons.anfragen:GetScript("OnClick"))
+    local texts = p.reqList.rows[1].cols.who:GetText() .. p.reqList.rows[2].cols.who:GetText()
+    check(texts:find("|cffff7c0aBeta Lux|r", 1, true), "Klassenfarbe fehlt: " .. texts)
+    check(texts:find(w.ns.Theme.Hex("cream", "Fremde Person"), 1, true), "Unbekannte falsch: " .. texts)
+    w:call(p.reqList.onClick, p.reqList.rows[1], w.ns.db.guildbank.records.a)
+    check(p.det.info:GetText():find("|cffff7c0aBeta Lux|r", 1, true), "Klassenfarbe rechts fehlt")
+    noErrors(w)
+end)
+
 test("Plaketten: Anfragen an die Gildenbank an „Gildenbank“ und am Reiter „Handel“, nicht am Gildenmarkt oder an Berufe", function()
     local officer = Welt("Anna Sturmwind")
     Tresor(officer, { { name = "Mats", slots = { [1] = { LEATHER, 20 } } } })
