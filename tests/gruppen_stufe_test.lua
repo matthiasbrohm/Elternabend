@@ -16,9 +16,9 @@ test("Offene Gruppen: Dungeon zeigt die empfohlene Stufe, grün wenn sie passt, 
         if row:IsShown() then texts[row.data.what] = row.cols.what:GetText() end
     end
     local thanen, grotte, hogger = texts["Halle der Thanen"], texts["Tiefschwarze Grotte"], texts["Hogger"]
-    check(thanen and thanen:find("13–18", 1, true), tostring(thanen))
+    check(thanen and thanen:find("13–20", 1, true), tostring(thanen))
     -- passt (Stufe 15) → andere Farbe als die nicht passende Grotte
-    local c1, c2 = thanen:match("|c(%x+)13–18"), grotte:match("|c(%x+)24–32")
+    local c1, c2 = thanen:match("|c(%x+)13–20"), grotte:match("|c(%x+)24–32")
     check(c1 and c2 and c1 ~= c2, tostring(c1) .. " / " .. tostring(c2))
     check(grotte:find("24–32", 1, true) and grotte:find("bitte mit Erfahrung", 1, true), grotte)
     check(grotte:find("24–32", 1, true) < grotte:find("bitte mit Erfahrung", 1, true), "Stufe nicht vor der Notiz")
