@@ -29,42 +29,43 @@ local function Clean(s)
 end
 
 -- Dungeons zur Auswahl (Reiter „Gruppen“): Name, Ort des Eingangs, empfohlene Stufen.
+-- Stufen aus der Dungeonliste im Spiel (Stand 28.12.2026); Düsterbruch fasst Ost (54–60), Nord und West (56–60) zusammen.
 -- Dieselbe Liste wie in der Gruppensuche der Webseite (dungeons.php) – bei Änderungen beide anpassen.
 -- size: Plätze, wenn es keine Fünfergruppe ist (sonst 1 Tank, 1 Heiler, 3 DD) – wie „rollen“ in dungeons.php.
 Groups.DUNGEONS = {
-    { name = "Halle der Thanen", zone = "Eisenschmiede", min = 13, max = 18 },
-    { name = "Ruinen von Lordaeron", zone = "Tirisfal", min = 15, max = 20 },
+    { name = "Halle der Thanen", zone = "Eisenschmiede", min = 13, max = 20 },
+    { name = "Ruinen von Lordaeron", zone = "Tirisfal", min = 15, max = 22 },
+    { name = "Die Höhlen des Wehklagens", zone = "Brachland", min = 15, max = 24 },
     { name = "Die Todesminen", zone = "Westfall", min = 17, max = 26 },
-    { name = "Die Höhlen des Wehklagens", zone = "Brachland", min = 17, max = 24 },
-    { name = "Burg Schattenfang", zone = "Silberwald", min = 22, max = 30 },
-    { name = "Das Verlies", zone = "Sturmwind", min = 22, max = 30 },
+    { name = "Burg Schattenfang", zone = "Silberwald", min = 20, max = 30 },
+    { name = "Das Verlies", zone = "Sturmwind", min = 24, max = 32 },
     { name = "Tiefschwarze Grotte", zone = "Eschental", min = 24, max = 32 },
-    { name = "Ausgrabungsstätte: Sumpfland", zone = "Sumpfland", min = 24, max = 29 },
-    { name = "Dalaran", zone = "Alteracgebirge", min = 28, max = 33 },
-    { name = "Scharlachrotes Kloster: Friedhof", zone = "Tirisfal", min = 28, max = 34 },
+    { name = "Ausgrabungsstätte: Sumpfland", zone = "Sumpfland", min = 26, max = 33 },
+    { name = "Dalaran", zone = "Alteracgebirge", min = 28, max = 35 },
     { name = "Gnomeregan", zone = "Dun Morogh", min = 29, max = 38 },
     { name = "Der Kral der Klingenhauer", zone = "Brachland", min = 29, max = 38 },
-    { name = "Scharlachrotes Kloster: Bibliothek", zone = "Tirisfal", min = 30, max = 36 },
-    { name = "Scharlachrotes Kloster: Waffenkammer", zone = "Tirisfal", min = 33, max = 38 },
-    { name = "Scharlachrotes Kloster: Kathedrale", zone = "Tirisfal", min = 35, max = 42 },
-    { name = "Die versunkene Stadt", zone = "Schlingendorntal", min = 35, max = 40 },
+    { name = "Scharlachrotes Kloster: Friedhof", zone = "Tirisfal", min = 30, max = 38 },
+    { name = "Scharlachrotes Kloster: Bibliothek", zone = "Tirisfal", min = 33, max = 41 },
+    { name = "Die versunkene Stadt", zone = "Schlingendorntal", min = 35, max = 42 },
+    { name = "Scharlachrotes Kloster: Waffenkammer", zone = "Tirisfal", min = 36, max = 44 },
     { name = "Die Hügel der Klingenhauer", zone = "Brachland", min = 37, max = 46 },
-    { name = "Festung Krol'dok", zone = "Flusslande", min = 40, max = 45 },
+    { name = "Scharlachrotes Kloster: Kathedrale", zone = "Tirisfal", min = 38, max = 46 },
+    { name = "Festung Krol'dok", zone = "Flusslande", min = 40, max = 47 },
     { name = "Uldaman", zone = "Ödland", min = 41, max = 51 },
     { name = "Zul'Farrak", zone = "Tanaris", min = 44, max = 54 },
     { name = "Maraudon", zone = "Desolace", min = 46, max = 55 },
-    { name = "Gefängnis der Insel Alcaz", zone = "Insel Alcaz", min = 48, max = 53 },
+    { name = "Gefängnis der Insel Alcaz", zone = "Insel Alcaz", min = 48, max = 55 },
     -- Questreihe zum Drachenfeueramulett (Einstimmung für Onyxias Hort), Schwarzfelstiefen mit Marschall Windsor
     { name = "Onyxia-Vorquest: Windsor (BRD)", zone = "Schwarzfels", min = 50, max = 60 },
-    { name = "Der Tempel von Atal'Hakkar", zone = "Sümpfe des Elends", min = 50, max = 56 },
+    { name = "Der Tempel von Atal'Hakkar", zone = "Sümpfe des Elends", min = 50, max = 60 },
     { name = "Schwarzfelstiefen", zone = "Schwarzfels", min = 52, max = 60 },
+    { name = "Düsterbruch", zone = "Feralas", min = 54, max = 60 },
     { name = "Untere Schwarzfelsspitze", zone = "Schwarzfels", min = 55, max = 60 },
-    { name = "Obere Schwarzfelsspitze", zone = "Schwarzfels", min = 55, max = 60, size = { tank = 2, heal = 3, dd = 5 } },
     { name = "Schwarzschlundfeste", zone = "Azshara", min = 55, max = 60 },
-    { name = "Düsterbruch", zone = "Feralas", min = 56, max = 60 },
     { name = "Stratholme", zone = "Östliche Pestländer", min = 58, max = 60 },
     { name = "Scholomance", zone = "Westliche Pestländer", min = 58, max = 60 },
     { name = "Terrasse des Formers", zone = "Krater von Un'Goro", min = 58, max = 60 },
+    { name = "Obere Schwarzfelsspitze", zone = "Schwarzfels", min = 59, max = 60, size = { tank = 2, heal = 3, dd = 5 } },
 }
 
 -- Suchwort je Dungeon: Name ohne Artikel, klein („todesminen“) – so passt auch „Todesminen ab Brücke“

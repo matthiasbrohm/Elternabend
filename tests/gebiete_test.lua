@@ -70,7 +70,7 @@ test("Gebiet, dann etwas anderes eintippen oder Dungeon wählen: wieder mit Roll
     equal(p.need.dd, 3)
     Waehle(p, "Westfall")
     p.pick:Click()
-    p.pickMenu.rows[3]:Click()
+    p.pickMenu.rows[4]:Click()
     equal(p.zone, nil)
     p.post:Click()
     equal(w.ns.Groups:Mine().quest, nil)
