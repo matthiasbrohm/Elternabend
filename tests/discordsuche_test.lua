@@ -1,4 +1,4 @@
--- Suchen aus Discord und Dungeonfinder im Reiter „Gruppen“ (über die Mac-App)
+-- Suchen aus Discord und Webseite im Reiter „Gruppen“ (über die Mac-App)
 
 local function Text(now)
     return "#ELTERNABEND-GRUPPEN;1;" .. now .. "\n"
