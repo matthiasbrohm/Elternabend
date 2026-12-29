@@ -3982,15 +3982,20 @@ end
 -- kind „raid“: Raid » Taktik (Aufstellungsbilder). kind „dungeon“: Gruppen » Dungeon-Taktik – oben die Dungeons
 -- zum Auswählen, darunter die Karte mit empfohlenem Weg und die Bosse des gewählten Dungeons (Kurzfassung
 -- ohne Bild, mit der Nummer von der Karte).
+-- Zeile über dem Bossnamen: Raid, dazu der englische Name, wenn der Boss auf Deutsch anders heißt
+local function TacticKicker(t)
+    return t.raid:upper() .. (t.en and ("  ·  " .. t.en:upper()) or "")
+end
+
 function UI:CreateTacticPanel(kind)
     local p = self:NewPanel()
     local dungeon = kind == "dungeon"
     p.kind = kind
 
-    -- Dungeons: breitere linke Spalte, damit Name und Stufenbereich ganz zu lesen sind
-    local leftW = dungeon and 300 or 250
+    -- Breite linke Spalte, damit Dungeon mit Stufenbereich und die deutschen Bossnamen ganz zu lesen sind
+    local leftW = 300
     local columns = dungeon and { { key = "boss", label = "Boss", x = 4, w = 270 } }
-        or { { key = "boss", label = "Boss", x = 4, w = 150 }, { key = "raid", label = "Raid", x = 156 } }
+        or { { key = "boss", label = "Boss", x = 4, w = 185 }, { key = "raid", label = "Raid", x = 194 } }
 
     local list = CreateList(p, columns)
     if dungeon then
@@ -4106,7 +4111,7 @@ function UI:CreateTacticPanel(kind)
             text:SetText(T.Hex("muted", "Sobald die Taktikbilder auf " .. ns.WEBSITE .. " stehen, kommen sie mit einer neuen Addon-Version hierher."))
         else
             p.selected = current.id
-            kicker:SetText(current.raid:upper())
+            kicker:SetText(TacticKicker(current))
             local nr = ns.Tactics:BossNumber(current)
             title:SetText(nr and (nr .. ". " .. current.boss) or current.boss)
             show:Show()
@@ -4174,7 +4179,7 @@ function UI:ShowTactic(t, from)
         self.tacticViewer = v
     end
 
-    v.kicker:SetText(t.raid:upper() .. (from and ("  ·  GEZEIGT VON " .. from:upper()) or ""))
+    v.kicker:SetText(TacticKicker(t) .. (from and ("  ·  GEZEIGT VON " .. from:upper()) or ""))
     local nr = ns.Tactics:BossNumber(t)
     v.title:SetText(nr and (nr .. ". " .. t.boss) or t.boss)
     if not t.file then
