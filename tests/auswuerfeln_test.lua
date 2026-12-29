@@ -176,7 +176,7 @@ test("Auswürfeln: Nachfrage warnt bei fehlender oder alter Wunschliste", functi
     noErrors(w)
 end)
 
-test("Auswürfeln: „Würfeln“ fragt nach, wenn laut Wunschliste jemand dran ist", function()
+test("Auswürfeln: kein „Würfeln“, solange laut Wunschliste jemand dran ist – nach „Passt“ schon, /ea roll geht immer", function()
     local w = Raid(true)
     local ns = w.ns
     ns.WL:Set({ [5003] = { "Beta Lux" } }, {})
@@ -185,14 +185,32 @@ test("Auswürfeln: „Würfeln“ fragt nach, wenn laut Wunschliste jemand dran 
     local p = ns.UI.panels.loot
     w:call(p.Refresh, p)
     local rows = p.lootList.rows
-    w:call(rows[1].rollBtn:GetScript("OnClick"), rows[1].rollBtn)
-    seen(w, "popup", "ROLL_ANYWAY .*Epischer Helm.*Beta Lux")
-    equal(ns.Loot.current, nil)
-    w:call(w.env.StaticPopupDialogs.ELTERNABEND_ROLL_ANYWAY.OnAccept, {}, w.data)
-    check(ns.Loot.current and ns.Loot.current.active, "Runde nicht gestartet")
+    check(not rows[1].rollBtn:IsShown(), "Würfeln trotz Wunsch")
+    check(rows[1].srBtn:IsShown() and rows[1].passBtn:IsShown(), "An Prio oder Passt fehlt")
+    check(rows[2].rollBtn:IsShown(), "Würfeln fehlt ohne Wunsch")
+    -- Ausnahme von Hand
+    w:slash("/ea roll " .. HELM)
+    check(ns.Loot.current and ns.Loot.current.active, "/ea roll startet nicht")
+    equal(ns.Loot.current.itemId, 5003)
     ns.Loot:CancelRoll()
-    -- ohne Wunsch: sofort
-    w:call(rows[2].rollBtn:GetScript("OnClick"), rows[2].rollBtn)
-    equal(ns.Loot.current.itemId, 5001)
+    -- alle gepasst: Würfeln ist wieder da
+    w:call(rows[1].passBtn:GetScript("OnClick"), rows[1].passBtn)
+    w:call(p.Refresh, p)
+    check(rows[1].rollBtn:IsShown() and not rows[1].srBtn:IsShown(), "nach Passt kein Würfeln")
+    noErrors(w)
+end)
+
+test("Auswürfeln: Gleichstand – nur „Auswürfeln“, kein „Würfeln“ daneben", function()
+    local w = Raid(true)
+    local ns = w.ns
+    local me = ns.UnitFullName("player")
+    ns.WL:Set({ [5003] = { "Beta Lux", me } }, {}, nil, nil, { [5003] = { { "Beta Lux", me } } })
+    Leiche(w, { { HELM, 4 } })
+    ns.UI:Show("loot")
+    local p = ns.UI.panels.loot
+    w:call(p.Refresh, p)
+    local row = p.lootList.rows[1]
+    equal(row.srBtn:GetText(), "Auswürfeln")
+    check(row.srBtn:IsShown() and not row.rollBtn:IsShown(), "falsche Knöpfe bei Gleichstand")
     noErrors(w)
 end)
