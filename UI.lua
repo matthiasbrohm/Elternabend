@@ -6186,7 +6186,13 @@ function UI:CreateProfessionsPanel()
     end)
 
     -- Filter nach Beruf: zeigt nur Charaktere (bzw. Rezepte) mit diesem Beruf
-    p.profFilter = nil
+    p.profFilter, p.specFilter = nil, nil -- specFilter: Schlüssel aus P.SPECS (Drachen, Elementar …)
+    local function Matches(pr)
+        if p.profFilter and pr.name ~= p.profFilter then return false end
+        if not p.specFilter then return true end
+        local spec = P:Spec(pr)
+        return spec ~= nil and spec.key == p.specFilter
+    end
     local filterBtn = T.Button(p, "Alle Berufe", FILTER_W)
     filterBtn:SetPoint("LEFT", search, "RIGHT", 8, 0)
     local menu = T.Panel(p)
@@ -6196,24 +6202,39 @@ function UI:CreateProfessionsPanel()
     menu:EnableMouse(true)
     menu:Hide()
     menu.buttons = {}
+    p.filterBtn, p.filterMenu = filterBtn, menu -- für die Tests
     local function KnownProfessions()
-        local count = {}
+        local count, specs = {}, {} -- specs: Beruf -> Schlüssel der Spezialisierung -> Anzahl
         for key, c in pairs(ns.db.professions) do
             if #M.list == 0 or M.byKey[key] then
                 for _, pr in ipairs(c.profs) do
-                    if pr.name then count[pr.name] = (count[pr.name] or 0) + 1 end
+                    if pr.name then
+                        count[pr.name] = (count[pr.name] or 0) + 1
+                        local spec = P:Spec(pr)
+                        if spec then
+                            specs[pr.name] = specs[pr.name] or {}
+                            specs[pr.name][spec.key] = (specs[pr.name][spec.key] or 0) + 1
+                        end
+                    end
                 end
             end
         end
         local names = {}
         for n in pairs(count) do table.insert(names, n) end
         table.sort(names)
-        return names, count
+        return names, count, specs
     end
     local function OpenMenu()
-        local names, count = KnownProfessions()
+        local names, count, specs = KnownProfessions()
         local entries = { { label = "Alle Berufe" } }
-        for _, n in ipairs(names) do table.insert(entries, { label = n .. "  (" .. count[n] .. ")", value = n }) end
+        for _, n in ipairs(names) do
+            table.insert(entries, { label = n .. "  (" .. count[n] .. ")", value = n })
+            -- Darunter die Spezialisierungen, die es in der Gilde gibt
+            for _, spec in ipairs(P.SPECS) do
+                local c = specs[n] and specs[n][spec.key]
+                if c then table.insert(entries, { label = "» " .. spec.short .. "  (" .. c .. ")", value = n, spec = spec.key }) end
+            end
+        end
         table.insert(entries, { label = (p.onlySpecial and "Alle Rezepte zeigen" or "Nur Sonderrezepte"), special = true })
         -- Was beim Aufheben gebunden wird, kann der Hersteller nicht weitergeben: von Haus aus ausgeblendet
         table.insert(entries, { label = ns.db.settings.profShowBound and "Gebundenes ausblenden" or "Auch Gebundenes zeigen", bound = true })
@@ -6225,7 +6246,7 @@ function UI:CreateProfessionsPanel()
                 b:SetPoint("TOPLEFT", 6, -6 - (i - 1) * 24)
                 menu.buttons[i] = b
             end
-            b:SetText(e.special and (P.SPECIAL_ICON .. e.label) or (e.value == p.profFilter and T.Hex("goldBright", e.label) or e.label))
+            b:SetText(e.special and (P.SPECIAL_ICON .. e.label) or ((not e.bound and e.value == p.profFilter and e.spec == p.specFilter) and T.Hex("goldBright", e.label) or e.label))
             b:SetScript("OnClick", function()
                 if e.bound then
                     ns.db.settings.profShowBound = not ns.db.settings.profShowBound or nil
@@ -6241,7 +6262,7 @@ function UI:CreateProfessionsPanel()
                     p:Refresh()
                     return
                 end
-                p.profFilter = e.value
+                p.profFilter, p.specFilter = e.value, e.spec
                 p.detail, p.detailRecipe = nil, nil -- zurück zur Übersicht mit allen, die diesen Beruf haben
                 -- Mit gewähltem Platz gleich die passenden Rezepte dieses Berufs zeigen
                 if p.slotFilter then p.byRecipe = true end
@@ -6271,7 +6292,7 @@ function UI:CreateProfessionsPanel()
         for key, c in pairs(ns.db.professions) do
             if #M.list == 0 or M.byKey[key] then
                 for _, pr in ipairs(c.profs) do
-                    if not p.profFilter or pr.name == p.profFilter then
+                    if Matches(pr) then
                         for _, id in ipairs(pr.recipes or {}) do
                             if not seen[id] then
                                 seen[id] = true
@@ -6444,7 +6465,7 @@ function UI:CreateProfessionsPanel()
         GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
         GameTooltip:AddLine(ns.ShortName(c.name))
         for _, pr in ipairs(c.profs) do
-            GameTooltip:AddLine(pr.name .. " " .. (pr.level or "?") .. "/" .. (pr.max or "?") .. "  ·  " .. #(pr.recipes or {}) .. " Rezepte", 1, 1, 1)
+            GameTooltip:AddLine(P:NameWithSpec(pr) .. " " .. (pr.level or "?") .. "/" .. (pr.max or "?") .. "  ·  " .. #(pr.recipes or {}) .. " Rezepte", 1, 1, 1)
         end
         if c.time then GameTooltip:AddLine("Stand " .. date("%d.%m. %H:%M", c.time) .. (c.from and (" von " .. c.from) or ""), 0.6, 0.6, 0.6) end
         GameTooltip:AddLine("Klick: Rezepte anzeigen  ·  Rechtsklick: anflüstern", 0.84, 0.69, 0.35)
@@ -6664,7 +6685,7 @@ function UI:CreateProfessionsPanel()
         for _, c in pairs(ns.db.professions) do
             if c.mine then
                 local profs = {}
-                for _, pr in ipairs(c.profs) do table.insert(profs, pr.name) end
+                for _, pr in ipairs(c.profs) do table.insert(profs, P:NameWithSpec(pr)) end
                 table.insert(lines, T.Hex("goldBright", ns.ShortName(c.name)) .. ": " .. table.concat(profs, ", "))
             end
         end
@@ -6684,7 +6705,11 @@ function UI:CreateProfessionsPanel()
         p:RefreshOrders()
 
         local filter = p.profFilter
-        filterBtn:SetText((p.onlySpecial and P.SPECIAL_ICON or "") .. (filter and T.Hex("goldBright", filter) or "Alle Berufe"))
+        local filterLabel = filter
+        for _, spec in ipairs(P.SPECS) do
+            if spec.key == p.specFilter then filterLabel = spec.label end
+        end
+        filterBtn:SetText((p.onlySpecial and P.SPECIAL_ICON or "") .. (filter and T.Hex("goldBright", filterLabel) or "Alle Berufe"))
         local slotFilter = p.slotFilter
         local slotLabel = slotFilter == "none" and "Verschiedenes"
             or slotFilter and P.SLOT_BY_KEY[slotFilter] and P.SLOT_BY_KEY[slotFilter].label or nil
@@ -6740,7 +6765,7 @@ function UI:CreateProfessionsPanel()
             for key, c in pairs(ns.db.professions) do
                 if #M.list == 0 or M.byKey[key] then
                     for _, pr in ipairs(c.profs) do
-                        if not filter or pr.name == filter then
+                        if Matches(pr) then
                             for _, id in ipairs(pr.recipes or {}) do
                                 local name = P:RecipeName(id)
                                 if name and Shown(id) and (needle == "" or ns.Lower(name):find(needle, 1, true)) then
@@ -6785,7 +6810,7 @@ function UI:CreateProfessionsPanel()
             end)
             p.summary:SetText(#rows == 0 and T.Hex("orange", "Kein passendes Rezept gefunden.")
                 or (#rows .. (#rows == 1 and " Rezept" or " Rezepte") .. (p.onlySpecial and " (nur Sonderrezepte)" or "")
-                    .. (filter and (" in " .. T.Hex("goldBright", filter)) or "") .. slotNote
+                    .. (filter and (" in " .. T.Hex("goldBright", filterLabel)) or "") .. slotNote
                     .. "  ·  " .. T.Hex("green", "grün") .. " = online  ·  " .. P.SPECIAL_ICON .. "= Sonderrezept"))
         elseif recipeDetail then
             -- Alle Hersteller eines Rezepts, mit Auftrag per Klick
@@ -6817,7 +6842,7 @@ function UI:CreateProfessionsPanel()
             -- Alle Rezepte eines Charakters, nach Beruf und Name
             local rows = {}
             for _, pr in ipairs(detail.profs) do
-                for _, id in ipairs((not filter or pr.name == filter) and pr.recipes or {}) do
+                for _, id in ipairs(Matches(pr) and pr.recipes or {}) do
                     if Shown(id) then
                         table.insert(rows, { recipe = P:RecipeName(id) or ("Rezept " .. id), id = id, char = detail.name, key = p.detail, prof = pr.name })
                     end
@@ -6841,8 +6866,16 @@ function UI:CreateProfessionsPanel()
             local hits = P:Search(text, slotFilter and 2000 or 200)
             if filter or p.onlySpecial or slotFilter or not showBound then
                 local only = {}
+                local function HitMatches(h)
+                    if not p.specFilter then return not filter or h.prof == filter end
+                    local c = ns.db.professions[h.key]
+                    for _, pr in ipairs(c and c.profs or {}) do
+                        if pr.name == h.prof then return Matches(pr) end
+                    end
+                    return false
+                end
                 for _, h in ipairs(hits) do
-                    if (not filter or h.prof == filter) and Shown(h.id) then table.insert(only, h) end
+                    if HitMatches(h) and Shown(h.id) then table.insert(only, h) end
                 end
                 hits = only
             end
@@ -6855,14 +6888,14 @@ function UI:CreateProfessionsPanel()
             end)
             if #hits == 0 then
                 p.summary:SetText(T.Hex("orange", "Niemand gefunden, der „" .. text .. "“ herstellen kann"
-                    .. (filter and (" (" .. filter .. ")") or "") .. "."))
+                    .. (filter and (" (" .. filterLabel .. ")") or "") .. "."))
             end
         else
             local rows = {}
             for key, c in pairs(ns.db.professions) do
                 if #c.profs > 0 and (#M.list == 0 or M.byKey[key]) then
                     local match
-                    for _, pr in ipairs(c.profs) do if pr.name == filter then match = pr end end
+                    for _, pr in ipairs(c.profs) do if filter and Matches(pr) then match = pr end end
                     if not filter or match then
                         table.insert(rows, { key = key, name = c.name, profs = c.profs, time = c.time, from = c.from, match = match })
                     end
@@ -6880,18 +6913,18 @@ function UI:CreateProfessionsPanel()
                 local names = {}
                 if c.match then
                     local pr = c.match
-                    table.insert(names, T.Hex("goldBright", pr.name .. " " .. (pr.level or "?") .. "/" .. (pr.max or "?"))
+                    table.insert(names, T.Hex("goldBright", P:NameWithSpec(pr) .. " " .. (pr.level or "?") .. "/" .. (pr.max or "?"))
                         .. T.Hex("muted", "  ·  " .. #(pr.recipes or {}) .. " Rezepte"))
                 end
                 for _, pr in ipairs(c.profs) do
-                    if pr ~= c.match then table.insert(names, c.match and T.Hex("muted", pr.name) or pr.name) end
+                    if pr ~= c.match then table.insert(names, c.match and T.Hex("muted", P:NameWithSpec(pr)) or P:NameWithSpec(pr)) end
                 end
                 row.cols.profs:SetText(table.concat(names, c.match and "  ·  " or ", "))
                 row.cols.status:SetText(Online(c.key))
             end)
             if filter then
-                p.summary:SetText(#rows == 0 and T.Hex("orange", "Niemand mit " .. filter .. " gefunden.")
-                    or (#rows .. (#rows == 1 and " Charakter" or " Charaktere") .. " mit " .. T.Hex("goldBright", filter)
+                p.summary:SetText(#rows == 0 and T.Hex("orange", "Niemand mit " .. filterLabel .. " gefunden.")
+                    or (#rows .. (#rows == 1 and " Charakter" or " Charaktere") .. " mit " .. T.Hex("goldBright", filterLabel)
                         .. "  ·  Klick auf einen Namen zeigt seine Rezepte"))
             end
         end
