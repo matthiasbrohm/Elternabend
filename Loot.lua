@@ -204,6 +204,18 @@ local function NewRound(item)
     return { itemId = item.itemId, link = item.link, slot = item.slot, rolls = {}, order = 0 }
 end
 
+-- Runde an alle melden: Wer das Addon hat, bekommt ein Fenster mit Knöpfen (RollPrompt.lua).
+-- ROLL: Link \t Sekunden \t Namen (nur Gleichstand) \t Art \t Hauptspez \t Zweitspez – ältere Versionen lesen nur den Anfang
+function Loot:SendRoll(cur, mode, names)
+    local s = ns.db.settings
+    ns.Comm:Send("ROLL", table.concat({ cur.link, s.rollTime, names and table.concat(names, ",") or "", mode or "",
+        s.msMax, s.osMax }, "\t"))
+    -- Das eigene Fenster sofort öffnen (klappt auch ohne Gruppe, zum Ausprobieren)
+    local me = ns.PlayerKey()
+    if (mode == "tie" and not cur.tie[me]) or (mode == "sr" and not ns.SR:HasReserved(cur.itemId, me)) then return end
+    ns.RollPrompt:Open({ link = cur.link, seconds = s.rollTime, mode = mode, ms = s.msMax, os = s.osMax })
+end
+
 -- opts.tie: Gleichstand auf der Wunschliste – nur diese Spieler würfeln ({ { name, key }, … }, aus WL:Next)
 function Loot:StartRoll(item, opts)
     if self.current and self.current.active then
@@ -233,7 +245,7 @@ function Loot:StartRoll(item, opts)
         msg = string.format("%s – Gleichstand auf der Wunschliste: %s – nur ihr /roll %d (%ds)",
             item.link, table.concat(names, ", "), s.msMax, s.rollTime)
         ns.Announce(msg, true)
-        ns.Comm:Send("ROLL", item.link .. "\t" .. s.rollTime .. "\t" .. table.concat(full, ","))
+        self:SendRoll(cur, "tie", full)
         self.lastCount = nil
         self.ticker = C_Timer.NewTicker(0.5, function() Loot:Tick() end)
         ns:Fire("ROLL_UPDATE")
@@ -268,7 +280,7 @@ function Loot:StartRoll(item, opts)
         end
     end
     ns.Announce(msg, true)
-    ns.Comm:Send("ROLL", item.link .. "\t" .. s.rollTime)
+    self:SendRoll(cur, cur.hasSR and "sr" or cur.kind)
 
     self.lastCount = nil
     self.ticker = C_Timer.NewTicker(0.5, function() Loot:Tick() end)
@@ -341,7 +353,12 @@ function Loot:EndRoll(silent)
         self.ticker:Cancel()
         self.ticker = nil
     end
-    if cur.dkp then ns.Comm:SendUrgent("BIDEND") end
+    if cur.dkp then
+        ns.Comm:SendUrgent("BIDEND")
+    else
+        ns.RollPrompt:Close()
+        ns.Comm:Send("ROLLEND") -- nicht eilig: darf ROLL in der Warteschlange nicht überholen
+    end
     if not silent then
         local sorted = self:GetSortedRolls()
         local w, second = sorted[1], sorted[2]
@@ -517,6 +534,13 @@ ns.Comm.handlers.ROLL = function(sender, parts)
     local link, seconds = parts[2], parts[3]
     local itemId = ns.ItemIDFromLink(link)
     if not itemId then return end
+    local mode = parts[5] ~= "" and parts[5] or nil
+    local function Window()
+        if ns.SameName(sender, ns.UnitFullName("player")) then return end -- eigenes Fenster ist schon offen
+        ns.RollPrompt.from = sender
+        ns.RollPrompt:Open({ link = link, seconds = tonumber(seconds) or 20, mode = mode,
+            ms = tonumber(parts[6]) or 100, os = tonumber(parts[7]) or 50 })
+    end
     -- Gleichstand auf der Wunschliste: nur die genannten Spieler würfeln
     if parts[4] and parts[4] ~= "" then
         local me = ns.PlayerKey()
@@ -524,15 +548,24 @@ ns.Comm.handlers.ROLL = function(sender, parts)
             if ns.NameKey(strtrim(name)) == me then
                 ns.Print(string.format("|cff40ff40Gleichstand auf der Wunschliste – du würfelst mit:|r %s – /roll %d (%ss)", link, ns.db.settings.msMax, seconds or "?"))
                 ns.Sound(SOUNDKIT.RAID_WARNING, nil, true)
+                mode = "tie"
+                Window()
                 break
             end
         end
         return
     end
-    if ns.SR:HasReserved(itemId, ns.PlayerKey()) then
+    local reserved = ns.SR:HasReserved(itemId, ns.PlayerKey())
+    if mode ~= "sr" or reserved then Window() end
+    if reserved then
         ns.Print(string.format("|cff40ff40Deine Soft-Reserve wird ausgewürfelt:|r %s – /roll %d (%ss)", link, ns.db.settings.msMax, seconds or "?"))
         ns.Sound(SOUNDKIT.RAID_WARNING, nil, true)
     end
+end
+
+-- Runde vorbei oder abgebrochen: Fenster zu
+ns.Comm.handlers.ROLLEND = function(sender)
+    if ns.RollPrompt.from and ns.SameName(sender, ns.RollPrompt.from) then ns.RollPrompt:Close() end
 end
 
 ns.Comm.handlers.AWARD = function(sender, parts)
