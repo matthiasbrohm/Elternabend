@@ -144,6 +144,22 @@ function Prompt.NeedsRoll(item)
     return #Loot:GetPresentReservers(item.itemId) == 0 and ns.WL:Next(item.itemId) == nil
 end
 
+-- Worauf stützt sich die Frage? Ohne oder mit alter Wunschliste wäre „niemand hat es auf der Liste“ falsch.
+local OLD_LIST = 12 * 3600
+function Prompt.Reason()
+    if ns.Web:LootMode() ~= "wunschliste" then return "Niemand im Raid hat es reserviert. Jetzt auswürfeln?" end
+    local d = ns.WL:Data()
+    if not d then
+        return "|cffff9933Achtung: Es ist keine Wunschliste geladen.|r Bitte erst auf der Webseite nachsehen, wer dran ist. Trotzdem auswürfeln?"
+    end
+    local at = d.importedAt or 0
+    local stand = date("%d.%m. %H:%M", at)
+    if time() - at > OLD_LIST then
+        return "|cffff9933Achtung: Die Wunschliste ist alt (geladen " .. stand .. ").|r Dort hat es niemand im Raid. Trotzdem auswürfeln?"
+    end
+    return "Niemand im Raid hat es auf der Wunschliste (geladen " .. stand .. "). Jetzt auswürfeln?"
+end
+
 function Prompt:Ask()
     if self.asking or not ns.IsMasterLooter() or (Loot.current and Loot.current.active) then return end
     for _, item in ipairs(Loot.items) do
@@ -151,7 +167,7 @@ function Prompt:Ask()
         local at = answered[key]
         if not (at and GetTime() - at < ASK_AGAIN) and self.NeedsRoll(item) then
             self.asking = key
-            StaticPopup_Show("ELTERNABEND_ASK_ROLL", item.link, nil, { item = item, key = key })
+            StaticPopup_Show("ELTERNABEND_ASK_ROLL", item.link, self.Reason(), { item = item, key = key })
             return
         end
     end
@@ -163,7 +179,7 @@ local function Answered(data)
 end
 
 StaticPopupDialogs["ELTERNABEND_ASK_ROLL"] = {
-    text = "%s\n\nNiemand im Raid hat es auf der Liste. Jetzt auswürfeln?",
+    text = "%s\n\n%s",
     button1 = "Auswürfeln",
     button2 = "Später",
     OnAccept = function(_, data)
