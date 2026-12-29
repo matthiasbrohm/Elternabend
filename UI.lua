@@ -2725,16 +2725,7 @@ function UI:CreateLootPanel()
         row.rollBtn = T.Button(row, "Würfeln", 84, "primary")
         row.rollBtn:SetHeight(19)
         row.rollBtn:SetPoint("RIGHT", -4, 0)
-        row.rollBtn:SetScript("OnClick", function(self)
-            local d = self:GetParent().data
-            -- Laut Wunschliste ist jemand dran: nicht aus Versehen auswürfeln
-            local nextUp = #ns.Loot:GetPresentReservers(d.itemId) == 0 and not ns.DKP:Active() and ns.WL:Label(d.itemId)
-            if nextUp then
-                StaticPopup_Show("ELTERNABEND_ROLL_ANYWAY", d.link, nextUp, { item = d })
-                return
-            end
-            ns.Loot:StartRoll(d)
-        end)
+        row.rollBtn:SetScript("OnClick", function(self) ns.Loot:StartRoll(self:GetParent().data) end)
         row.srBtn = T.Button(row, "An SR", 84)
         row.srBtn:SetHeight(19)
         row.srBtn:SetPoint("RIGHT", row.rollBtn, "LEFT", -6, 0)
@@ -2913,6 +2904,16 @@ function UI:CreateLootPanel()
             row.srBtn:SetEnabled(not (d.tie and rolling))
             row.rollBtn:SetText(ns.DKP:Active() and "Bieten" or "Würfeln")
             row.rollBtn:SetEnabled(not rolling)
+            -- Laut Wunschliste ist jemand dran: kein „Würfeln“ daneben, das verwirrt nur. Es kommt wieder, wenn alle
+            -- gepasst haben oder keiner davon da ist. Für Ausnahmen gibt es /ea roll [Itemlink].
+            local prioTurn = d.srWinner ~= nil and d.srWinner.prio == true and not ns.DKP:Active()
+            row.rollBtn:SetShown(not prioTurn)
+            row.srBtn:ClearAllPoints()
+            if prioTurn then
+                row.srBtn:SetPoint("RIGHT", -4, 0)
+            else
+                row.srBtn:SetPoint("RIGHT", row.rollBtn, "LEFT", -6, 0)
+            end
         end)
 
         local cur = ns.Loot.current
@@ -7977,16 +7978,6 @@ StaticPopupDialogs["ELTERNABEND_AWARD"] = {
     button1 = YES,
     button2 = NO,
     OnAccept = function(_, data) ns.Loot:Award(data.name, data.item) end,
-    timeout = 0,
-    whileDead = true,
-    hideOnEscape = true,
-}
-
-StaticPopupDialogs["ELTERNABEND_ROLL_ANYWAY"] = {
-    text = "%s steht auf der Wunschliste.\nDran: %s\n\nTrotzdem unter allen auswürfeln?",
-    button1 = "Auswürfeln",
-    button2 = CANCEL or "Abbrechen",
-    OnAccept = function(_, data) ns.Loot:StartRoll(data.item) end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,
