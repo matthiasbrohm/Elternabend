@@ -409,6 +409,20 @@ function ns.IsTrusted(name)
     return false
 end
 
+-- Nur der Leiter selbst, keine Assistenten (z. B. Pause beenden)
+function ns.IsLeader(name)
+    local key = ns.NameKey(name)
+    if not key then return false end
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do
+            local _, rank = GetRaidRosterInfo(i)
+            if rank == 2 then return ns.SameName(ns.UnitFullName("raid" .. i), key) end
+        end
+        return false
+    end
+    return ns.IsTrusted(name) -- in der Fünfergruppe gibt es keine Assistenten
+end
+
 -- Einstellungen -----------------------------------------------------------
 -- Alles, was das Addon außerhalb seines Fensters am Spiel verändert (Chat, Knöpfe auf dem
 -- Bildschirm, Tooltips, Töne), lässt sich einzeln abstellen: Fenster „Einstellungen“ oder
@@ -621,7 +635,7 @@ local function Help()
     print("  /ea holen – an der Gildenbank (Offiziere): Fenster „Alles holen“ öffnen bzw. sagen, warum es nicht kommt")
     print("  /ea einstellungen – Chat-Zusätze, Knöpfe auf dem Bildschirm, Meldungen und Töne einzeln an- und abschalten")
     print("  /ea design – Design des Addons wählen (Elternabend, Allianz, Horde, Klassisch)")
-    print("  /ea pause [Minuten] – Pause für den ganzen Raid (Leitung), /ea weiter beendet sie")
+    print("  /ea pause [Minuten] – Pause für den ganzen Raid (Leitung), /ea weiter beendet sie (nur Leiter)")
     print("  /ea vorbereitung – Fläschchen, Essen, Rüstung und Verzauberungen im Raid prüfen")
     print("  /ea gruppenhinweis – Neue Gruppengesuche im Chat melden an/aus")
     print("  /ea ginv – Flüster-Einladung in die Gilde an/aus")

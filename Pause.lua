@@ -1,12 +1,13 @@
 -- Elternabend: Pause für den ganzen Raid
 --
--- Die Raidleitung startet eine Pause (z. B. 5 Minuten). Alle mit Addon sehen oben
+-- Die Raidleitung startet eine Pause (z. B. 5 Minuten). Beenden kann sie nur der Leiter,
+-- Assistenten dürfen starten und verlängern. Alle mit Addon sehen oben
 -- einen großen Countdown, alle anderen bekommen eine Zeile im Raidchat. Wie beim
 -- Elternknopf wird nur die Restzeit übertragen.
 --   PAUSE     Sekunden   Leitung → Gruppe
---   PAUSEEND             Leitung → Gruppe: weiter geht's
+--   PAUSEEND             Leiter → Gruppe: weiter geht's
 -- Beide gehen an der Warteschlange vorbei (SendUrgent). Zusätzlich schließt die Chatzeile
--- „[Elternabend] Pause vorbei“ der Leitung das Fenster sofort – auch wenn Addon-Nachrichten gerade stauen.
+-- „[Elternabend] Pause vorbei“ des Leiters das Fenster sofort – auch wenn Addon-Nachrichten gerade stauen.
 local _, ns = ...
 local T = ns.Theme
 
@@ -18,6 +19,11 @@ local END_TEXT = "[Elternabend] Pause vorbei"
 
 function Pause:CanControl()
     return IsInGroup() and ns.IsTrusted(ns.UnitFullName("player"))
+end
+
+-- Beenden darf nur der Leiter, kein Assistent
+function Pause:CanEnd()
+    return IsInGroup() and ns.IsLeader(ns.UnitFullName("player"))
 end
 
 function Pause:Left()
@@ -32,6 +38,11 @@ end
 function Pause:Start(minutes)
     if not self:CanControl() then
         ns.Print("Eine Pause für alle kann nur die Raidleitung (Leiter oder Assistent) starten.")
+        return
+    end
+    -- Sonst ließe sich eine laufende Pause mit einer kürzeren abbrechen
+    if self:IsRunning() and not self:CanEnd() then
+        ns.Print("Es läuft schon eine Pause. Neu setzen oder beenden kann sie nur der Leiter.")
         return
     end
     minutes = math.max(1, math.min(30, math.floor(tonumber(minutes) or 5)))
@@ -51,10 +62,12 @@ end
 
 function Pause:End()
     if not self.ends then return end
-    if self:CanControl() then
-        ns.Comm:SendUrgent("PAUSEEND")
-        ns.Announce(END_TEXT .. " – weiter geht's!", true)
+    if not self:CanEnd() then
+        ns.Print("Die Pause kann nur der Leiter beenden.")
+        return
     end
+    ns.Comm:SendUrgent("PAUSEEND")
+    ns.Announce(END_TEXT .. " – weiter geht's!", true)
     self:Finish()
 end
 
@@ -77,18 +90,21 @@ end
 ns.Comm.handlers.PAUSE = function(sender, parts)
     local seconds = tonumber(parts[2])
     if not seconds or not ns.IsTrusted(sender) then return end
+    -- Kürzen darf nur der Leiter (Assistenten: starten und verlängern)
+    if Pause:IsRunning() and seconds < Pause:Left() and not ns.IsLeader(sender) then return end
     if not Pause.ends then ns.Sound(SOUNDKIT and SOUNDKIT.RAID_WARNING or 8959, "Master", true) end
     Pause:Set(seconds, ns.ShortName(sender))
 end
 
 ns.Comm.handlers.PAUSEEND = function(sender)
-    if ns.IsTrusted(sender) then Pause:Finish() end
+    -- Ältere Versionen schicken das auch als Assistent: hier zählt nur der Leiter
+    if ns.IsLeader(sender) then Pause:Finish() end
 end
 
--- Die Chatzeile der Leitung kommt sofort an: dann gleich schließen
+-- Die Chatzeile des Leiters kommt sofort an: dann gleich schließen
 local function FromChat(msg, sender)
     if type(msg) ~= "string" or ns.IsSecret(msg) or not Pause.ends then return end
-    if msg:sub(1, #END_TEXT) == END_TEXT and sender and ns.IsTrusted(sender) then Pause:Finish() end
+    if msg:sub(1, #END_TEXT) == END_TEXT and sender and ns.IsLeader(sender) then Pause:Finish() end
 end
 for _, event in ipairs({ "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING", "CHAT_MSG_PARTY",
     "CHAT_MSG_PARTY_LEADER", "CHAT_MSG_INSTANCE_CHAT", "CHAT_MSG_INSTANCE_CHAT_LEADER" }) do
@@ -123,7 +139,7 @@ function Pause:CreateFrame()
     f.timer = T.Text(f, "title", "CENTER")
     f.timer:SetPoint("TOP", f.kicker, "BOTTOM", 0, -4)
 
-    -- Nur für die Leitung: verlängern und beenden
+    -- Leitung: verlängern, nur der Leiter: beenden
     f.more = T.Button(f, "+2 Min", 70)
     f.more:SetHeight(20)
     f.more:SetPoint("BOTTOMLEFT", 10, 8)
@@ -164,11 +180,11 @@ function Pause:UpdateFrame()
         return
     end
     local f = self.frame or self:CreateFrame()
-    local leader = left ~= nil and self:CanControl()
-    f.more:SetShown(leader)
-    f.stop:SetShown(leader)
+    local control = left ~= nil and self:CanControl()
+    f.more:SetShown(control)
+    f.stop:SetShown(left ~= nil and self:CanEnd())
     f.close:SetShown(not left)
-    f:SetHeight((leader or not left) and 96 or 74)
+    f:SetHeight((control or not left) and 96 or 74)
     if left then
         local s = math.floor(left + 0.5)
         f.kicker:SetText("PAUSE" .. (self.by and ("  ·  " .. self.by:upper()) or ""))

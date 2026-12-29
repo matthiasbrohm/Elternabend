@@ -201,7 +201,7 @@ Wer Einstellungen » **„Gildenkarte“** einschaltet, teilt seinen Standort mi
 Was das Addon nicht direkt aus einem Knopf heraus schreibt – die Nachmeldung der Gruppensuche, die Begrüßung neuer Mitglieder –, geht direkt raus. Sollte das Spiel so eine Nachricht einmal blockieren (manche Spielversionen erlauben Chat nur während eines Tastendrucks oder Klicks), merkt sich das Addon das und schickt sie – und alle weiteren – mit deiner nächsten Taste oder deinem nächsten Klick in die Spielwelt. Davon merkt man nichts; die Taste wirkt ganz normal.
 
 ## Pause für den Raid
-Die Raidleitung (Leiter oder Assistent) startet im Raid-Reiter mit **Pause 5 Min** oder `/ea pause [Minuten]` eine Pause. Alle mit Addon sehen oben einen großen Countdown, die anderen bekommen eine Schlachtzugswarnung mit der Uhrzeit, wann es weitergeht. Die Leitung kann im Countdown verlängern (+2 Min) oder beenden (`/ea weiter`). Start, Verlängern und Ende überholen alle anderen Addon-Nachrichten in der Warteschlange; zusätzlich schließt die Chatzeile „[Elternabend] Pause vorbei“ der Leitung das Fenster sofort. „Weiter geht's!“ bleibt danach nur 5 Sekunden stehen oder lässt sich mit **OK** wegklicken.
+Die Raidleitung (Leiter oder Assistent) startet im Raid-Reiter mit **Pause 5 Min** oder `/ea pause [Minuten]` eine Pause. Alle mit Addon sehen oben einen großen Countdown, die anderen bekommen eine Schlachtzugswarnung mit der Uhrzeit, wann es weitergeht. Leiter und Assistenten können im Countdown verlängern (+2 Min). **Beenden** (Knopf oder `/ea weiter`) oder kürzen kann die Pause nur der Leiter, auch wenn ein Assistent sie gestartet hat. Start, Verlängern und Ende überholen alle anderen Addon-Nachrichten in der Warteschlange; zusätzlich schließt die Chatzeile „[Elternabend] Pause vorbei“ des Leiters das Fenster sofort. „Weiter geht's!“ bleibt danach nur 5 Sekunden stehen oder lässt sich mit **OK** wegklicken.
 
 ## Vorbereitung und Raid-Erinnerung
 Jedes Addon prüft den eigenen Charakter: Fläschchen (oder Elixier/Phiole), Essen („Satt“), Haltbarkeit der Rüstung (unter 30 % = reparieren) und Verzauberungen an Umhang, Brust, Handgelenken, Beinen, Füßen und Waffe. Beim Bereitschaftscheck kommt das automatisch, sonst mit dem Knopf **Vorbereitung** (`/ea vorbereitung`). Die Spalte „Vorbereitung“ zeigt „alles da“ oder was fehlt (Fl = Fläschchen, Rep = reparieren, Vz = Verzauberungen); als Leitung wird danach im Raidchat angesagt, was fehlt.
@@ -503,7 +503,7 @@ Unter **Optionen » Tastaturbelegung » Elternabend** (eigener Abschnitt, unten 
 | `/ea gruppen` | Gruppensuche in der Gilde |
 | `/ea gruppenhinweis` | Neue Gruppengesuche im Chat an/aus |
 | `/ea ruhm` | Link zur Ruhmeshalle auf der Webseite |
-| `/ea pause [Minuten]` | Pause für den ganzen Raid (Leitung), `/ea weiter` beendet sie |
+| `/ea pause [Minuten]` | Pause für den ganzen Raid (Leitung), `/ea weiter` beendet sie (nur der Leiter) |
 | `/ea vorbereitung` | Fläschchen, Essen, Rüstung und Verzauberungen prüfen |
 | `/ea notizen` | Notizen öffnen |
 | `/ea kind [Minuten]` | Kind wach, gleich zurück (Standard 5 Minuten) |

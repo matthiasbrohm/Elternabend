@@ -2375,8 +2375,10 @@ function UI:CreateRaidPanel()
         table.sort(parts)
         p.classLines = parts
 
-        p.pause:SetText(ns.Pause:IsRunning() and "Pause beenden" or "Pause 5 Min")
-        p.pause:SetEnabled(ns.Pause:CanControl())
+        -- Beenden kann nur der Leiter, Assistenten sehen nur, dass die Pause läuft
+        local running, canEnd = ns.Pause:IsRunning(), ns.Pause:CanEnd()
+        p.pause:SetText(not running and "Pause 5 Min" or canEnd and "Pause beenden" or "Pause läuft")
+        p.pause:SetEnabled(running and canEnd or not running and ns.Pause:CanControl())
 
         local dkp = ns.DKP:Active()
         if columns[11].head then columns[11].head:SetText(dkp and "DKP" or (wl and "WUNSCHLISTE" or "SOFT-RESERVE")) end
