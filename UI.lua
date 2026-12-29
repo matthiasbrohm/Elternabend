@@ -2725,7 +2725,16 @@ function UI:CreateLootPanel()
         row.rollBtn = T.Button(row, "Würfeln", 84, "primary")
         row.rollBtn:SetHeight(19)
         row.rollBtn:SetPoint("RIGHT", -4, 0)
-        row.rollBtn:SetScript("OnClick", function(self) ns.Loot:StartRoll(self:GetParent().data) end)
+        row.rollBtn:SetScript("OnClick", function(self)
+            local d = self:GetParent().data
+            -- Laut Wunschliste ist jemand dran: nicht aus Versehen auswürfeln
+            local nextUp = #ns.Loot:GetPresentReservers(d.itemId) == 0 and not ns.DKP:Active() and ns.WL:Label(d.itemId)
+            if nextUp then
+                StaticPopup_Show("ELTERNABEND_ROLL_ANYWAY", d.link, nextUp, { item = d })
+                return
+            end
+            ns.Loot:StartRoll(d)
+        end)
         row.srBtn = T.Button(row, "An SR", 84)
         row.srBtn:SetHeight(19)
         row.srBtn:SetPoint("RIGHT", row.rollBtn, "LEFT", -6, 0)
@@ -2884,7 +2893,11 @@ function UI:CreateLootPanel()
                 elseif kind == "recipe" then
                     row.cols.sr:SetText(T.Hex("goldBright", "Rezept") .. T.Hex("muted", " – nur wer es sofort lernen kann, Gilde zuerst"))
                 else
-                    row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                    if mode == "wunschliste" and not ns.WL:Data() then
+                        row.cols.sr:SetText(T.Hex("orange", "Keine Wunschliste geladen"))
+                    else
+                        row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                    end
                 end
             end
             d.srWinner = #present == 1 and present[1] or nil
@@ -7964,6 +7977,16 @@ StaticPopupDialogs["ELTERNABEND_AWARD"] = {
     button1 = YES,
     button2 = NO,
     OnAccept = function(_, data) ns.Loot:Award(data.name, data.item) end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+
+StaticPopupDialogs["ELTERNABEND_ROLL_ANYWAY"] = {
+    text = "%s steht auf der Wunschliste.\nDran: %s\n\nTrotzdem unter allen auswürfeln?",
+    button1 = "Auswürfeln",
+    button2 = CANCEL or "Abbrechen",
+    OnAccept = function(_, data) ns.Loot:StartRoll(data.item) end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,

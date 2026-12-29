@@ -18,8 +18,8 @@ local function Raid(lead)
     end
     w.rolls = {}
     w.env.RandomRoll = function(min, max) table.insert(w.rolls, min .. "-" .. max) end
-    w.env.StaticPopup_Show = function(which, a, _, data)
-        w:record("popup", which .. " " .. tostring(a))
+    w.env.StaticPopup_Show = function(which, a, b, data)
+        w:record("popup", which .. " " .. tostring(a) .. " " .. tostring(b))
         w.data = data
     end
     w.env.StaticPopup_Hide = function(which) w:record("popuphide", which) end
@@ -156,5 +156,43 @@ test("Auswürfeln: niemand würfelt – die Frage zum nächsten Item kommt trotz
     seen(w, "chat", "Keine gültigen Würfe")
     seen(w, "popup", "Epischer Ring")
     check(not Offen(w), "Fenster nach Ablauf noch offen")
+    noErrors(w)
+end)
+
+test("Auswürfeln: Nachfrage warnt bei fehlender oder alter Wunschliste", function()
+    local w = Raid(true)
+    Leiche(w, { { HELM, 4 } }, "Creature-1")
+    seen(w, "popup", "keine Wunschliste geladen")
+    w:fire("LOOT_CLOSED")
+    w:clear()
+    w.ns.WL:Set({ [1] = { "Beta Lux" } }, {})
+    Leiche(w, { { HELM, 4 } }, "Creature-2")
+    seen(w, "popup", "Niemand im Raid hat es auf der Wunschliste %(geladen")
+    w:fire("LOOT_CLOSED")
+    w:clear()
+    w.ns.db.wishlist.importedAt = w.env.time() - 13 * 3600
+    Leiche(w, { { HELM, 4 } }, "Creature-3")
+    seen(w, "popup", "Wunschliste ist alt")
+    noErrors(w)
+end)
+
+test("Auswürfeln: „Würfeln“ fragt nach, wenn laut Wunschliste jemand dran ist", function()
+    local w = Raid(true)
+    local ns = w.ns
+    ns.WL:Set({ [5003] = { "Beta Lux" } }, {})
+    Leiche(w, { { HELM, 4 }, { Link(5001, "Blauer Ring"), 3 } })
+    ns.UI:Show("loot")
+    local p = ns.UI.panels.loot
+    w:call(p.Refresh, p)
+    local rows = p.lootList.rows
+    w:call(rows[1].rollBtn:GetScript("OnClick"), rows[1].rollBtn)
+    seen(w, "popup", "ROLL_ANYWAY .*Epischer Helm.*Beta Lux")
+    equal(ns.Loot.current, nil)
+    w:call(w.env.StaticPopupDialogs.ELTERNABEND_ROLL_ANYWAY.OnAccept, {}, w.data)
+    check(ns.Loot.current and ns.Loot.current.active, "Runde nicht gestartet")
+    ns.Loot:CancelRoll()
+    -- ohne Wunsch: sofort
+    w:call(rows[2].rollBtn:GetScript("OnClick"), rows[2].rollBtn)
+    equal(ns.Loot.current.itemId, 5001)
     noErrors(w)
 end)
