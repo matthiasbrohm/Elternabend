@@ -561,6 +561,50 @@ function Prof:RecipeSlot(id)
     if c then return c.slot, c.kind end
 end
 
+-- Spezialisierung ---------------------------------------------------------------
+-- Drachen-, Elementar- oder Stammeslederverarbeitung usw. steht nicht in den Daten, lässt sich aber an Rezepten
+-- erkennen, die nur diese Spezialisierung lernt. Aufgenommen sind nur eindeutige: „Schwarzer Drachenschuppenhelm“
+-- (1254968) und „Rote Drachenschuppengamaschen“ (1254970) können zum Beispiel auch Stammeslederer.
+-- Dieselbe Liste steht auf der Webseite in berufe-spezialisierung.inc.php – immer beide ändern.
+Prof.SPECS = {
+    { key = "drachen", prof = "Lederverarbeitung", short = "Drachen", label = "Drachenlederverarbeitung",
+        recipes = { 10619, 10650, 19050, 19060, 19085, 19089, 19094, 19107, 24654, 24655 } },
+    { key = "elementar", prof = "Lederverarbeitung", short = "Elementar", label = "Elementarlederverarbeitung",
+        recipes = { 10630, 10632 } },
+    { key = "stamm", prof = "Lederverarbeitung", short = "Stamm", label = "Stammeslederverarbeitung",
+        recipes = { 10621, 10647 } },
+    { key = "ruestung", prof = "Schmiedekunst", short = "Rüstung", label = "Rüstungsschmied",
+        recipes = { 9954, 9974 } },
+    { key = "waffen", prof = "Schmiedekunst", short = "Waffen", label = "Waffenschmied",
+        recipes = { 10003, 10007, 10011, 10015 } },
+    { key = "gnomen", prof = "Ingenieurskunst", short = "Gnomen", label = "Gnomeningenieur",
+        recipes = { 12759, 12897, 12899, 12902, 12903, 12905, 12906, 12907 } },
+    { key = "goblin", prof = "Ingenieurskunst", short = "Goblin", label = "Gobliningenieur",
+        recipes = { 8895, 12715, 12716, 12717, 12718, 12755, 12758, 12760, 12908 } },
+}
+local SPEC_BY_RECIPE = {}
+for _, spec in ipairs(Prof.SPECS) do
+    for _, id in ipairs(spec.recipes) do SPEC_BY_RECIPE[id] = spec end
+end
+
+-- Liefert den Eintrag aus Prof.SPECS zu einem Beruf eines Charakters. nil, wenn noch kein typisches Rezept
+-- dabei ist oder die Rezepte sich widersprechen.
+function Prof:Spec(entry)
+    local found
+    for _, id in ipairs(entry and entry.recipes or {}) do
+        local spec = SPEC_BY_RECIPE[id]
+        if spec and found and spec ~= found then return nil end
+        found = spec or found
+    end
+    return found
+end
+
+-- Berufsname mit Spezialisierung: „Lederverarbeitung (Drachen)“
+function Prof:NameWithSpec(entry)
+    local spec = self:Spec(entry)
+    return spec and (entry.name .. " (" .. spec.short .. ")") or entry.name
+end
+
 -- Sonderrezept? Liefert die Gegenstands-ID des Rezepts (Muster, Pläne …) oder nil,
 -- wenn man es beim Lehrer lernt.
 function Prof:SpecialItem(id)
