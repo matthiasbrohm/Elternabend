@@ -178,7 +178,7 @@ function Comm:SendLarge(msgType, data, channel, target, urgent)
 end
 
 ns:On("CHAT_MSG_ADDON", function(prefix, msg, channel, sender)
-    if prefix ~= ns.PREFIX or not sender or ns.IsSecret(msg) or ns.IsSecret(sender) then return end
+    if ns.IsSecret(prefix) or prefix ~= ns.PREFIX or not sender or ns.IsSecret(msg) or ns.IsSecret(sender) then return end
     if ns.SameName(sender, ns.PlayerKey()) then
         -- Eigene Gildennachrichten kommen als Echo zurück – wenn der Server sie verteilt
         if channel == "GUILD" then Comm.stats.echo = Comm.stats.echo + 1 end

@@ -32,12 +32,24 @@ local function AddFirstNameAliases()
     end
 end
 
-function Raid:Update()
-    -- Während Bossbegegnungen können Namen verschleiert sein: dann alten Stand behalten
+-- Verschleiert das Spiel gerade den Namen von jemandem aus der Gruppe?
+local function NamesHidden()
     if IsInRaid() then
-        local first = GetRaidRosterInfo(1)
-        if ns.IsSecret(first) then return end
+        for i = 1, GetNumGroupMembers() do
+            if ns.IsSecret((GetRaidRosterInfo(i))) or ns.IsSecret(ns.UnitFullName("raid" .. i)) then return true end
+        end
+    else
+        for _, unit in ipairs(PARTY_UNITS) do
+            if UnitExists(unit) and ns.IsSecret(ns.UnitFullName(unit)) then return true end
+        end
     end
+    return false
+end
+
+function Raid:Update()
+    -- Im Kampf und bei Bossen können Namen verschleiert sein: dann alten Stand behalten und danach nachholen
+    self.stale = NamesHidden()
+    if self.stale then return end
 
     wipe(self.members)
     wipe(self.byKey)
@@ -236,6 +248,13 @@ end
 
 ns:On("GROUP_ROSTER_UPDATE", function() Raid:Update() end)
 ns:On("PLAYER_ENTERING_WORLD", function() Raid:Update() end)
+-- Namen waren verschleiert: nachholen, sobald das Spiel sie wieder zeigt
+local function CatchUp()
+    C_Timer.After(1, function() if Raid.stale then Raid:Update() end end)
+end
+ns:On("PLAYER_REGEN_ENABLED", CatchUp)
+ns:On("ENCOUNTER_END", CatchUp)
+ns:On("ADDON_RESTRICTION_STATE_CHANGED", CatchUp)
 -- Antworten auf die Rollenabfrage: Spalte „Rolle“ gleich nachziehen.
 -- Geschützt, falls der Client das Ereignis nicht kennt (dann reicht GROUP_ROSTER_UPDATE).
 pcall(ns.On, ns, "PLAYER_ROLES_ASSIGNED", function() Raid:Update() end)

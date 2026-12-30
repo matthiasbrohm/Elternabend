@@ -329,7 +329,7 @@ end
 -- Klartext-Anfrage im versteckten Kanal (siehe Request)
 ns:On("CHAT_MSG_CHANNEL", function(text, sender, _, channelName, _, _, _, _, channelBaseName)
     if ns.IsSecret(text) or ns.IsSecret(sender) or type(text) ~= "string" or not sender then return end
-    local inChannel = channelBaseName == CHANNEL
+    local inChannel = (not ns.IsSecret(channelBaseName) and channelBaseName == CHANNEL)
         or (type(channelName) == "string" and not ns.IsSecret(channelName) and channelName:find(CHANNEL, 1, true))
     if not inChannel then return end
     local lower = ns.Lower(strtrim(text))
