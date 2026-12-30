@@ -149,7 +149,7 @@ beute;1794518500;30904;Savior's Grasp;Deltana;SR;87
 Auch ein CSV-Export von softres.it wird weiterhin erkannt.
 
 ## Taktikbilder
-Der Reiter **Taktik** zeigt Taktikbilder zu jedem Boss – zurzeit die Aufstellungen für die fünf offenen Bosse in Barrow Deeps, alle 13 Bosse im Hyjalgipfel und die drei Phasen von Onyxia (eigene Zeichnungen). Unter dem Bild steht der Link zur ausführlichen Taktik auf der Webseite – zum Kopieren, weil Addons keinen Browser öffnen dürfen. „Groß anzeigen“ öffnet das Bild groß, „Dem Raid zeigen“ (Leitung und Assistenten) öffnet es bei allen mit Addon.
+Der Reiter **Taktik** zeigt Taktikbilder zu jedem Boss – zurzeit die Aufstellungen für die fünf offenen Bosse in Barrow Deeps, alle 13 Bosse im Hyjalgipfel und die drei Phasen von Onyxia (eigene Zeichnungen). Die Bosse heißen wie im deutschen Spiel, z. B. „Urtum des Verfalls“; der englische Name steht klein darüber und auf dem Bild. Unter dem Bild steht der Link zur ausführlichen Taktik auf der Webseite – zum Kopieren, weil Addons keinen Browser öffnen dürfen. „Groß anzeigen“ öffnet das Bild groß, „Dem Raid zeigen“ (Leitung und Assistenten) öffnet es bei allen mit Addon.
 
 Ein Addon kann keine Bilder aus dem Internet laden oder verschicken. Die Bilder werden deshalb mit dem Addon ausgeliefert:
 1. Bild in den Ordner `Taktik-Werkstatt/bilder/` legen (JPG, PNG oder WebP).
@@ -201,7 +201,7 @@ Wer Einstellungen » **„Gildenkarte“** einschaltet, teilt seinen Standort mi
 Was das Addon nicht direkt aus einem Knopf heraus schreibt – die Nachmeldung der Gruppensuche, die Begrüßung neuer Mitglieder –, geht direkt raus. Sollte das Spiel so eine Nachricht einmal blockieren (manche Spielversionen erlauben Chat nur während eines Tastendrucks oder Klicks), merkt sich das Addon das und schickt sie – und alle weiteren – mit deiner nächsten Taste oder deinem nächsten Klick in die Spielwelt. Davon merkt man nichts; die Taste wirkt ganz normal.
 
 ## Pause für den Raid
-Die Raidleitung (Leiter oder Assistent) startet im Raid-Reiter mit **Pause 5 Min** oder `/ea pause [Minuten]` eine Pause. Alle mit Addon sehen oben einen großen Countdown, die anderen bekommen eine Schlachtzugswarnung mit der Uhrzeit, wann es weitergeht. Die Leitung kann im Countdown verlängern (+2 Min) oder beenden (`/ea weiter`). Start, Verlängern und Ende überholen alle anderen Addon-Nachrichten in der Warteschlange; zusätzlich schließt die Chatzeile „[Elternabend] Pause vorbei“ der Leitung das Fenster sofort. „Weiter geht's!“ bleibt danach nur 5 Sekunden stehen oder lässt sich mit **OK** wegklicken.
+Die Raidleitung (Leiter oder Assistent) startet im Raid-Reiter mit **Pause 5 Min** oder `/ea pause [Minuten]` eine Pause. Alle mit Addon sehen oben einen großen Countdown, die anderen bekommen eine Schlachtzugswarnung mit der Uhrzeit, wann es weitergeht. Leiter und Assistenten können im Countdown verlängern (+2 Min). **Beenden** (Knopf oder `/ea weiter`) oder kürzen kann die Pause nur der Leiter, auch wenn ein Assistent sie gestartet hat. Start, Verlängern und Ende überholen alle anderen Addon-Nachrichten in der Warteschlange; zusätzlich schließt die Chatzeile „[Elternabend] Pause vorbei“ des Leiters das Fenster sofort. „Weiter geht's!“ bleibt danach nur 5 Sekunden stehen oder lässt sich mit **OK** wegklicken.
 
 ## Vorbereitung und Raid-Erinnerung
 Jedes Addon prüft den eigenen Charakter: Fläschchen (oder Elixier/Phiole), Essen („Satt“), Haltbarkeit der Rüstung (unter 30 % = reparieren) und Verzauberungen an Umhang, Brust, Handgelenken, Beinen, Füßen und Waffe. Beim Bereitschaftscheck kommt das automatisch, sonst mit dem Knopf **Vorbereitung** (`/ea vorbereitung`). Die Spalte „Vorbereitung“ zeigt „alles da“ oder was fehlt (Fl = Fläschchen, Rep = reparieren, Vz = Verzauberungen); als Leitung wird danach im Raidchat angesagt, was fehlt.
@@ -254,10 +254,16 @@ Als dritte Möglichkeit kann ein Raid nach **DKP** verteilt werden. Steht in `ra
 ## Plündermeister-Reiter
 Der Reiter erscheint nur für Plündermeister, Leitung und Assistenten – oder für alle, solange gerade Beute ansteht oder gewürfelt wird. Mit `/ea loot` lässt er sich jederzeit öffnen (mit eingeschaltetem Würfelfenster: `/ea raid`).
 
+**Episches Item ohne Wunsch:** Liegt in der Leiche ein episches Item, das niemand im Raid auf der Wunschliste oder als Soft-Reserve hat, fragt das Addon den Plündermeister sofort: **„Jetzt auswürfeln?“** Dabei steht, wann die Wunschliste geladen wurde; fehlt sie oder ist sie älter als 12 Stunden, warnt das Addon. Nach „Später“ fragt es bei dieser Leiche nicht noch einmal; das Item bleibt unter Beute stehen. Blaue Items ohne Wunsch startest du wie bisher mit „Würfeln“. Ist laut Wunschliste jemand dran, gibt es dort kein „Würfeln“, nur „An Prio“ und „Passt“ (bei Gleichstand „Auswürfeln“). „Würfeln“ kommt wieder, sobald alle gepasst haben oder keiner davon im Raid ist. Für Ausnahmen: `/ea roll [Itemlink]`.
+
+**Fenster zum Würfeln:** Startet eine Würfelrunde, bekommen alle mit Addon ein kleines Fenster mit **„Hauptspez (100)“**, **„Zweitspez (50)“** und **„Passen“** samt Restzeit – ein Klick würfelt. Bei Reittieren, Haustieren, Rezepten, Soft-Reserves und Gleichstand gibt es nur „Würfeln (100)“; bei Soft-Reserves und Gleichstand sehen es nur die Betroffenen. Wer kein Addon hat, würfelt wie bisher mit `/roll`. Beides braucht keine Einstellung. Zum Ausprobieren ohne Gruppe: `/ea roll [Itemlink]`.
+
 ## Würfelfenster (Bedarf und Gier)
 Wer in Dungeons um Beute würfelt, sieht im Chat viele Zeilen durcheinander. Das **Würfelfenster** zeigt sie geordnet: je Gegenstand, wer **Bedarf**, **Gier** oder **Passen** gewählt hat, die Würfe (höchster zuerst), wer gewonnen hat (mit Stern markiert) und auf wen noch gewartet wird. Fährt man mit der Maus über den Gegenstand, erscheint sein Tooltip. Die letzten 40 Runden bleiben gespeichert, „Leeren“ räumt auf.
 
-Standardmäßig ist es **aus**: einschalten unter **Einstellungen » Auf dem Bildschirm » Würfelfenster für Bedarf und Gier**. Danach öffnet und schließt es sich nur auf Wunsch – mit `/ea loot` (oder `/ea würfe`), einer eigenen Taste (siehe Tasten) oder Esc zum Schließen. Das Fenster lässt sich verschieben und am Griff unten rechts größer oder kleiner ziehen; Platz und Größe merkt es sich. Gelesen werden die Beute-Zeilen des Chats mit den Texten des Spiels, das klappt also in jeder Sprache. Ausprobieren ohne Gruppe: `/ea loot test` füllt das Fenster mit drei Beispiel-Gegenständen – gebaut aus den Texten des eigenen Spiels, also zugleich eine Probe, ob sie erkannt werden.
+Für Leitung, Assistenten und Plündermeister öffnet es sich im Raid von selbst, sobald nach Bedarf und Gier gewürfelt wird (**Einstellungen » Auf dem Bildschirm » Würfelfenster für die Raidleitung**, standardmäßig an; „Ruhig“ und „Alles aus“ schalten es ab). Mit Plündermeister gibt es kein Bedarf und Gier, dann gilt der Abschnitt darüber.
+
+Für alle anderen ist es standardmäßig **aus**: einschalten unter **Einstellungen » Auf dem Bildschirm » Würfelfenster für Bedarf und Gier**. Danach öffnet und schließt es sich nur auf Wunsch – mit `/ea loot` (oder `/ea würfe`), einer eigenen Taste (siehe Tasten) oder Esc zum Schließen. Das Fenster lässt sich verschieben und am Griff unten rechts größer oder kleiner ziehen; Platz und Größe merkt es sich. Gelesen werden die Beute-Zeilen des Chats mit den Texten des Spiels, das klappt also in jeder Sprache. Ausprobieren ohne Gruppe: `/ea loot test` füllt das Fenster mit drei Beispiel-Gegenständen – gebaut aus den Texten des eigenen Spiels, also zugleich eine Probe, ob sie erkannt werden.
 
 ## Berufe
 Unter **Handel » Berufe** siehst du, wer in der Gilde welche Berufe hat – und suchst gezielt: „Heiltrank“ eintippen zeigt alle, die ihn herstellen können, und wer davon online ist. Ein Klick auf einen Charakter zeigt alle seine Rezepte, ein Rechtsklick öffnet ein Flüsterfenster.
@@ -497,7 +503,7 @@ Unter **Optionen » Tastaturbelegung » Elternabend** (eigener Abschnitt, unten 
 | `/ea gruppen` | Gruppensuche in der Gilde |
 | `/ea gruppenhinweis` | Neue Gruppengesuche im Chat an/aus |
 | `/ea ruhm` | Link zur Ruhmeshalle auf der Webseite |
-| `/ea pause [Minuten]` | Pause für den ganzen Raid (Leitung), `/ea weiter` beendet sie |
+| `/ea pause [Minuten]` | Pause für den ganzen Raid (Leitung), `/ea weiter` beendet sie (nur der Leiter) |
 | `/ea vorbereitung` | Fläschchen, Essen, Rüstung und Verzauberungen prüfen |
 | `/ea notizen` | Notizen öffnen |
 | `/ea kind [Minuten]` | Kind wach, gleich zurück (Standard 5 Minuten) |

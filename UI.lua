@@ -2375,8 +2375,10 @@ function UI:CreateRaidPanel()
         table.sort(parts)
         p.classLines = parts
 
-        p.pause:SetText(ns.Pause:IsRunning() and "Pause beenden" or "Pause 5 Min")
-        p.pause:SetEnabled(ns.Pause:CanControl())
+        -- Beenden kann nur der Leiter, Assistenten sehen nur, dass die Pause läuft
+        local running, canEnd = ns.Pause:IsRunning(), ns.Pause:CanEnd()
+        p.pause:SetText(not running and "Pause 5 Min" or canEnd and "Pause beenden" or "Pause läuft")
+        p.pause:SetEnabled(running and canEnd or not running and ns.Pause:CanControl())
 
         local dkp = ns.DKP:Active()
         if columns[11].head then columns[11].head:SetText(dkp and "DKP" or (wl and "WUNSCHLISTE" or "SOFT-RESERVE")) end
@@ -2884,7 +2886,11 @@ function UI:CreateLootPanel()
                 elseif kind == "recipe" then
                     row.cols.sr:SetText(T.Hex("goldBright", "Rezept") .. T.Hex("muted", " – nur wer es sofort lernen kann, Gilde zuerst"))
                 else
-                    row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                    if mode == "wunschliste" and not ns.WL:Data() then
+                        row.cols.sr:SetText(T.Hex("orange", "Keine Wunschliste geladen"))
+                    else
+                        row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                    end
                 end
             end
             d.srWinner = #present == 1 and present[1] or nil
@@ -2900,6 +2906,16 @@ function UI:CreateLootPanel()
             row.srBtn:SetEnabled(not (d.tie and rolling))
             row.rollBtn:SetText(ns.DKP:Active() and "Bieten" or "Würfeln")
             row.rollBtn:SetEnabled(not rolling)
+            -- Laut Wunschliste ist jemand dran: kein „Würfeln“ daneben, das verwirrt nur. Es kommt wieder, wenn alle
+            -- gepasst haben oder keiner davon da ist. Für Ausnahmen gibt es /ea roll [Itemlink].
+            local prioTurn = d.srWinner ~= nil and d.srWinner.prio == true and not ns.DKP:Active()
+            row.rollBtn:SetShown(not prioTurn)
+            row.srBtn:ClearAllPoints()
+            if prioTurn then
+                row.srBtn:SetPoint("RIGHT", -4, 0)
+            else
+                row.srBtn:SetPoint("RIGHT", row.rollBtn, "LEFT", -6, 0)
+            end
         end)
 
         local cur = ns.Loot.current
@@ -3982,15 +3998,20 @@ end
 -- kind „raid“: Raid » Taktik (Aufstellungsbilder). kind „dungeon“: Gruppen » Dungeon-Taktik – oben die Dungeons
 -- zum Auswählen, darunter die Karte mit empfohlenem Weg und die Bosse des gewählten Dungeons (Kurzfassung
 -- ohne Bild, mit der Nummer von der Karte).
+-- Zeile über dem Bossnamen: Raid, dazu der englische Name, wenn der Boss auf Deutsch anders heißt
+local function TacticKicker(t)
+    return t.raid:upper() .. (t.en and ("  ·  " .. t.en:upper()) or "")
+end
+
 function UI:CreateTacticPanel(kind)
     local p = self:NewPanel()
     local dungeon = kind == "dungeon"
     p.kind = kind
 
-    -- Dungeons: breitere linke Spalte, damit Name und Stufenbereich ganz zu lesen sind
-    local leftW = dungeon and 300 or 250
+    -- Breite linke Spalte, damit Dungeon mit Stufenbereich und die deutschen Bossnamen ganz zu lesen sind
+    local leftW = 300
     local columns = dungeon and { { key = "boss", label = "Boss", x = 4, w = 270 } }
-        or { { key = "boss", label = "Boss", x = 4, w = 150 }, { key = "raid", label = "Raid", x = 156 } }
+        or { { key = "boss", label = "Boss", x = 4, w = 185 }, { key = "raid", label = "Raid", x = 194 } }
 
     local list = CreateList(p, columns)
     if dungeon then
@@ -4106,7 +4127,7 @@ function UI:CreateTacticPanel(kind)
             text:SetText(T.Hex("muted", "Sobald die Taktikbilder auf " .. ns.WEBSITE .. " stehen, kommen sie mit einer neuen Addon-Version hierher."))
         else
             p.selected = current.id
-            kicker:SetText(current.raid:upper())
+            kicker:SetText(TacticKicker(current))
             local nr = ns.Tactics:BossNumber(current)
             title:SetText(nr and (nr .. ". " .. current.boss) or current.boss)
             show:Show()
@@ -4174,7 +4195,7 @@ function UI:ShowTactic(t, from)
         self.tacticViewer = v
     end
 
-    v.kicker:SetText(t.raid:upper() .. (from and ("  ·  GEZEIGT VON " .. from:upper()) or ""))
+    v.kicker:SetText(TacticKicker(t) .. (from and ("  ·  GEZEIGT VON " .. from:upper()) or ""))
     local nr = ns.Tactics:BossNumber(t)
     v.title:SetText(nr and (nr .. ". " .. t.boss) or t.boss)
     if not t.file then
