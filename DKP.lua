@@ -135,7 +135,7 @@ end
 ns.Comm.handlers.DKS = function(sender, parts)
     ns.Comm.srqPending = false
     local data = ns.Comm:Assemble(sender, parts)
-    if data and ns.IsTrusted(sender) then DKP:ImportSerialized(data, ns.ShortName(sender)) end
+    if data and IsInRaid() and ns.IsTrusted(sender) then DKP:ImportSerialized(data, ns.ShortName(sender)) end
 end
 
 -- Bieten (alle) ------------------------------------------------------------------

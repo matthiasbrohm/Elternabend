@@ -283,6 +283,13 @@ function SR:Broadcast(silent)
         if not silent then ns.Print("Du bist in keiner Gruppe.") end
         return
     end
+    -- In einer Dungeongruppe haben Raiddaten nichts verloren
+    if not IsInRaid() then
+        if not silent then
+            ns.Print("Raiddaten gehen nur an einen Schlachtzug. Sobald du die Gruppe umwandelst, werden sie von selbst verteilt.")
+        end
+        return
+    end
     if not ns.IsTrusted(ns.UnitFullName("player")) then
         if not silent then ns.Print("Nur Leiter und Assistenten können die Liste verteilen.") end
         return

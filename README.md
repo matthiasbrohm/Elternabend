@@ -242,7 +242,7 @@ Neben Soft-Reserve kann ein Raid auch nach **Wunschliste** verteilt werden (Vorb
 - Erhaltene Items stehen wie immer im Raid-Bericht – beim Einfügen im Raidplaner hakt die Webseite sie auf den Wunschlisten ab.
 
 ## Raid für alle in der Gruppe
-Lädt die Raidleitung den Raid (über die Abgleich-App oder den Raid-Text), geht er automatisch an alle in der Gruppe, die in der Gilde sind: Anmeldungen, Raidgruppen, Soft-Reserves und – je nach Raid – Wunschliste oder DKP. Wer später dazukommt, bekommt ihn beim Beitreten. Gäste bekommen nur die Soft-Reserves. Von Hand geht es mit „An Gruppe senden“.
+Lädt die Raidleitung den Raid (über die Abgleich-App oder den Raid-Text), geht er automatisch an alle in der Gruppe, die in der Gilde sind: Anmeldungen, Raidgruppen, Soft-Reserves und – je nach Raid – Wunschliste oder DKP. Wer später dazukommt, bekommt ihn beim Beitreten. Gäste bekommen nur die Soft-Reserves. Von Hand geht es mit „An Gruppe senden“. Das alles gilt nur im Schlachtzug: In einer Dungeongruppe wird nichts verteilt. Wird aus der Gruppe ein Schlachtzug, bekommen ihn alle in dem Moment.
 
 ## DKP (Bieterrunde)
 Als dritte Möglichkeit kann ein Raid nach **DKP** verteilt werden. Steht in `raids.php` bei der Raid-Vorlage `'loot' => 'dkp'`, bringt der Raid-Text das Mindestgebot (`dkpregel`) und alle Punktestände (`dkp`) mit; Konten, Regeln und Verfall pflegt die Gildenleitung auf `dkp.php` – dort sieht jeder alle Kontostände, jede Buchung und wann der nächste Verfall kommt. Im Spiel:
@@ -537,7 +537,7 @@ Unter **Optionen » Tastaturbelegung » Elternabend** (eigener Abschnitt, unten 
 | `/ea lagerfeuer` | Zeigt, welche Lagerfeuer-Buffs das Addon an dir erkennt (mit Zauber-IDs) |
 | `/ea raidgruppen` | Geplante Raidgruppen ansehen und im Schlachtzug bauen |
 | `/ea kalender` | Kalender mit Raids, Jahrmarkt und PvP-Wochenende |
-| `/ea sync` | Soft-Reserves erneut an die Gruppe senden |
+| `/ea sync` | Soft-Reserves erneut an den Schlachtzug senden |
 
 ## Namen mit Vor- und Nachnamen
 In WoW Forever hat jeder Charakter einen Vor- und einen Nachnamen („Anna Sturmwind“). Einladen und Anflüstern klappt nur mit dem vollen Namen. Das Addon arbeitet deshalb überall mit „Vorname Nachname“:
