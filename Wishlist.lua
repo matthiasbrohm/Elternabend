@@ -316,7 +316,7 @@ end
 ns.Comm.handlers.WLS = function(sender, parts)
     ns.Comm.srqPending = false -- jemand anderes verteilt schon: nicht auch noch antworten
     local data = ns.Comm:Assemble(sender, parts)
-    if data and ns.IsTrusted(sender) then
+    if data and IsInRaid() and ns.IsTrusted(sender) then
         WL:ImportSerialized(data, ns.ShortName(sender))
     end
 end

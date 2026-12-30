@@ -156,8 +156,8 @@ function Web:ImportPlan(text, opts)
             ns.Print(n .. (n == 1 and " Raidtermin" or " Raidtermine") .. " im Kalender aktualisiert und an die Gilde geschickt.")
         end
     end
-    -- In der Gruppe als Leitung: gleich an alle verteilen (Anmeldungen, Raidgruppen, Soft-Reserves, Loot-Listen)
-    if IsInGroup() and ns.IsTrusted(ns.UnitFullName("player")) then
+    -- Im Schlachtzug als Leitung: gleich an alle verteilen (Anmeldungen, Raidgruppen, Soft-Reserves, Loot-Listen)
+    if IsInRaid() and ns.IsTrusted(ns.UnitFullName("player")) then
         C_Timer.After(1, function() ns.SR:Broadcast(true) end)
         ns.Print("Der Raid geht automatisch an alle in der Gruppe – wer später dazukommt, bekommt ihn auch.")
     end
@@ -183,7 +183,7 @@ end
 ns.Comm.handlers.PLN = function(sender, parts)
     ns.Comm.srqPending = false
     local data = ns.Comm:Assemble(sender, parts)
-    if not data or not ns.IsTrusted(sender) or ns.SameName(sender, ns.UnitFullName("player")) then return end
+    if not data or not IsInRaid() or not ns.IsTrusted(sender) or ns.SameName(sender, ns.UnitFullName("player")) then return end
     -- Raiddaten gehören der Gilde: Gäste bekommen nur die Soft-Reserves (SRS), nicht die Anmeldungen
     if not ns.Info:AtHome() then return end
     local own = ns.db.plan

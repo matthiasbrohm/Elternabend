@@ -80,3 +80,37 @@ test("Raid teilen: Nachzügler fragt nach (SRQ) – die Raidleitung schickt den 
     seen(w, "comm", "PLN .*Gemütlicher Schlafsack")
     noErrors(w)
 end)
+
+test("Raid teilen: in einer Dungeongruppe wird nichts verteilt – erst nach dem Umwandeln in einen Schlachtzug", function()
+    local raid = false
+    local w = login({ guild = "Elternabend", group = true, leader = true })
+    w.env.IsInRaid = function() return raid end
+    w.ns.IsTrusted = function(name) return w.ns.SameName(name, w.ns.UnitFullName("player")) end
+    w:advance(30)
+    w.ns.Web:Import(RAID)
+    w:clear()
+    w:receive("SRQ", "PARTY", "Mira Mondschein")
+    w:advance(10)
+    w.ns.SR:Broadcast()
+    seen(w, "print", "nur an einen Schlachtzug")
+    for _, kind in ipairs({ "SRS", "WLS", "DKS", "PLN", "SRQ" }) do notSeen(w, "comm", kind) end
+    raid = true
+    w:fire("GROUP_ROSTER_UPDATE")
+    w:advance(12)
+    seen(w, "comm", "SRS")
+    seen(w, "comm", "PLN .*Gemütlicher Schlafsack")
+    noErrors(w)
+end)
+
+test("Raid teilen: Liste einer älteren Version in der Dungeongruppe wird ignoriert", function()
+    local w = login({ guild = "Elternabend", group = true })
+    w.ns.IsTrusted = function(name) return w.ns.SameName(name, "Beta Lux") end
+    w:advance(30)
+    w:clear()
+    w:receive("SRS\t4712\t1\t1\t1790000000;19019:Greta Glutherz:0:0:Ragnaros", "PARTY", "Beta Lux")
+    w:receive(Teile(RAID), "PARTY", "Beta Lux")
+    equal(w.ns.SR:Count(), 0)
+    notSeen(w, "print", "Soft%-Reserve")
+    notSeen(w, "print", "übernommen")
+    noErrors(w)
+end)

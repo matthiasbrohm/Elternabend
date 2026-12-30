@@ -178,7 +178,7 @@ function Comm:SendLarge(msgType, data, channel, target, urgent)
 end
 
 ns:On("CHAT_MSG_ADDON", function(prefix, msg, channel, sender)
-    if prefix ~= ns.PREFIX or not sender or ns.IsSecret(msg) or ns.IsSecret(sender) then return end
+    if ns.IsSecret(prefix) or prefix ~= ns.PREFIX or not sender or ns.IsSecret(msg) or ns.IsSecret(sender) then return end
     if ns.SameName(sender, ns.PlayerKey()) then
         -- Eigene Gildennachrichten kommen als Echo zurück – wenn der Server sie verteilt
         if channel == "GUILD" then Comm.stats.echo = Comm.stats.echo + 1 end
@@ -377,18 +377,21 @@ Comm.handlers.PONG = function(sender, parts, channel)
 end
 
 -- Softreserve-Sync -------------------------------------------------------
+-- Raiddaten (SRS, WLS, DKS, PLN) gibt es nur im Schlachtzug: In einer Dungeongruppe werden sie weder
+-- verschickt noch angenommen (auch nicht von älteren Versionen, die sie dort noch senden).
 Comm.handlers.SRS = function(sender, parts)
     -- Jemand anderes verteilt die Liste bereits: eigene Antwort sparen
     Comm.srqPending = false
     local data = Comm:Assemble(sender, parts)
-    if data and ns.IsTrusted(sender) then
+    if data and IsInRaid() and ns.IsTrusted(sender) then
         ns.SR:ImportSerialized(data, ns.ShortName(sender))
     end
 end
 
 -- Neues Mitglied fragt nach der Liste: ein Leiter/Assistent mit Daten antwortet,
 -- zufällig verzögert, damit nicht alle gleichzeitig senden.
-Comm.handlers.SRQ = function(sender)
+Comm.handlers.SRQ = function()
+    if not IsInRaid() then return end
     local hasPlan = ns.db.plan and type(ns.db.plan.raw) == "string" and ns.db.plan.raw ~= ""
     if Comm.srqPending or (ns.SR:Count() == 0 and ns.WL:Count() == 0 and not ns.DKP:Active() and not hasPlan)
         or not ns.IsTrusted(ns.UnitFullName("player")) then return end
@@ -401,19 +404,22 @@ Comm.handlers.SRQ = function(sender)
     end)
 end
 
--- Beim Betreten einer Gruppe einmal melden und nach der SR-Liste fragen
-local wasInGroup = false
+-- Beim Betreten einer Gruppe einmal melden, im Schlachtzug zusätzlich nach der SR-Liste fragen.
+-- Wird aus der Gruppe erst später ein Schlachtzug, verteilt der Leiter die Liste dann von selbst.
+local wasInGroup, wasInRaid = false, false
 local function CheckGroup()
-    local inGroup = IsInGroup()
-    if inGroup and not wasInGroup then
+    local inGroup, inRaid = IsInGroup(), IsInRaid()
+    local joined = inGroup and not wasInGroup
+    local converted = inRaid and wasInGroup and not wasInRaid
+    if joined or converted then
         C_Timer.After(3, function()
-            if IsInGroup() then
-                Comm:Hello()
-                Comm:Send("SRQ")
-            end
+            if joined and IsInGroup() then Comm:Hello() end
+            if not inRaid or not IsInRaid() then return end
+            Comm:Send("SRQ")
+            if converted and UnitIsGroupLeader("player") then Comm.handlers.SRQ() end
         end)
     end
-    wasInGroup = inGroup
+    wasInGroup, wasInRaid = inGroup, inRaid
 end
 
 ns:On("GROUP_ROSTER_UPDATE", CheckGroup)

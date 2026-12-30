@@ -2693,7 +2693,7 @@ function UI:CreateLootPanel()
             name = ns.UnitFullName("target")
         end
         if ns.SetMasterLooter(name) then
-            ns.Print("Plündermeister: " .. ns.ShortName(name or ns.UnitFullName("player")) .. " · Schwelle Selten (blau).")
+            ns.Print("Plündermeister: " .. (ns.ShortName(name or ns.UnitFullName("player")) or "dein Ziel") .. " · Schwelle Selten (blau).")
         else
             ns.Print("Dein Client kann die Plündermethode nicht per Addon setzen – bitte über dein Porträt (Rechtsklick).")
         end

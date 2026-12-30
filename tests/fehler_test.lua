@@ -90,6 +90,8 @@ end)
 -- /ea sync -----------------------------------------------------------------------------------------------------
 test("/ea sync schickt die Soft-Reserves an die Gruppe (wie in Hilfe und README)", function()
     local w = Gruppe({ leader = true, groupLeader = "Anna Sturmwind" })
+    w.env.IsInRaid = function() return true end -- Raiddaten gehen nur an einen Schlachtzug
+    w.ns.IsTrusted = function() return true end
     w.ns.SR:SetEntries({ { itemId = 30904, name = "Beta Lux", plus = 0 } }, "Test")
     w:slash("/ea sync")
     w:advance(5)

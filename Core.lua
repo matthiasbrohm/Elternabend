@@ -300,9 +300,10 @@ local SURNAME_SEPARATOR = Constants and Constants.CharacterNameSeparatorConsts
     and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " "
 
 -- Voller Name einer Einheit: Forever „Vorname Nachname“, Retail „Name-Realm“
-function ns.UnitFullName(unit)
-    local name, second = UnitName(unit)
-    if not name or ns.IsSecret(name) or ns.IsSecret(second) then return name end
+-- Verschleiert das Spiel den Namen (Kampf, Dungeon), kommt der geheime Wert zurück – nur beim eigenen
+-- Charakter der zuletzt bekannte Name. NameKey, SameName und ShortName kommen damit zurecht.
+local myName
+local function FullName(name, second)
     if type(second) ~= "string" or second == "" then return name end
     if ns.IS_FOREVER then
         local tail = SURNAME_SEPARATOR .. second
@@ -312,12 +313,25 @@ function ns.UnitFullName(unit)
     return name .. "-" .. second
 end
 
+function ns.UnitFullName(unit)
+    local name, second = UnitName(unit)
+    if not name then return name end
+    if ns.IsSecret(name) or ns.IsSecret(second) then
+        if unit == "player" and myName then return myName end
+        return ns.IsSecret(name) and name or second -- immer der geheime Teil, damit IsSecret beim Aufrufer greift
+    end
+    local full = FullName(name, second)
+    if unit == "player" then myName = full end
+    return full
+end
+
 -- Vergleichsschlüssel: ohne Realm, kleingeschrieben, Vor- und Nachname mit einem Leerzeichen
 -- Zwischenspeicher: NameKey läuft beim Auswerten der Gildenliste tausendfach mit denselben
 -- Namen; jede Umwandlung kostet ein Dutzend gsub-Aufrufe (Ruckler bei großen Gilden)
 local nameKeyCache, nameKeyCount = {}, 0
 function ns.NameKey(name)
-    if name == nil then return nil end
+    -- Geheime Namen dürfen nicht einmal Tabellenschlüssel sein („string conversion on a secret string value“)
+    if name == nil or ns.IsSecret(name) then return nil end
     local cached = nameKeyCache[name]
     if cached ~= nil then return cached or nil end
     local short = ns.ShortName(name)
@@ -649,7 +663,7 @@ local function Help()
     print("  /ea kindchat – Kind-Status zusätzlich im Gruppenchat an/aus")
     print("  /ea import – Raid aus dem Raidplaner (oder softres.it-CSV) einfügen")
     print("  /ea bericht – Raid-Bericht für die Webseite erzeugen")
-    print("  /ea sync – Raid und Wunschliste (bzw. Soft-Reserves) an die Gruppe senden")
+    print("  /ea sync – Raid und Wunschliste (bzw. Soft-Reserves) an den Schlachtzug senden")
     print("  /ea loot – Würfelfenster (Bedarf/Gier) auf/zu, wenn in den Einstellungen eingeschaltet")
     print("  /ea loot test – Würfelfenster mit Beispielen ausprobieren, auch ohne Gruppe")
     print("  /ea roll [Itemlink] – Würfelrunde für ein Item starten")
