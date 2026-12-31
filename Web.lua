@@ -44,8 +44,8 @@ function Web:ImportPlan(text, opts)
     local plan = { signups = {}, importedAt = time(), raw = text, from = opts.from }
     local entries = {}
     local dates = {} -- kommende Raidtermine für den Kalender („termin;…“)
-    local prio, wishes, prioCount = {}, {}, 0 -- Loot-Wunschlisten („wunsch;…“, „prio;…“, „gleich;…“)
-    local ties = {}
+    local prio, wishes, prioCount = {}, {}, 0 -- Loot-Wunschlisten („wunsch;…“, „prio;…“, „gleich;…“, „zweit;…“)
+    local ties, off = {}, {}
     local dkp, dkpMin, dkpCount = {}, 0, 0 -- DKP („dkpregel;…“, „dkp;…“)
 
     for line in text:gmatch("[^\r\n]+") do
@@ -104,6 +104,16 @@ function Web:ImportPlan(text, opts)
                 ties[id] = ties[id] or {}
                 table.insert(ties[id], group)
             end
+        elseif kind == "zweit" and tonumber(f[2]) and f[3] and f[3] ~= "" then
+            -- zweit;ItemID;Name,Name,… – Wünsche nur für den Zweitspec, erst nach allen Hauptspec-Wünschen
+            local id = tonumber(f[2])
+            for n in f[3]:gmatch("[^,]+") do
+                local key = ns.NameKey(strtrim(n))
+                if key then
+                    off[id] = off[id] or {}
+                    off[id][key] = strtrim(n)
+                end
+            end
         elseif kind == "dkpregel" then
             dkpMin = tonumber(f[2]) or 0
         elseif kind == "dkp" and f[2] and f[2] ~= "" and tonumber(f[3]) then
@@ -125,7 +135,7 @@ function Web:ImportPlan(text, opts)
     ns.db.plan = plan
     ns.SR:SetEntries(entries, "Raidplaner" .. (plan.title and (": " .. plan.title) or ""))
     -- Ohne Wunschlisten-Zeilen wird die alte Liste entfernt (der Raid wird dann nicht nach Wunschliste verteilt)
-    ns.WL:Set(prio, wishes, plan.title, nil, ties)
+    ns.WL:Set(prio, wishes, plan.title, nil, ties, off)
     ns.DKP:Set(dkp, dkpMin)
     local count = 0
     for _ in pairs(plan.signups) do count = count + 1 end
