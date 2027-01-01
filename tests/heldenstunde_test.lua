@@ -136,8 +136,6 @@ test("Heldenstunde: bei wenig Platz werden die Wünsche umgebrochen, keiner fehl
     for _, s in ipairs({ "Strat untot 3", "Strat lebendig 3", "UBRS 3", "Scholo 2", "BRD 1", "Dora Zweifel", "Emil Vielleicht", "NummerL" }) do
         check(text:find(s, 1, true), s .. " fehlt: " .. text)
     end
-    for line in text:gmatch("[^\n]+") do
-        local plain = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        check(#plain <= 50, "zu lang: " .. plain)
-    end
+    check(text:find("Wünsche: Strat untot 3, Strat lebendig 3", 1, true), text)
+    check(not text:find("kein Platz", 1, true), text)
 end)

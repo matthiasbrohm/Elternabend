@@ -184,3 +184,21 @@ test("Wer ist dabei: bei sehr vielen zwei Namen pro Zeile, der Rest wird gezähl
         check(shown > 0 and all:find("und " .. (24 - shown) .. " weitere", 1, true), art[1] .. ": " .. shown .. "\n" .. all)
     end
 end)
+
+test("Offene Gruppen: lange Texte brechen um, die Zeile der Liste wird höher", function()
+    local w = Welt()
+    local notiz = "Wir machen erst die Quests und danach noch einmal alles für die Schlüssel, bitte Zeit mitbringen"
+    w:receive(table.concat({ "LFG", "55", "Stratholme", 1, 1, 3, notiz, 0, "" }, "\t"), "GUILD", "Torben Eisenbart")
+    w.ns.UI:Show("gruppen")
+    local p = w.ns.UI.panels.gruppen
+    local heights = {}
+    local row = p.list.rows[1]
+    row.SetHeight = function(_, h) heights[#heights + 1] = h end
+    p.selected = "55"
+    w:call(p.Refresh, p)
+    check(row.cols.what:GetText():find("Zeit mitbringen", 1, true), row.cols.what:GetText())
+    check(heights[#heights] > 22, "Zeile nicht höher: " .. tostring(heights[#heights]))
+    check(p.whoRows[1]:GetText():find("nächsten Stand des Suchenden", 1, true), p.whoRows[1]:GetText())
+    check(p.whoRows[1]:GetStringHeight() > 11, "Hinweis bricht nicht um")
+    noErrors(w)
+end)
