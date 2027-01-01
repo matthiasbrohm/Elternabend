@@ -5137,14 +5137,26 @@ function UI:CreateGroupsPanel()
             for _, e in ipairs(who) do taken[ns.NameKey(e.name) or ""] = true end
             taken[ns.NameKey(sel.leader) or ""] = true
             local blocks = {}
+            -- Stufe hinter jedem Namen. Ist der Stufenbereich bekannt, stehen Passende zuerst und in Grün, dann die nächsten
+            local target = G.Target(sel)
+            local function Distance(level)
+                if not target then return 0 end
+                return level < target.min and target.min - level or math.max(0, level - target.max)
+            end
             for _, role in ipairs({ "tank", "heal" }) do
                 if (sel.need[role] or 0) > 0 then
                     local names = {}
                     for _, e in ipairs(M.list) do
                         if e.online and not taken[e.key] and ns.Profile:Plays(e.key, e.classFile, role) then
-                            names[#names + 1] = "|c" .. ClassHex(e.classFile) .. e.display .. "|r"
+                            local level = tonumber(e.level) or 0
+                            names[#names + 1] = { name = "|c" .. ClassHex(e.classFile) .. e.display .. "|r", level = level,
+                                distance = Distance(level), fits = target ~= nil and G.Fits(target, level), pos = #names }
                         end
                     end
+                    table.sort(names, function(a, b)
+                        if a.distance ~= b.distance then return a.distance < b.distance end
+                        return a.pos < b.pos
+                    end)
                     if #names > 0 then blocks[#blocks + 1] = { role = role, names = names } end
                 end
             end
@@ -5162,9 +5174,17 @@ function UI:CreateGroupsPanel()
                 free = free - room
                 p.whoRows[nextRow]:SetText(T.Hex("muted", "Online und " .. (b.role == "tank" and "tanken" or "heilen") .. " auch:"))
                 local icon = ns.Profile.RoleIcons(b.role, nil, 12) .. " "
+                local texts = {}
+                for k, e in ipairs(b.names) do
+                    texts[k] = e.name
+                    if e.level > 0 then
+                        texts[k] = e.name .. (perRow == 1 and "  " or " ") .. T.Hex(e.fits and "green" or "muted",
+                            perRow == 1 and ("Stufe " .. e.level .. (e.fits and "  ·  passt" or "")) or e.level)
+                    end
+                end
                 for line = 1, room do
                     local from = (line - 1) * perRow + 1
-                    local text = icon .. table.concat(b.names, ", ", from, math.min(from + perRow - 1, #b.names))
+                    local text = icon .. table.concat(texts, ", ", from, math.min(from + perRow - 1, #b.names))
                     if line == room and room < lines then
                         text = T.Hex("muted", "… und " .. (#b.names - from + 1) .. " weitere")
                     end
