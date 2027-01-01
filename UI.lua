@@ -818,13 +818,14 @@ function UI:CreateStartPanel()
     times:SetPoint("TOPLEFT", raid.kicker, "BOTTOMLEFT", 0, -6)
     times:SetWidth(leftWidth - 32)
     times:SetText(T.Hex("goldBright", G.raidTimes))
+    p.raidLine = times
     p.nextRaid = T.Text(raid, "muted")
     p.nextRaid:SetPoint("TOPLEFT", times, "BOTTOMLEFT", 0, -4)
     p.nextRaid:SetWidth(leftWidth - 32)
     p.nextRaid:SetWordWrap(false)
     -- Nur solange jemand für einen Raid einlädt (RaidInvite.lua)
     p.raidInvite = T.Button(raid, "Einladen lassen", 130, "primary")
-    p.raidInvite:SetPoint("TOPRIGHT", -12, -6)
+    p.raidInvite:SetPoint("RIGHT", -16, 0)
     p.raidInvite:SetScript("OnClick", function() ns.RaidInvite:Request() end)
     p.raidInvite:Hide()
 
@@ -1069,7 +1070,15 @@ function UI:CreateStartPanel()
             p.joinTwinkBtn:SetShown(confirm)
         end
 
-        p.raidInvite:SetShown(not IsInGroup() and #ns.RaidInvite:Leads() > 0)
+        -- Lädt gerade jemand ein, steht das statt der Raidzeiten da. Die Texte enden vor dem Knopf, in jeder Schriftart.
+        local lead = not IsInGroup() and ns.RaidInvite:Leads()[1] or nil
+        local textWidth = leftWidth - 32 - (lead and 146 or 0)
+        p.raidInvite:SetShown(lead ~= nil)
+        raid.kicker:SetText(lead and "RAID-EINLADUNG" or "RAIDZEITEN")
+        times:SetWidth(textWidth)
+        times:SetWordWrap(not lead)
+        times:SetText(T.Hex("goldBright", lead and (ns.ShortName(lead.name) .. " lädt ein") or G.raidTimes))
+        p.nextRaid:SetWidth(textWidth)
         local plan = ns.db.plan
         local nextRaid = ns.Ready:NextRaid()
         if nextRaid then
@@ -2188,7 +2197,7 @@ function UI:CreateRaidPanel()
     p.reload:Hide()
 
     -- Raider: „Einladen lassen“, Leitung: „Einladungen öffnen/schließen“ (RaidInvite.lua)
-    p.raidInvite = T.Button(cards[2], "Einladen lassen", 140, "primary")
+    p.raidInvite = T.Button(cards[2], "Einladen lassen", 176, "primary")
     p.raidInvite:SetHeight(18)
     p.raidInvite:SetPoint("BOTTOM", 0, 3)
     p.raidInvite:SetScript("OnClick", function() ns.RaidInvite:Click() end)
