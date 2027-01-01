@@ -106,3 +106,38 @@ test("Heldenstunde: wird an die Gilde weitergegeben, auch in mehreren Stücken; 
     noErrors(w)
     noErrors(w2)
 end)
+
+-- Heldenstunde mit langen Listen: viele Wünsche, mehrere „Vielleicht“
+local function Lang(people)
+    local w = Welt()
+    local e = w.ns.WebGroups:Heroes()[1]
+    e.wishes = "Strat untot 3, Strat lebendig 3, UBRS 3, Scholo 2, BRD 1"
+    e.people = {}
+    for i = 1, people do e.people[i] = { name = "Anna Nummer" .. string.char(64 + i), class = "Magier", role = "dd", also = "", group = 0 } end
+    for _, n in ipairs({ "Dora Zweifel", "Emil Vielleicht" }) do
+        e.people[#e.people + 1] = { name = n, class = "Krieger", role = "dd", also = "", group = 0, maybe = true }
+    end
+    w.ns.UI:Show("gruppen")
+    noErrors(w)
+    return Rechts(w)
+end
+
+test("Heldenstunde: Wünsche und Vielleicht stehen untereinander", function()
+    local text = Lang(6)
+    for _, s in ipairs({ "Strat untot 3", "Strat lebendig 3", "UBRS 3", "Scholo 2", "BRD 1", "Dora Zweifel", "Emil Vielleicht" }) do
+        local n = 0
+        for line in text:gmatch("[^\n]+") do if line:find(s, 1, true) then n = n + 1; check(not line:find(",", 1, true), line) end end
+        equal(n, 1, s)
+    end
+end)
+
+test("Heldenstunde: bei wenig Platz werden die Wünsche umgebrochen, keiner fehlt", function()
+    local text = Lang(12)
+    for _, s in ipairs({ "Strat untot 3", "Strat lebendig 3", "UBRS 3", "Scholo 2", "BRD 1", "Dora Zweifel", "Emil Vielleicht", "NummerL" }) do
+        check(text:find(s, 1, true), s .. " fehlt: " .. text)
+    end
+    for line in text:gmatch("[^\n]+") do
+        local plain = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        check(#plain <= 50, "zu lang: " .. plain)
+    end
+end)

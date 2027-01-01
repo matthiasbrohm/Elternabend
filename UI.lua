@@ -4696,7 +4696,8 @@ function UI:CreateGroupsPanel()
     p.selText = T.Text(p, "small")
     p.selText:SetPoint("LEFT", prev, "RIGHT", 12, 0)
     p.selText:SetPoint("RIGHT", list.panel, "RIGHT")
-    p.selText:SetWordWrap(false)
+    p.selText:SetWordWrap(true) -- der Platz neben den Knöpfen ist schmal: bis zu zwei Zeilen
+    if p.selText.SetMaxLines then p.selText:SetMaxLines(2) end
 
     local siteLabel = T.Text(p, "muted")
     siteLabel:SetPoint("BOTTOMLEFT", 2, 8)
@@ -5147,15 +5148,32 @@ function UI:CreateGroupsPanel()
     end
 
     -- Ausgewählte Heldenstunde: erst die Anmeldungen nach Rolle, später die Gruppen (die eigene zuerst und ausführlich)
-    local function RefreshHero(e)
-        local count, me = ns.WebGroups.HeroCount(e)
-        p.whoSub:SetWordWrap(false)
-        p.whoTitle:SetText("Heldenstunde")
-        p.whoSub:SetText(ns.WebGroups.When(e) .. "  ·  ab Stufe " .. e.level .. "  ·  " .. count .. " dabei")
+    -- compact = false: Namen und Wünsche einzeln untereinander; true: mehrere pro Zeile, mit Umbruch
+    local LINE_CHARS = 44
+    local function HeroLines(e, me, compact)
         local lines = {}
         local function Add(text) lines[#lines + 1] = text end
         local function Person(m, role)
             return T.Hex("muted", G.ROLES[role]) .. "   |c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r"
+        end
+        -- „Vielleicht: …“, „Wünsche: …“: ein Eintrag steht neben der Überschrift, mehrere darunter
+        local function AddList(head, items)
+            if #items == 0 then return end
+            if #items > 1 and not compact then
+                Add(T.Hex("muted", head .. ":"))
+                for _, item in ipairs(items) do Add("   " .. T.Hex("muted", item)) end
+                return
+            end
+            local text = head .. ": " .. items[1]
+            for i = 2, #items do
+                if #text + #items[i] + 2 > LINE_CHARS then
+                    Add(T.Hex("muted", text .. ","))
+                    text = "   " .. items[i]
+                else
+                    text = text .. ", " .. items[i]
+                end
+            end
+            Add(T.Hex("muted", text))
         end
         local ORDER = { "tank", "heal", "dd" }
         if e.state == "abgesagt" then
@@ -5176,17 +5194,20 @@ function UI:CreateGroupsPanel()
                 if gr ~= mine then
                     Head(gr)
                     for _, role in ipairs(ORDER) do
-                        local names = {}
-                        for _, m in ipairs(gr.people) do
-                            if m.as == role then names[#names + 1] = "|c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r" end
+                        local people = {}
+                        for _, m in ipairs(gr.people) do if m.as == role then people[#people + 1] = m end end
+                        -- kompakt: zwei Namen pro Zeile, das passt immer
+                        for n = 1, #people, compact and 2 or 1 do
+                            local second = compact and people[n + 1]
+                            Add(Person(people[n], role) .. (second
+                                and (", |c" .. ClassHex(ClassFileFromName(second.class)) .. second.name .. "|r") or ""))
                         end
-                        if #names > 0 then Add(T.Hex("muted", G.ROLES[role]) .. "   " .. table.concat(names, ", ")) end
                     end
                 end
             end
             local rest = {}
             for _, m in ipairs(e.people) do if not m.maybe and not e.groups[m.group] then rest[#rest + 1] = m.name end end
-            if #rest > 0 then Add(T.Hex("muted", "Noch ohne Gruppe: " .. table.concat(rest, ", "))) end
+            AddList("Noch ohne Gruppe", rest)
         else
             for _, role in ipairs(ORDER) do
                 for _, m in ipairs(e.people) do
@@ -5199,10 +5220,21 @@ function UI:CreateGroupsPanel()
             end
             local maybe = {}
             for _, m in ipairs(e.people) do if m.maybe then maybe[#maybe + 1] = m.name end end
-            if #maybe > 0 then Add(T.Hex("muted", "Vielleicht: " .. table.concat(maybe, ", "))) end
+            AddList("Vielleicht", maybe)
             if #lines == 0 then Add(T.Hex("muted", "Noch niemand angemeldet – sei der Erste!")) end
-            if e.wishes ~= "" then Add(T.Hex("muted", "Wünsche: " .. e.wishes)) end
+            local wishes = {}
+            for wish in e.wishes:gmatch("[^,]+") do wishes[#wishes + 1] = strtrim(wish) end
+            AddList("Wünsche", wishes)
         end
+        return lines
+    end
+    local function RefreshHero(e)
+        local count, me = ns.WebGroups.HeroCount(e)
+        p.whoSub:SetWordWrap(false)
+        p.whoTitle:SetText("Heldenstunde")
+        p.whoSub:SetText(ns.WebGroups.When(e) .. "  ·  ab Stufe " .. e.level .. "  ·  " .. count .. " dabei")
+        local lines = HeroLines(e, me, false)
+        if #lines > #p.whoRows then lines = HeroLines(e, me, true) end
         local rows = #p.whoRows
         if #lines > rows then
             local more = #lines - rows + 1
