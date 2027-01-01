@@ -202,6 +202,15 @@ Wer Einstellungen » **„Gildenkarte“** einschaltet, teilt seinen Standort mi
 ## Wenn das Spiel Chatnachrichten blockiert
 Was das Addon nicht direkt aus einem Knopf heraus schreibt – die Nachmeldung der Gruppensuche, die Begrüßung neuer Mitglieder –, geht direkt raus. Sollte das Spiel so eine Nachricht einmal blockieren (manche Spielversionen erlauben Chat nur während eines Tastendrucks oder Klicks), merkt sich das Addon das und schickt sie – und alle weiteren – mit deiner nächsten Taste oder deinem nächsten Klick in die Spielwelt. Davon merkt man nichts; die Taste wirkt ganz normal.
 
+## Raid-Einladung per Knopf
+Die Raidleitung öffnet die Einladungen, die Raider klicken, das Addon lädt ein. Niemand muss mehr anflüstern.
+
+1. **Raidleitung:** **Raid » Übersicht » „Einladungen öffnen“** (auch unter Raidgruppen oder `/ea einladungen`). Das können Gildenleitung, Offiziere, der Rang „Raidleitung“ und wer den Schlachtzug leitet. Wer öffnet, lädt ein.
+2. **Raider:** Wer im geladenen Raid eingeplant ist, bekommt ein kleines Fenster mit dem Knopf **Einladen lassen**. Alle anderen in der Gilde sehen eine Zeile im Chat. Der Knopf steht außerdem auf der Startseite und unter Raid » Übersicht, oder `/ea einladung`. Nach dem Klick kommt das normale Einladungsfenster des Spiels.
+3. **Wer wird eingeladen?** Angemeldete sofort. Bei Ersatzbank, „vielleicht“, abgemeldet oder nicht angemeldet fragt ein Fenster erst die Raidleitung („Einladen“ oder „Ablehnen“). Ist kein Raid von heute geladen, wird jeder aus der Gilde eingeladen, der klickt.
+
+Sobald der Erste in der Gruppe ist, macht das Addon daraus einen Schlachtzug (nicht in einem Dungeon). Lässt das Spiel das nicht von selbst zu, zeigt es der Raidleitung den Knopf „Schlachtzug bilden“. Bis dahin passen nur fünf hinein, alle weiteren warten und werden danach eingeladen. Nach einem Verbindungsabbruch geht der Knopf wieder. Die Einladungen schließen mit dem Knopf, beim Verlassen des Schlachtzugs oder nach vier Stunden. Das Fenster lässt sich in den Einstellungen abschalten, dann kommt nur die Zeile im Chat.
+
 ## Pause für den Raid
 Die Raidleitung (Leiter oder Assistent) startet im Raid-Reiter mit **Pause 5 Min** oder `/ea pause [Minuten]` eine Pause. Alle mit Addon sehen oben einen großen Countdown, die anderen bekommen eine Schlachtzugswarnung mit der Uhrzeit, wann es weitergeht. Leiter und Assistenten können im Countdown verlängern (+2 Min). **Beenden** (Knopf oder `/ea weiter`) oder kürzen kann die Pause nur der Leiter, auch wenn ein Assistent sie gestartet hat. Start, Verlängern und Ende überholen alle anderen Addon-Nachrichten in der Warteschlange; zusätzlich schließt die Chatzeile „[Elternabend] Pause vorbei“ des Leiters das Fenster sofort. „Weiter geht's!“ bleibt danach nur 5 Sekunden stehen oder lässt sich mit **OK** wegklicken.
 
@@ -510,6 +519,8 @@ Unter **Optionen » Tastaturbelegung » Elternabend** (eigener Abschnitt, unten 
 | `/ea gruppenhinweis` | Neue Gruppengesuche im Chat an/aus |
 | `/ea ruhm` | Link zur Ruhmeshalle auf der Webseite |
 | `/ea pause [Minuten]` | Pause für den ganzen Raid (Leitung), `/ea weiter` beendet sie (nur der Leiter) |
+| `/ea einladung` | Von der Raidleitung in den Schlachtzug einladen lassen |
+| `/ea einladungen` | Raid-Einladungen öffnen und schließen (Leitung) |
 | `/ea vorbereitung` | Fläschchen, Essen, Rüstung und Verzauberungen prüfen |
 | `/ea notizen` | Notizen öffnen |
 | `/ea kind [Minuten]` | Kind wach, gleich zurück (Standard 5 Minuten) |
