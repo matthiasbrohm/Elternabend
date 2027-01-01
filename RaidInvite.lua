@@ -268,8 +268,9 @@ pcall(ns.On, ns, "ADDON_ACTION_BLOCKED", function(addon, func)
     if last and GetTime() - last.at < 2 then ns.OnNextInput(function() Invite(last.name) end) end
 end)
 
--- Aus der Gruppe einen Schlachtzug machen, sobald jemand da ist. ConvertToRaid ist im Spiel eingeschränkt,
--- deshalb immer mit dem nächsten Tastendruck oder Klick. Nicht, solange die Gruppe in einem Dungeon ist.
+-- Aus der Gruppe einen Schlachtzug machen, sobald jemand da ist – aber nicht, solange sie in einem Dungeon ist.
+-- Zuerst sofort. Lässt das Spiel das ohne Eingabe nicht zu, geht es mit dem nächsten Tastendruck oder Klick,
+-- und die Raidleitung sieht ein Fenster mit dem Knopf „Schlachtzug bilden“ (wer gerade nichts drückt, wartet sonst).
 function RI:CanConvert()
     if not self:IsOpen() or not IsInGroup() or IsInRaid() or not UnitIsGroupLeader("player") then return false end
     local _, kind = IsInInstance()
@@ -277,6 +278,12 @@ function RI:CanConvert()
 end
 
 local CONVERT_TRIES = 5
+local function Convert()
+    if not RI:CanConvert() then return end
+    local convert = (C_PartyInfo and C_PartyInfo.ConvertToRaid) or ConvertToRaid
+    convert()
+end
+
 function RI:CheckRaid()
     if IsInRaid() then self.convertTries = nil end
     if self.converting or not self:CanConvert() then return end
@@ -288,17 +295,34 @@ function RI:CheckRaid()
         return
     end
     self.converting = true
-    ns.OnNextInput(function()
-        if RI:CanConvert() then
-            local convert = (C_PartyInfo and C_PartyInfo.ConvertToRaid) or ConvertToRaid
-            convert()
-        end
-        C_Timer.After(3, function()
+    local function Done()
+        C_Timer.After(1.5, function()
             RI.converting = false
             RI:Process()
+            RI:Changed()
         end)
-    end)
+    end
+    if self.convertTries == 1 and not ns.db.settings.convertNeedsInput then
+        Convert()
+        Done()
+    else
+        ns.OnNextInput(function()
+            Convert()
+            Done()
+        end)
+        self:Changed()
+    end
 end
+
+-- Wartet die Umwandlung gerade auf eine Eingabe der Raidleitung?
+function RI:NeedsClick()
+    return self:CanConvert() and ((self.convertTries or 0) > 1 or ns.db.settings.convertNeedsInput == true)
+end
+
+pcall(ns.On, ns, "ADDON_ACTION_BLOCKED", function(addon, func)
+    if addon ~= "Elternabend" or type(func) ~= "string" or not func:find("ConvertToRaid", 1, true) then return end
+    if ns.db then ns.db.settings.convertNeedsInput = true end
+end)
 
 -- Raider: wer lädt ein? ---------------------------------------------------------------------------------
 -- Liste der Einladenden, zu denen man noch nicht gehört; eingeplante Raids zuerst. all = auch die eigene Gruppe
@@ -540,7 +564,9 @@ function RI:CreateLeadFrame()
     f.info:SetWordWrap(false)
     f.yes = T.Button(f, "Einladen", 120, "primary")
     f.yes:SetPoint("BOTTOMLEFT", 16, 12)
-    f.yes:SetScript("OnClick", function() RI:Decide(true) end)
+    f.yes:SetScript("OnClick", function()
+        if RI.asks[1] then RI:Decide(true) else Convert() end
+    end)
     f.no = T.Button(f, "Ablehnen", 100)
     f.no:SetPoint("LEFT", f.yes, "RIGHT", 8, 0)
     f.no:SetScript("OnClick", function() RI:Decide(false) end)
@@ -551,11 +577,21 @@ end
 
 function RI:UpdateLeadFrame()
     local a = self.asks[1]
-    if not a then
+    if not a and not self:NeedsClick() then
         if self.leadFrame then self.leadFrame:Hide() end
         return
     end
     local f = self.leadFrame or self:CreateLeadFrame()
+    f.no:SetShown(a ~= nil)
+    f.yes:SetWidth(a and 120 or 170)
+    f.yes:SetText(a and "Einladen" or "Schlachtzug bilden")
+    if not a then
+        f.kicker:SetText("RAID-EINLADUNG")
+        f.name:SetText(T.Hex("goldBright", "Die Gruppe ist noch kein Schlachtzug"))
+        f.info:SetText("Ein Klick, und das Addon lädt alle weiteren ein.")
+        f:Show()
+        return
+    end
     local m = GuildMember(a.name)
     f.kicker:SetText("RAID-ANFRAGE" .. (#self.asks > 1 and ("  ·  noch " .. (#self.asks - 1) .. " weitere") or ""))
     f.name:SetText(T.Hex("goldBright", ns.ShortName(a.name)) .. " möchte mitkommen")

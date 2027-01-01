@@ -119,20 +119,40 @@ test("Raid-Einladung: Fremde werden nicht von selbst eingeladen, geschlossen hei
     noErrors(w)
 end)
 
-test("Raid-Einladung: erst fünf, dann Schlachtzug mit dem nächsten Tastendruck, dann der Rest", function()
+test("Raid-Einladung: erst fünf, dann sofort Schlachtzug ohne Tastendruck, dann der Rest", function()
     local w = Leitung()
     w.ns.RaidInvite:Open() -- kein Raid geladen: jeder aus der Gilde darf
     for _, n in ipairs({ "Beta Lux", "Carl Kupfer", "Dora Donner", "Emil Erz", "Frida Funke", "Greta Glutherz" }) do Ask(w, n) end
     equal(#w.invites, 4, "Einladungen vor dem Schlachtzug")
     seen(w, "comm", "WHISPER Frida Funke RINVA wait")
     w:join("Beta Lux")
-    w:advance(1)
-    check(not w.converted, "ohne Eingabe umgewandelt")
-    w:call(w.ns.HardwarePulse)
+    equal(w.converted, 1, "sofort umgewandelt")
     w:advance(4)
-    equal(w.converted, 1)
     equal(#w.invites, 6, "Einladungen danach")
     equal(#w.ns.RaidInvite.queue, 0)
+    check(not w.ns.RaidInvite.leadFrame, "Fenster unnötig offen")
+    noErrors(w)
+end)
+
+test("Raid-Einladung: Spiel blockiert das Umwandeln – Knopf „Schlachtzug bilden“, danach gemerkt", function()
+    local w = Leitung()
+    local convert, input = w.env.C_PartyInfo.ConvertToRaid, false
+    w.env.C_PartyInfo.ConvertToRaid = function()
+        if input then return convert() end
+        w:fire("ADDON_ACTION_BLOCKED", "Elternabend", "ConvertToRaid()")
+    end
+    local RI = w.ns.RaidInvite
+    RI:Open()
+    w:join("Beta Lux")
+    w:advance(2)
+    check(RI.leadFrame and RI.leadFrame:IsShown(), "Fenster fehlt")
+    equal(RI.leadFrame.yes:GetText(), "Schlachtzug bilden")
+    input = true
+    RI.leadFrame.yes:Click()
+    equal(w.converted, 1)
+    w:advance(2)
+    check(not RI.leadFrame:IsShown(), "Fenster noch offen")
+    equal(w.ns.db.settings.convertNeedsInput, true)
     noErrors(w)
 end)
 
