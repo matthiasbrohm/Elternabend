@@ -243,7 +243,7 @@ Neben Soft-Reserve kann ein Raid auch nach **Wunschliste** verteilt werden (Vorb
 - **Hauptspec vor Zweitspec:** Wünsche für den Zweitspec (im Tooltip „Zweitspec“) kommen erst dran, wenn niemand im Raid das Item für den Hauptspec möchte. Wer den Zweitspec an dem Abend für den Raid spielt, zählt wie Hauptspec; das rechnet die Webseite aus der Anmeldung aus.
 - **Höchstens ein Zweitspec-Item pro Abend**, egal ob über die Wunschliste oder mit `/roll 50`. Wer schon eins hat, kommt beim Würfeln hinter alle anderen. Möchte ein Item nur noch jemand, der heute schon ein Zweitspec-Item hat, wird es unter allen ausgewürfelt; er bekommt es, wenn sonst niemand würfelt.
 - **Würfeln bei Items ohne Wunsch:** `/roll 100` geht vor `/roll 50`. Innerhalb davon kommt zuerst dran, wer heute noch nichts bekommen hat (egal ob gewünscht oder ausgewürfelt), danach entscheidet der Wurf. Unter Beute steht bei den anderen „heute schon Beute“.
-- **Gleichstand:** Zuerst ist dran, wer in den letzten zwei Wochen weniger Beute bekommen hat (rechnet die Webseite aus den Raid-Berichten aus), danach, wer heute weniger bekommen hat. Erst dann wird gewürfelt.
+- **Gleichstand:** Zuerst ist dran, wer in der laufenden Raid-ID weniger Beute bekommen hat (rechnet die Webseite aus den Raid-Berichten aus; mit dem Reset beginnt es neu), danach, wer heute weniger bekommen hat. Erst dann wird gewürfelt.
 - **„An Gruppe senden“** schickt Soft-Reserves und Wunschliste zusammen an alle in der Gruppe; jeder bekommt gesagt, wo er als Nächstes dran ist.
 - Erhaltene Items stehen wie immer im Raid-Bericht – beim Einfügen im Raidplaner hakt die Webseite sie auf den Wunschlisten ab.
 

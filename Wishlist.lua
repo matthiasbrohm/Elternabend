@@ -209,7 +209,7 @@ end
 
 -- Wer ist dran? Der Erste in der Prio, der gerade in der Gruppe ist.
 -- Steht er mit anderen Anwesenden im Gleichstand, geht das Item an den, der heute weniger bekommen hat (die Beute der
--- letzten zwei Wochen hat die Webseite schon eingerechnet). Ist auch das gleich, enthält p.tie alle, die auswürfeln.
+-- laufenden Raid-ID hat die Webseite schon eingerechnet). Ist auch das gleich, enthält p.tie alle, die auswürfeln.
 -- Wer es nur für den Zweitspec möchte und heute schon ein Zweitspec-Item hat, ist nicht dran: Dann wird ausgewürfelt,
 -- damit alle anderen zuerst eine Chance haben (WL:CappedPresent).
 function WL:Next(itemId)
