@@ -631,7 +631,7 @@ function UI:QueueRefresh()
 end
 
 for _, msg in ipairs({ "ROSTER_UPDATE", "SR_UPDATE", "LOOT_UPDATE", "ROLL_UPDATE", "HISTORY_UPDATE", "SESSION_UPDATE", "NOTES_UPDATE", "INFO_UPDATE", "MEMBERS_UPDATE", "JOIN_UPDATE", "PROF_UPDATE",
-    "GROUPS_UPDATE", "VOTE_UPDATE", "WISHLIST_UPDATE", "DKP_UPDATE", "ORDERS_UPDATE", "MARKET_UPDATE", "GUILDBANK_UPDATE", "LEVELUP_UPDATE", "READY_UPDATE", "BOARD_UPDATE", "CALENDAR_UPDATE", "GUILDLOG_UPDATE", "PROFILE_UPDATE" }) do
+    "GROUPS_UPDATE", "VOTE_UPDATE", "WISHLIST_UPDATE", "DKP_UPDATE", "ORDERS_UPDATE", "MARKET_UPDATE", "GUILDBANK_UPDATE", "LEVELUP_UPDATE", "READY_UPDATE", "BOARD_UPDATE", "CALENDAR_UPDATE", "GUILDLOG_UPDATE", "PROFILE_UPDATE", "RAIDINVITE_UPDATE" }) do
     ns:Listen(msg, function() UI:QueueRefresh() end)
 end
 
@@ -822,6 +822,11 @@ function UI:CreateStartPanel()
     p.nextRaid:SetPoint("TOPLEFT", times, "BOTTOMLEFT", 0, -4)
     p.nextRaid:SetWidth(leftWidth - 32)
     p.nextRaid:SetWordWrap(false)
+    -- Nur solange jemand für einen Raid einlädt (RaidInvite.lua)
+    p.raidInvite = T.Button(raid, "Einladen lassen", 130, "primary")
+    p.raidInvite:SetPoint("TOPRIGHT", -12, -6)
+    p.raidInvite:SetScript("OnClick", function() ns.RaidInvite:Request() end)
+    p.raidInvite:Hide()
 
     -- Discord und Webseite
     local links = StartCard(p, "Discord & Webseite", 0)
@@ -1064,6 +1069,7 @@ function UI:CreateStartPanel()
             p.joinTwinkBtn:SetShown(confirm)
         end
 
+        p.raidInvite:SetShown(not IsInGroup() and #ns.RaidInvite:Leads() > 0)
         local plan = ns.db.plan
         local nextRaid = ns.Ready:NextRaid()
         if nextRaid then
@@ -2140,6 +2146,14 @@ function UI:CreateMembersPanel()
 end
 
 -- Reiter: Raid -------------------------------------------------------------
+local function InviteTip(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:AddLine("Raid-Einladung per Knopf")
+    GameTooltip:AddLine("Die Raidleitung öffnet die Einladungen, die Raider klicken auf „Einladen lassen“. Wer angemeldet ist, "
+        .. "wird von selbst eingeladen; bei allen anderen fragt das Addon die Raidleitung.", 1, 1, 1, true)
+    GameTooltip:Show()
+end
+
 function UI:CreateRaidPanel()
     local p = self:NewPanel()
 
@@ -2172,6 +2186,14 @@ function UI:CreateRaidPanel()
     end)
     p.reload:SetScript("OnLeave", GameTooltip_Hide)
     p.reload:Hide()
+
+    -- Raider: „Einladen lassen“, Leitung: „Einladungen öffnen/schließen“ (RaidInvite.lua)
+    p.raidInvite = T.Button(cards[2], "Einladen lassen", 140, "primary")
+    p.raidInvite:SetHeight(18)
+    p.raidInvite:SetPoint("BOTTOM", 0, 3)
+    p.raidInvite:SetScript("OnClick", function() ns.RaidInvite:Click() end)
+    p.raidInvite:SetScript("OnEnter", InviteTip)
+    p.raidInvite:SetScript("OnLeave", GameTooltip_Hide)
 
     local rc = T.Button(p, "Bereitschaftscheck", 150, "primary")
     rc:SetScript("OnClick", function() C_PartyInfo.DoReadyCheck() end)
@@ -2339,6 +2361,14 @@ function UI:CreateRaidPanel()
         end
         cards[2].value:SetText(string.format("%d / %d", online, #members))
         cards[2].sub:SetText(plan and (planned .. " angemeldet") or "online / in der Gruppe")
+        -- Der Knopf steht an der Stelle der Unterzeile; die Zahl der Angemeldeten rückt dann nach oben
+        local inviteText = ns.RaidInvite:ButtonText()
+        p.raidInvite:SetShown(inviteText ~= nil)
+        cards[2].sub:SetShown(inviteText == nil)
+        if inviteText then
+            p.raidInvite:SetText(inviteText)
+            if plan then cards[2].value:SetText(string.format("%d / %d  ·  %d angemeldet", online, #members, planned)) end
+        end
 
         local method = ns.GetLootMethod()
         local ml = method == "master" and ns.Raid:GetMasterLooterName()
@@ -3299,14 +3329,19 @@ function UI:CreateRaidGroupsPanel()
     build:SetScript("OnClick", function() R:BuildGroups() end)
     local invite = T.Button(p, "Fehlende einladen", 150)
     invite:SetScript("OnClick", function() R:InviteMissing() end)
+    local open = T.Button(p, "Einladungen öffnen", 170)
+    open:SetScript("OnClick", function() ns.RaidInvite:Toggle() end)
+    open:SetScript("OnEnter", InviteTip)
+    open:SetScript("OnLeave", GameTooltip_Hide)
+    p.openInvites = open
     local announce = T.Button(p, "Im Raid ansagen", 140)
     announce:SetScript("OnClick", function() R:AnnounceGroups() end)
     local import = T.Button(p, "Raid einfügen", 120)
     import:SetScript("OnClick", function() UI:ShowImport() end)
-    Row(p, 0, 0, { build, invite, announce, import })
+    Row(p, 0, 0, { build, open, invite, announce, import })
 
     p.status = T.Text(p, "small")
-    p.status:SetPoint("LEFT", import, "RIGHT", 16, 0)
+    p.status:SetPoint("TOPLEFT", 4, -36)
     p.status:SetPoint("RIGHT", p, "RIGHT", 0, 0)
     p.status:SetWordWrap(false)
 
@@ -3319,7 +3354,7 @@ function UI:CreateRaidGroupsPanel()
         .. "dann den Text unter „Für das Addon Elternabend“ kopieren und hier mit „Raid einfügen“ einfügen. "
         .. "Im Schlachtzug sortiert „Gruppen bauen“ alle in ihre Gruppe."))
 
-    local gap, top = 10, 40
+    local gap, top = 10, 60
     local cardW = math.floor((CONTENT_W - 3 * gap) / 4)
     local cardH = 150
     p.cards = {}
@@ -3360,6 +3395,8 @@ function UI:CreateRaidGroupsPanel()
         local leader = UnitIsGroupLeader("player") or UnitIsGroupAssistant("player")
         build:SetEnabled(has and IsInRaid() and leader and not R.build)
         invite:SetEnabled(has and (not IsInGroup() or leader))
+        open:SetEnabled(ns.RaidInvite:IsOpen() or ns.RaidInvite:MayOpen())
+        open:SetText(ns.RaidInvite:IsOpen() and "Einladungen schließen" or "Einladungen öffnen")
         announce:SetEnabled(has and IsInGroup())
         if not has then
             p.status:SetText("")

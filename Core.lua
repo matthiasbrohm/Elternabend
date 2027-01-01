@@ -509,6 +509,7 @@ ns.OPTIONS = {
         hint = "wer als Nächstes dran ist – bei Soft-Reserve-Raids die Reservierungen" },
     { key = "raidReminder", label = "Erinnerung kurz vor dem Raid", hint = "wenn du angemeldet oder schon in der Raidgruppe bist – eine Zeile im Chat" },
     { key = "raidReminderScreen", label = "Erinnerung auch groß in der Bildschirmmitte", hint = "mit Ton" },
+    { key = "raidInvite", label = "Fenster, wenn die Raidleitung zum Raid einlädt", hint = "mit Knopf „Einladen lassen“, nur wenn du eingeplant bist – sonst eine Zeile im Chat" },
     { key = "quizOpen", label = "Quizfenster öffnen, wenn die Leitung startet", hint = "sonst mit /ea quiz" },
     { key = "voteOpen", label = "Abstimmungsfenster öffnen, wenn die Leitung fragt", hint = "sonst unter Raid » Übersicht » Abstimmung" },
     { key = "wishOpen", label = "Mit Stufe 60 einmal fragen: Willst du raiden?", hint = "sonst eine Zeile im Chat",
@@ -561,7 +562,7 @@ ns.OPTIONS = {
 -- nichts öffnet sich von selbst, Töne nur, wenn jemand auf dich wartet, Twinks im Chat bleiben.
 ns.PRESETS = {
     an = {},
-    ruhig = { minimap = false, sounds = false, chatBoard = false, raidReminderScreen = false, quizOpen = false, voteOpen = false,
+    ruhig = { minimap = false, sounds = false, chatBoard = false, raidReminderScreen = false, raidInvite = false, quizOpen = false, voteOpen = false,
         wishOpen = false, notices = false, awayButtonIdle = false, recruitPopup = false, rollWindow = false,
         rollWindowLead = false },
 }
@@ -650,6 +651,8 @@ local function Help()
     print("  /ea einstellungen – Chat-Zusätze, Knöpfe auf dem Bildschirm, Meldungen und Töne einzeln an- und abschalten")
     print("  /ea design – Design des Addons wählen (Elternabend, Allianz, Horde, Klassisch)")
     print("  /ea pause [Minuten] – Pause für den ganzen Raid (Leitung), /ea weiter beendet sie (nur Leiter)")
+    print("  /ea einladung – von der Raidleitung in den Schlachtzug einladen lassen")
+    print("  /ea einladungen – Raid-Einladungen öffnen und schließen (Leitung)")
     print("  /ea vorbereitung – Fläschchen, Essen, Rüstung und Verzauberungen im Raid prüfen")
     print("  /ea gruppenhinweis – Neue Gruppengesuche im Chat melden an/aus")
     print("  /ea ginv – Flüster-Einladung in die Gilde an/aus")
@@ -750,6 +753,10 @@ SlashCmdList.ELTERNABENDRAID = function(input)
         ns.Ready:PrintCamp()
     elseif cmd == "raidgruppen" or cmd == "aufstellung" then
         ns.UI:Show("raidgruppen")
+    elseif cmd == "einladung" then
+        ns.RaidInvite:Request()
+    elseif cmd == "einladungen" then
+        ns.RaidInvite:Toggle()
     elseif cmd == "gruppentest" then
         -- Probe für die Raidplanung: Darf ein Addon hier Spieler zwischen den Raidgruppen verschieben?
         if not IsInRaid() then
