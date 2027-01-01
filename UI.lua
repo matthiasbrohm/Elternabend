@@ -4640,7 +4640,7 @@ function UI:CreateGroupsPanel()
     p.whoSub:SetPoint("RIGHT", -16, 0)
     p.whoSub:SetWordWrap(false)
     p.whoRows = {}
-    for i = 1, 14 do
+    for i = 1, 18 do -- so viele Zeilen passen in die Karte
         local row = T.Text(whoCard, "small")
         row:SetPoint("TOPLEFT", p.whoSub, "BOTTOMLEFT", 0, -10 - (i - 1) * 20)
         row:SetPoint("RIGHT", -16, 0)
@@ -5107,21 +5107,41 @@ function UI:CreateGroupsPanel()
             local taken = {}
             for _, e in ipairs(who) do taken[ns.NameKey(e.name) or ""] = true end
             taken[ns.NameKey(sel.leader) or ""] = true
+            local blocks = {}
             for _, role in ipairs({ "tank", "heal" }) do
-                if (sel.need[role] or 0) > 0 and p.whoRows[nextRow + 1] then
+                if (sel.need[role] or 0) > 0 then
                     local names = {}
                     for _, e in ipairs(M.list) do
                         if e.online and not taken[e.key] and ns.Profile:Plays(e.key, e.classFile, role) then
                             names[#names + 1] = "|c" .. ClassHex(e.classFile) .. e.display .. "|r"
                         end
                     end
-                    if #names > 0 then
-                        if #names > 4 then names = { names[1], names[2], names[3], names[4], T.Hex("muted", "+" .. (#names - 4)) } end
-                        p.whoRows[nextRow]:SetText(T.Hex("muted", "Online und " .. (role == "tank" and "tanken" or "heilen") .. " auch:"))
-                        p.whoRows[nextRow + 1]:SetText(ns.Profile.RoleIcons(role, nil, 12) .. " " .. table.concat(names, ", "))
-                        nextRow = nextRow + 2
-                    end
+                    if #names > 0 then blocks[#blocks + 1] = { role = role, names = names } end
                 end
+            end
+            -- Ein Name pro Zeile. Reicht der Platz nicht, stehen zwei nebeneinander; was dann noch fehlt, wird gezählt.
+            local free = #p.whoRows - nextRow + 1 - #blocks
+            local perRow, needed = 1, 0
+            for _, b in ipairs(blocks) do needed = needed + #b.names end
+            if needed > free then perRow = 2 end
+            for n, b in ipairs(blocks) do
+                local lines = math.ceil(#b.names / perRow)
+                local later = blocks[n + 1] and math.ceil(#blocks[n + 1].names / perRow) or 0
+                -- der folgenden Rolle höchstens die Hälfte freihalten
+                local room = math.min(lines, free - math.min(later, math.floor(free / 2)))
+                if room < 1 then break end
+                free = free - room
+                p.whoRows[nextRow]:SetText(T.Hex("muted", "Online und " .. (b.role == "tank" and "tanken" or "heilen") .. " auch:"))
+                local icon = ns.Profile.RoleIcons(b.role, nil, 12) .. " "
+                for line = 1, room do
+                    local from = (line - 1) * perRow + 1
+                    local text = icon .. table.concat(b.names, ", ", from, math.min(from + perRow - 1, #b.names))
+                    if line == room and room < lines then
+                        text = T.Hex("muted", "… und " .. (#b.names - from + 1) .. " weitere")
+                    end
+                    p.whoRows[nextRow + line]:SetText(text)
+                end
+                nextRow = nextRow + room + 1
             end
         end
     end

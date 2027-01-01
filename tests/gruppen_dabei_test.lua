@@ -137,3 +137,50 @@ test("Eigene Gruppe: der eigene Platz wird nicht mitgesucht", function()
     equal(need(), "1/1/2", "nach /reload mit gespeicherter Rolle DD")
     noErrors(w)
 end)
+
+-- Viele Heiler und Tanks online: Zeilen unter „Wer ist dabei?“ für ein Gesuch von Torben Eisenbart
+local function OnlineZeilen(heals, tanks)
+    local roster = { { name = "Torben Eisenbart", online = true, class = "WARRIOR" } }
+    for i = 1, heals do roster[#roster + 1] = { name = "Heila Nummer" .. string.char(64 + i), online = true, classFile = "PRIEST" } end
+    for i = 1, tanks do roster[#roster + 1] = { name = "Tanka Nummer" .. string.char(64 + i), online = true, classFile = "WARRIOR" } end
+    local w = login({ guild = "Elternabend", roster = roster })
+    w:advance(40)
+    for i = 2, #roster do
+        local name = roster[i].name
+        local code = name:find("Heila", 1, true) and "h" or "t"
+        w:receive("PRF\t" .. table.concat({ name, w.env.time(), "", 0, "", 0, "", 0, w.ns.NameKey(name) .. "=" .. code }, "^"), "GUILD", name)
+    end
+    w:receive(table.concat({ "LFG", "77", "Stratholme", 1, 1, 2, "", 0, "" }, "\t"), "GUILD", "Torben Eisenbart")
+    w:receive(table.concat({ "LFGWHO", "9", 1, 1, "77\ndd,Torben Eisenbart,WARRIOR,leitet\ndd,Coshira Stargazer,HUNTER,dabei" }, "\t"), "GUILD", "Torben Eisenbart")
+    w.ns.UI:Show("gruppen")
+    local p = w.ns.UI.panels.gruppen
+    p.selected = "77"
+    w:call(p.Refresh, p)
+    noErrors(w)
+    local out = {}
+    for _, r in ipairs(p.whoRows) do out[#out + 1] = r:GetText() or "" end
+    return out, table.concat(out, "\n")
+end
+
+local function Zahl(text, what) local _, n = text:gsub(what, "") return n end
+
+test("Wer ist dabei: wer online auch heilt, steht untereinander und vollständig", function()
+    local rows, all = OnlineZeilen(7, 2)
+    equal(Zahl(all, "Heila Nummer"), 7)
+    equal(Zahl(all, "Tanka Nummer"), 2)
+    for _, r in ipairs(rows) do check(Zahl(r, "Nummer") <= 1, "mehrere Namen in einer Zeile: " .. r) end
+    check(not all:find("weitere", 1, true), all)
+end)
+
+test("Wer ist dabei: bei sehr vielen zwei Namen pro Zeile, der Rest wird gezählt", function()
+    local _, all = OnlineZeilen(14, 6)
+    equal(Zahl(all, "Heila Nummer"), 14)
+    equal(Zahl(all, "Tanka Nummer"), 6)
+    check(not all:find("weitere", 1, true), all)
+    _, all = OnlineZeilen(24, 24)
+    for _, art in ipairs({ { "Heila Nummer", "heilen" }, { "Tanka Nummer", "tanken" } }) do
+        check(all:find("Online und " .. art[2], 1, true), art[2] .. " fehlt")
+        local shown = Zahl(all, art[1])
+        check(shown > 0 and all:find("und " .. (24 - shown) .. " weitere", 1, true), art[1] .. ": " .. shown .. "\n" .. all)
+    end
+end)
