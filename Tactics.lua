@@ -1,7 +1,7 @@
 -- Elternabend Raid: Taktikbilder
 --
--- Die Bilder liegen als TGA im Ordner Taktik/ und stehen in Taktik.lua; beides
--- erzeugt Taktik-Werkstatt/taktik-bilder.py. Ein Addon kann keine Bilder aus dem
+-- Die Bilder liegen als TGA im Ordner Taktik/, die Raidkarten im Ordner Karten/;
+-- beide stehen in Taktik.lua. Ein Addon kann keine Bilder aus dem
 -- Internet laden oder verschicken: „Dem Raid zeigen“ sendet deshalb nur die ID,
 -- und jeder öffnet das Bild aus seinem eigenen Addon-Ordner.
 local ADDON, ns = ...
@@ -42,8 +42,9 @@ function Tactics:DungeonMap(key)
     return m
 end
 
--- Nummer eines Bosses auf der Karte seines Dungeons (nil, wenn er dort keine hat)
+-- Nummer eines Bosses auf der Karte seines Raids (nr in Taktik.lua) oder Dungeons (nil, wenn er dort keine hat)
 function Tactics:BossNumber(t)
+    if t and not t.dungeon and t.nr then return t.nr end
     local m = t and t.dungeon and ns.DUNGEON_MAPS and ns.DUNGEON_MAPS[t.dungeon]
     return m and m.nr and m.nr[t.id] or nil
 end

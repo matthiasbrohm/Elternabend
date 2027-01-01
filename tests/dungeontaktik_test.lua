@@ -124,7 +124,8 @@ test("Dungeon-Karte: jeder Dungeon hat eine Karte mit Bild, Weg und Bossnummern"
         check(n > 0, d.key .. ": keine Bossnummern")
         for i = 1, n do check(seen[i], d.key .. ": Nummer " .. i .. " fehlt") end
     end
-    check(T:BossNumber(T:Get("barrow-chillhowl")) == nil, "Raid-Boss hat eine Dungeon-Nummer")
+    equal(T:BossNumber(T:Get("barrow-chillhowl")), 1) -- Raid-Bosse: Nummer von der Raidkarte
+    check(T:BossNumber(T:Get("onyxia-boden")) == nil, "Onyxias Phasen haben keine Nummer")
     noErrors(w)
 end)
 
@@ -150,5 +151,18 @@ test("Dungeon-Karte: im Reiter mit Bild, Bossliste mit Nummern, Großansicht und
     w.ns.Tactics:ShowToRaid(w.ns.Tactics:Get("karte-brd"))
     w:advance(5)
     seen(w, "comm", "TAKTIK")
+    noErrors(w)
+end)
+
+test("Dungeon-Taktik: Versunkener Tempel nennt die Reihenfolge der Schlangen in Taktik und Karte", function()
+    local w = login({ guild = "Elternabend" })
+    for _, id in ipairs({ "tempel-atal-alarion", "karte-tempel" }) do
+        local text, pos = w.ns.Tactics:Get(id).text, 1
+        for _, richtung in ipairs({ "Süd", "Nord", "Südwest", "Südost", "Nordwest", "Nordost" }) do
+            local _, ende = text:find(richtung, text:find("Reihenfolge", 1, true) and math.max(pos, text:find("Reihenfolge", 1, true)) or pos, true)
+            check(ende, id .. ": " .. richtung .. " fehlt oder steht an falscher Stelle")
+            pos = ende + 1
+        end
+    end
     noErrors(w)
 end)
