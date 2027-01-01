@@ -202,3 +202,42 @@ test("Offene Gruppen: lange Texte brechen um, die Zeile der Liste wird höher", 
     check(p.whoRows[1]:GetStringHeight() > 11, "Hinweis bricht nicht um")
     noErrors(w)
 end)
+
+test("Wer ist dabei: Stufe hinter dem Namen, wer zum Dungeon passt zuerst und grün", function()
+    local roster = { { name = "Torben Eisenbart", online = true, class = "WARRIOR" } }
+    for _, m in ipairs({ { "Heila Hoch", 60 }, { "Heila Knapp", 23 }, { "Heila Passend", 15 }, { "Heila Grenze", 20 } }) do
+        roster[#roster + 1] = { name = m[1], level = m[2], online = true, classFile = "PRIEST" }
+    end
+    local w = login({ guild = "Elternabend", roster = roster })
+    w:advance(40)
+    for i = 2, #roster do
+        local name = roster[i].name
+        w:receive("PRF\t" .. table.concat({ name, w.env.time(), "", 0, "", 0, "", 0, w.ns.NameKey(name) .. "=h" }, "^"), "GUILD", name)
+    end
+    local function Zeilen(id, what)
+        w:receive(table.concat({ "LFG", id, what, 0, 1, 2, "", 0, "" }, "\t"), "GUILD", "Torben Eisenbart")
+        w:receive(table.concat({ "LFGWHO", id, 1, 1, id .. "\ntank,Torben Eisenbart,WARRIOR,leitet\ndd,Coshira Stargazer,HUNTER,dabei" }, "\t"), "GUILD", "Torben Eisenbart")
+        w.ns.UI:Show("gruppen")
+        local p = w.ns.UI.panels.gruppen
+        p.selected = id
+        w:call(p.Refresh, p)
+        local out = {}
+        for i = 4, 7 do out[#out + 1] = p.whoRows[i]:GetText() end
+        return out
+    end
+    -- Halle der Thanen: 13–20
+    local z = Zeilen("81", "Halle der Thanen")
+    local all = table.concat(z, "\n")
+    check((z[1] .. z[2]):find("Heila Passend", 1, true) and (z[1] .. z[2]):find("Heila Grenze", 1, true), all)
+    check(z[3]:find("Heila Knapp", 1, true) and z[4]:find("Heila Hoch", 1, true), all)
+    local green = w.ns.Theme and w.ns.Theme.hex.green
+    for i = 1, 4 do
+        equal(z[i]:find("passt", 1, true) ~= nil, i <= 2, z[i])
+        check(z[i]:find("Stufe %d%d"), z[i])
+        if green then equal(z[i]:find("|c" .. green .. "Stufe", 1, true) ~= nil, i <= 2, z[i]) end
+    end
+    -- freies Ziel ohne Stufenbereich: nur die Stufe
+    all = table.concat(Zeilen("82", "Hogger"), "\n")
+    check(all:find("Stufe 60", 1, true) and not all:find("passt", 1, true), all)
+    noErrors(w)
+end)
