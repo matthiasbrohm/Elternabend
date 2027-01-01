@@ -10,17 +10,18 @@ end
 
 local function Zweierpotenz(n) return n > 0 and math.floor(2 ^ math.floor(math.log(n) / math.log(2) + 0.5)) == n end
 
-test("Taktik: Barrow-Deeps-Bilder vorhanden und passend zu Taktik.lua", function()
+test("Taktik: Bilder und Raidkarten vorhanden und passend zu Taktik.lua", function()
     local w = login({ guild = "Elternabend" })
     local all = w.ns.Tactics:All()
-    check(#all >= 21, "zu wenige Taktikbilder")
+    check(#all >= 28, "zu wenige Taktikbilder")
     local ids = {}
     for _, t in ipairs(all) do
         check(not ids[t.id], "doppelte ID " .. t.id)
         ids[t.id] = true
         local kopf = TgaKopf(require("wow").root .. "/" .. t.file:gsub("\\", "/") .. ".tga")
         check(kopf, "Datei fehlt: " .. t.file)
-        equal(kopf.typ, 2, t.id .. " unkomprimiert")
+        check(kopf.typ == 2 or kopf.typ == 10, t.id .. ": weder unkomprimiert noch RLE")
+        equal(kopf.bpp, 32, t.id .. " Farbtiefe")
         equal(kopf.w, t.texWidth, t.id .. " Breite")
         equal(kopf.h, t.texHeight, t.id .. " Höhe")
         check(Zweierpotenz(t.texWidth) and Zweierpotenz(t.texHeight), t.id .. ": keine Zweierpotenz")
@@ -62,9 +63,39 @@ test("Taktik: deutsche Bossnamen, englischer Name klein darüber", function()
     equal(t.boss, "Urtum des Verfalls")
     w.ns.UI:ShowTactic(t)
     local v = w.ns.UI.tacticViewer
-    equal(v.title:GetText(), "Urtum des Verfalls")
+    equal(v.title:GetText(), "2. Urtum des Verfalls")
     check(v.kicker:GetText():find("ANCIENT OF DECAY", 1, true), "englischer Name fehlt")
     w.ns.UI:ShowTactic(w.ns.Tactics:Get("hyjal-bandalar"))
     equal(v.kicker:GetText(), "HYJALGIPFEL")
+    noErrors(w)
+end)
+
+test("Taktik: je Raid erst die Karte, dann die Bosse mit fortlaufender Nummer", function()
+    local w = login({ guild = "Elternabend" })
+    local T = w.ns.Tactics
+    local raid, nr
+    local zahl = {}
+    for _, t in ipairs(T:All()) do
+        if t.raid ~= raid then
+            check(t.isMap, t.raid .. ": die Karte steht nicht vorn")
+            check(not zahl[t.raid], t.raid .. " steht nicht zusammen")
+            raid, nr = t.raid, 0
+            zahl[raid] = 0
+        else
+            check(not t.isMap, t.raid .. ": zweite Karte")
+            zahl[raid] = zahl[raid] + 1
+            if t.nr then nr = nr + 1; equal(t.nr, nr, t.id .. " Nummer") end
+        end
+        check(not T:IsDungeon(t), t.id .. " gilt als Dungeon")
+    end
+    equal(zahl["Tiefengrabhügel"], 9)
+    equal(zahl["Hyjalgipfel"], 13)
+    equal(zahl["Onyxias Hort"], 3)
+    w.ns.UI:Show("taktik")
+    equal(w.ns.UI.panels.taktik.current.id, "raidkarte-barrow")
+    w.ns.UI:ShowTactic(T:Get("raidkarte-hyjal"), "Beta Lux")
+    w.ns.UI:ShowTactic(T:Get("barrow-umbrinoth"))
+    equal(w.ns.UI.tacticViewer.title:GetText(), "9. Umbrinoth")
+    equal(w.ns.UI.tacticViewer.kicker:GetText(), "TIEFENGRABHÜGEL")
     noErrors(w)
 end)
