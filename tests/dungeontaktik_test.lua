@@ -124,7 +124,8 @@ test("Dungeon-Karte: jeder Dungeon hat eine Karte mit Bild, Weg und Bossnummern"
         check(n > 0, d.key .. ": keine Bossnummern")
         for i = 1, n do check(seen[i], d.key .. ": Nummer " .. i .. " fehlt") end
     end
-    check(T:BossNumber(T:Get("barrow-chillhowl")) == nil, "Raid-Boss hat eine Dungeon-Nummer")
+    equal(T:BossNumber(T:Get("barrow-chillhowl")), 1) -- Raid-Bosse: Nummer von der Raidkarte
+    check(T:BossNumber(T:Get("onyxia-boden")) == nil, "Onyxias Phasen haben keine Nummer")
     noErrors(w)
 end)
 

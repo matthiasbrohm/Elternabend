@@ -4000,7 +4000,7 @@ end
 -- ohne Bild, mit der Nummer von der Karte).
 -- Zeile über dem Bossnamen: Raid, dazu der englische Name, wenn der Boss auf Deutsch anders heißt
 local function TacticKicker(t)
-    return t.raid:upper() .. (t.en and ("  ·  " .. t.en:upper()) or "")
+    return t.raid:gsub("ü", "Ü"):upper() .. (t.en and ("  ·  " .. t.en:upper()) or "")
 end
 
 function UI:CreateTacticPanel(kind)
@@ -4009,9 +4009,10 @@ function UI:CreateTacticPanel(kind)
     p.kind = kind
 
     -- Breite linke Spalte, damit Dungeon mit Stufenbereich und die deutschen Bossnamen ganz zu lesen sind
-    local leftW = 300
+    -- (bei den Raids etwas breiter: vor dem Namen steht noch die Nummer von der Raidkarte)
+    local leftW = dungeon and 300 or 345
     local columns = dungeon and { { key = "boss", label = "Boss", x = 4, w = 270 } }
-        or { { key = "boss", label = "Boss", x = 4, w = 185 }, { key = "raid", label = "Raid", x = 194 } }
+        or { { key = "boss", label = "Boss", x = 4, w = 218 }, { key = "raid", label = "Raid", x = 227 } }
 
     local list = CreateList(p, columns)
     if dungeon then
