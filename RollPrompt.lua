@@ -146,7 +146,7 @@ end
 
 -- Worauf stützt sich die Frage? Ohne oder mit alter Wunschliste wäre „niemand hat es auf der Liste“ falsch.
 local OLD_LIST = 12 * 3600
-function Prompt.Reason()
+function Prompt.Reason(item)
     if ns.Web:LootMode() ~= "wunschliste" then return "Niemand im Raid hat es reserviert. Jetzt auswürfeln?" end
     local d = ns.WL:Data()
     if not d then
@@ -156,6 +156,11 @@ function Prompt.Reason()
     local stand = date("%d.%m. %H:%M", at)
     if time() - at > OLD_LIST then
         return "|cffff9933Achtung: Die Wunschliste ist alt (geladen " .. stand .. ").|r Dort hat es niemand im Raid. Trotzdem auswürfeln?"
+    end
+    local capped = item and ns.WL:CappedPresent(item.itemId) or {}
+    if #capped > 0 then
+        return table.concat(capped, ", ") .. (#capped == 1 and " möchte" or " möchten") .. " es für den Zweitspec, "
+            .. (#capped == 1 and "hat" or "haben") .. " heute aber schon ein Zweitspec-Item. Jetzt unter allen auswürfeln?"
     end
     return "Niemand im Raid hat es auf der Wunschliste (geladen " .. stand .. "). Jetzt auswürfeln?"
 end
@@ -167,7 +172,7 @@ function Prompt:Ask()
         local at = answered[key]
         if not (at and GetTime() - at < ASK_AGAIN) and self.NeedsRoll(item) then
             self.asking = key
-            StaticPopup_Show("ELTERNABEND_ASK_ROLL", item.link, self.Reason(), { item = item, key = key })
+            StaticPopup_Show("ELTERNABEND_ASK_ROLL", item.link, self.Reason(item), { item = item, key = key })
             return
         end
     end

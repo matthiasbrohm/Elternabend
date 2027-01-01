@@ -2587,8 +2587,9 @@ function UI:CreateSRPanel()
             end
             local parts = {}
             for i, q in ipairs(r.prio) do
-                local label = i .. ". " .. ns.ShortName(q.name) .. (q.rank and (" #" .. q.rank) or "") .. (q.tonight and " (heute schon)" or "")
-                if ns.Raid:IsMember(q.key) and not q.tonight then
+                local label = i .. ". " .. ns.ShortName(q.name) .. (q.rank and (" #" .. q.rank) or "")
+                    .. (q.off and " (Zweitspec)" or "") .. ((q.tonight or q.capped) and " (heute schon)" or "")
+                if ns.Raid:IsMember(q.key) and not q.tonight and not q.capped then
                     table.insert(parts, "|c" .. ClassHex(ns.Raid:Find(q.key).classFile) .. label .. "|r")
                 else
                     table.insert(parts, T.Hex("dim", label))
@@ -2889,7 +2890,8 @@ function UI:CreateLootPanel()
                     if mode == "wunschliste" and not ns.WL:Data() then
                         row.cols.sr:SetText(T.Hex("orange", "Keine Wunschliste geladen"))
                     else
-                        row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste" and "kein Wunsch – würfeln" or "–"))
+                        row.cols.sr:SetText(T.Hex("dim", mode == "wunschliste"
+                            and (#ns.WL:CappedPresent(d.itemId) > 0 and "nur 2. Zweitspec-Item – würfeln" or "kein Wunsch – würfeln") or "–"))
                     end
                 end
             end
@@ -2946,6 +2948,8 @@ function UI:CreateLootPanel()
             elseif not r.valid then
                 table.insert(notes, string.format("Bereich %d-%d", r.min, r.max))
             end
+            if r.capped then table.insert(notes, "heute schon ein Zweitspez-Item")
+            elseif r.had then table.insert(notes, "heute schon Beute") end
             if r.rerolls then table.insert(notes, "mehrfach gewürfelt (" .. (r.rerolls + 1) .. "x)") end
             col.note:SetText(T.Hex("orange", table.concat(notes, ", ")))
         end)

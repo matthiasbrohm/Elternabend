@@ -7,6 +7,8 @@
 --   prio;ItemID;Charakter,Charakter,…    Reihenfolge, in der es vergeben wird
 --   gleich;ItemID;Charakter,Charakter,…  Gleichstand (gleicher Listenplatz, gleich lange eingetragen): wird im Raid
 --                                        ausgewürfelt – nur diese Spieler würfeln (Loot:StartRoll mit opts.tie)
+--   zweit;ItemID;Charakter,Charakter,…   Wünsche für den Zweitspec: erst dran, wenn niemand im Raid das Item für den
+--                                        Hauptspec möchte (wer den Zweitspec heute für den Raid spielt, steht hier nicht)
 -- Das Addon zeigt die Prio im Tooltip und im Reiter Beute („An Prio“), merkt sich, wer schon etwas bekommen hat,
 -- und verteilt die Liste mit „An Gruppe senden“ (zusammen mit den Soft-Reserves) an alle in der Gruppe.
 -- Erhaltene Items landen wie immer im Raid-Bericht – die Webseite hakt sie dort ab.
@@ -54,6 +56,43 @@ function WL:HasPassed(itemId, key)
     return key ~= nil and Passed()[itemId .. ":" .. key] ~= nil
 end
 
+-- Höchstens ein Zweitspec-Item pro Abend, egal ob über die Wunschliste oder ausgewürfelt (/roll 50). Ein zweites gibt
+-- es nur, wenn es sonst niemand möchte. Gilt nur in Raids nach Wunschliste.
+local function OffTonight()
+    ns.db.offspecTonight = ns.db.offspecTonight or {}
+    local now = time()
+    for key, t in pairs(ns.db.offspecTonight) do
+        if now - t > TONIGHT then ns.db.offspecTonight[key] = nil end
+    end
+    return ns.db.offspecTonight
+end
+
+function WL:HadOffspec(key)
+    return key ~= nil and ns.Web:LootMode() == "wunschliste" and OffTonight()[key] ~= nil
+end
+
+-- Beute von heute je Spieler (für Gleichstand und Würfeln). Reittiere, Haustiere, Rezepte und Eingesammeltes zählen nicht.
+local COUNTS = { ["Wunschliste"] = true, SR = true, MS = true, ["OS/Twink"] = true, DKP = true, ["Bedarf/Gier"] = true }
+local function WonTonight(key)
+    local now, n = time(), 0
+    for _, h in ipairs(ns.db.history) do
+        if now - (h.time or 0) <= TONIGHT and COUNTS[h.label or ""] and ns.SameName(h.winner, key) then n = n + 1 end
+    end
+    return n
+end
+
+-- Hat der Spieler heute schon Beute bekommen, egal ob gewünscht oder ausgewürfelt? Nur in Raids nach Wunschliste.
+function WL:HadLoot(key)
+    return key ~= nil and ns.Web:LootMode() == "wunschliste" and WonTonight(key) > 0
+end
+
+function WL:AnyoneHadLoot()
+    for _, m in ipairs(ns.Raid.members) do
+        if self:HadOffspec(m.key) or self:HadLoot(m.key) then return true end
+    end
+    return false
+end
+
 function WL:Data()
     return ns.db and ns.db.wishlist
 end
@@ -67,11 +106,12 @@ end
 
 -- prio: { [ItemID] = { "Name", … } }, wishes: { [ItemID] = { { name = …, rank = … }, … } }
 -- ties: { [ItemID] = { { "Name", "Name" }, … } } – Gleichstand-Gruppen, die im Raid ausgewürfelt werden
-function WL:Set(prio, wishes, title, importedAt, ties)
+-- off: { [ItemID] = { [Schlüssel] = "Name" } } – Wünsche, die nur für den Zweitspec sind
+function WL:Set(prio, wishes, title, importedAt, ties, off)
     if next(prio) == nil and next(wishes) == nil then
         ns.db.wishlist = nil
     else
-        ns.db.wishlist = { prio = prio, wishes = wishes, ties = ties or {}, won = {}, title = title, importedAt = importedAt or time() }
+        ns.db.wishlist = { prio = prio, wishes = wishes, ties = ties or {}, off = off or {}, won = {}, title = title, importedAt = importedAt or time() }
     end
     ns:Fire("WISHLIST_UPDATE")
 end
@@ -123,7 +163,14 @@ function WL:Rank(itemId, key)
     end
 end
 
--- Prio eines Items ohne die, die es schon bekommen haben: { { name, key, rank }, … }
+-- Ist das Item für diesen Spieler nur ein Zweitspec-Wunsch?
+function WL:IsOff(itemId, key)
+    local d = self:Data()
+    return (d and d.off and d.off[itemId] and d.off[itemId][key]) ~= nil
+end
+
+-- Prio eines Items ohne die, die es schon bekommen haben: { { name, key, rank, off, tonight, capped }, … }
+-- Reihenfolge: Hauptspec, Hauptspec mit Wunsch-Item von heute, Zweitspec, Zweitspec mit Beute von heute
 function WL:Prio(itemId)
     local d = self:Data()
     local out = {}
@@ -131,20 +178,22 @@ function WL:Prio(itemId)
     local won = d.won[itemId] or {}
     local tonight = Tonight()
     local passed = Passed()
-    local later = {}
+    local steps = { {}, {}, {}, {} }
     for _, name in ipairs(d.prio[itemId]) do
         local key = ns.NameKey(name)
         if key and not won[key] and not passed[itemId .. ":" .. key] then
             local p = { name = name, key = key, rank = self:Rank(itemId, key) }
-            if tonight[key] then
-                p.tonight = true
-                table.insert(later, p) -- hat heute schon ein Wunschlisten-Item: hinter alle anderen
-            else
-                table.insert(out, p)
+            if tonight[key] then p.tonight = true end
+            if self:IsOff(itemId, key) then
+                p.off = true
+                if self:HadOffspec(key) then p.capped = true end
             end
+            table.insert(steps[(p.off and 2 or 0) + ((p.tonight or p.capped) and 2 or 1)], p)
         end
     end
-    for _, p in ipairs(later) do table.insert(out, p) end
+    for _, step in ipairs(steps) do
+        for _, p in ipairs(step) do table.insert(out, p) end
+    end
     return out
 end
 
@@ -159,36 +208,59 @@ function WL:TieGroup(itemId, key)
 end
 
 -- Wer ist dran? Der Erste in der Prio, der gerade in der Gruppe ist.
--- Steht er mit anderen Anwesenden im Gleichstand, enthält p.tie alle, die auswürfeln: { { name, key }, … }
+-- Steht er mit anderen Anwesenden im Gleichstand, geht das Item an den, der heute weniger bekommen hat (die Beute der
+-- laufenden Raid-ID hat die Webseite schon eingerechnet). Ist auch das gleich, enthält p.tie alle, die auswürfeln.
+-- Wer es nur für den Zweitspec möchte und heute schon ein Zweitspec-Item hat, ist nicht dran: Dann wird ausgewürfelt,
+-- damit alle anderen zuerst eine Chance haben (WL:CappedPresent).
 function WL:Next(itemId)
     local prio = self:Prio(itemId)
     for _, p in ipairs(prio) do
-        if ns.Raid:IsMember(p.key) then
+        if ns.Raid:IsMember(p.key) and not p.capped then
             local group = self:TieGroup(itemId, p.key)
             if group then
                 local inGroup = {}
                 for _, name in ipairs(group) do inGroup[ns.NameKey(name) or ""] = true end
-                local tie = {}
+                local tie, least = {}, nil
                 for _, q in ipairs(prio) do
                     -- nur Anwesende, die es noch nicht haben und heute gleich behandelt werden („hat heute schon eins“)
-                    if inGroup[q.key] and ns.Raid:IsMember(q.key) and (q.tonight or false) == (p.tonight or false) then
-                        table.insert(tie, { name = q.name, key = q.key })
+                    if inGroup[q.key] and ns.Raid:IsMember(q.key) and not q.capped
+                        and (q.tonight or false) == (p.tonight or false) and (q.off or false) == (p.off or false) then
+                        local n = WonTonight(q.key)
+                        if not least or n < least then tie, least = {}, n end
+                        if n == least then table.insert(tie, q) end
                     end
                 end
-                if #tie > 1 then p.tie = tie end
+                p = tie[1] or p
+                if #tie > 1 then
+                    p.tie = {}
+                    for _, q in ipairs(tie) do table.insert(p.tie, { name = q.name, key = q.key }) end
+                end
             end
             return p
         end
     end
 end
 
-function WL:MarkWon(itemId, name)
+-- Wer das Item im Raid für den Zweitspec möchte, heute aber schon ein Zweitspec-Item hat: { "Name", … }
+function WL:CappedPresent(itemId)
+    local names = {}
+    for _, p in ipairs(self:Prio(itemId)) do
+        if p.capped and ns.Raid:IsMember(p.key) then table.insert(names, ns.ShortName(p.name)) end
+    end
+    return names
+end
+
+-- label: Art der Vergabe („OS/Twink“ = mit /roll 50 für den Zweitspec gewonnen)
+function WL:MarkWon(itemId, name, label)
     local d, key = self:Data(), ns.NameKey(name)
-    if not d or not key or not itemId then return end
+    if not key or not itemId then return end
+    if label == "OS/Twink" and not ns.Loot.ItemKind(itemId) then OffTonight()[key] = time() end
+    if not d then return end
     -- Stand er für dieses Item auf der Wunschliste? Dann zählt es als sein Wunschlisten-Item für heute
     for _, p in ipairs(self:Prio(itemId)) do
         if p.key == key then
             Tonight()[key] = time()
+            if p.off then OffTonight()[key] = time() end
             break
         end
     end
@@ -208,14 +280,14 @@ function WL:Label(itemId)
     end
     local after
     for _, p in ipairs(self:Prio(itemId)) do
-        if p.key ~= nextUp.key and ns.Raid:IsMember(p.key) then after = p break end
+        if p.key ~= nextUp.key and not p.capped and ns.Raid:IsMember(p.key) then after = p break end
     end
     return ns.ShortName(nextUp.name) .. (after and (" · danach " .. ns.ShortName(after.name)) or "")
 end
 
 -- Sync in der Gruppe -----------------------------------------------------
--- Format: Zeit;ItemID:Name,Name:Name/Platz,Name/Platz:Name+Name=Name+Name;… (Namen ohne Trennzeichen;
--- das letzte Feld sind die Gleichstand-Gruppen – ältere Versionen ignorieren es)
+-- Format: Zeit;ItemID:Name,Name:Name/Platz,Name/Platz:Name+Name=Name+Name:Name,Name;… (Namen ohne Trennzeichen;
+-- die letzten Felder sind die Gleichstand-Gruppen und die Zweitspec-Wünsche – ältere Versionen ignorieren sie)
 local function Clean(s)
     return ((s or ""):gsub("[:;,/\t|+=]", " "))
 end
@@ -239,19 +311,21 @@ function WL:Serialize()
             for _, name in ipairs(group) do table.insert(names, Clean(name)) end
             table.insert(ties, table.concat(names, "+"))
         end
-        table.insert(parts, itemId .. ":" .. table.concat(prio, ",") .. ":" .. table.concat(wishes, ",") .. ":" .. table.concat(ties, "="))
+        local off = {}
+        for _, name in pairs(d.off and d.off[itemId] or {}) do table.insert(off, Clean(name)) end
+        table.insert(parts, itemId .. ":" .. table.concat(prio, ",") .. ":" .. table.concat(wishes, ",") .. ":" .. table.concat(ties, "=") .. ":" .. table.concat(off, ","))
     end
     return table.concat(parts, ";")
 end
 
 function WL:ImportSerialized(str, from)
     local importedAt
-    local prio, wishes, ties = {}, {}, {}
+    local prio, wishes, ties, off = {}, {}, {}, {}
     for token in (str or ""):gmatch("[^;]+") do
         if not importedAt then
             importedAt = tonumber(token) or 0
         else
-            local itemId, p, w, t = strsplit(":", token)
+            local itemId, p, w, t, o = strsplit(":", token)
             itemId = tonumber(itemId)
             if itemId then
                 for name in (p or ""):gmatch("[^,]+") do
@@ -263,6 +337,13 @@ function WL:ImportSerialized(str, from)
                     if name and strtrim(name) ~= "" then
                         wishes[itemId] = wishes[itemId] or {}
                         table.insert(wishes[itemId], { name = strtrim(name), rank = tonumber(rank) or 0 })
+                    end
+                end
+                for name in (o or ""):gmatch("[^,]+") do
+                    local key = ns.NameKey(strtrim(name))
+                    if key then
+                        off[itemId] = off[itemId] or {}
+                        off[itemId][key] = strtrim(name)
                     end
                 end
                 for groupStr in (t or ""):gmatch("[^=]+") do
@@ -282,7 +363,7 @@ function WL:ImportSerialized(str, from)
     -- Eine neuere eigene Liste nicht überschreiben
     local own = self:Data()
     if own and (own.importedAt or 0) > (importedAt or 0) then return end
-    self:Set(prio, wishes, "Sync von " .. (from or "?"), importedAt, ties)
+    self:Set(prio, wishes, "Sync von " .. (from or "?"), importedAt, ties, off)
     self:PrintOwn()
 end
 
@@ -335,7 +416,8 @@ local function AddTooltipLines(tooltip, itemId)
         local color = ns.Raid:IsMember(p.key) and "ff40ff40" or "ffcccccc"
         table.insert(parts, i .. ". |c" .. color .. ns.ShortName(p.name) .. "|r" .. (p.rank and (" |cff888888#" .. p.rank .. "|r") or "")
             .. (WL:TieGroup(itemId, p.key) and " |cfff3dc9a(Gleichstand)|r" or "")
-            .. (p.tonight and " |cff888888(hat heute schon eins)|r" or ""))
+            .. (p.off and " |cff888888(Zweitspec)|r" or "")
+            .. (p.capped and " |cff888888(hat heute schon ein Zweitspec-Item)|r" or p.tonight and " |cff888888(hat heute schon eins)|r" or ""))
     end
     tooltip:AddLine(" ")
     tooltip:AddLine("|cfff3dc9aPrio (Wunschliste):|r " .. table.concat(parts, ", "), 1, 1, 1, true)

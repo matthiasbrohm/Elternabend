@@ -120,6 +120,8 @@ termin;42;Hyjal Summit;1794517200;180;12;20;offen
 | `gruppe` | Nummer der Raidgruppe (1–8), danach bis zu fünf Charakternamen |
 | `wunsch` | Loot-Wunschliste: Charaktername, Item-ID, Platz auf seiner Wunschliste (1 = am wichtigsten) – nur offene Wünsche |
 | `prio` | Loot-Wunschliste: Item-ID, Charakternamen mit Komma in der Reihenfolge, in der das Item vergeben wird |
+| `gleich` | Loot-Wunschliste: Item-ID, Charakternamen mit Komma, die im Gleichstand stehen und im Raid auswürfeln |
+| `zweit` | Loot-Wunschliste: Item-ID, Charakternamen mit Komma, die das Item nur für den Zweitspec möchten – sie kommen nach allen Hauptspec-Wünschen. Wer den Zweitspec in diesem Raid spielt, steht hier nicht |
 | `dkpregel` | DKP: Mindestgebot |
 | `dkp` | DKP: Charaktername, Punktestand |
 | `termin` | Raid-ID, Titel, Start (Unix-Zeit), Dauer in Minuten, Zusagen, Plätze, Status – alle kommenden Raids, für den Kalender |
@@ -238,6 +240,10 @@ Neben Soft-Reserve kann ein Raid auch nach **Wunschliste** verteilt werden (Vorb
 - **Passt:** Braucht der, der dran ist, das Item gerade nicht, klickt der Plündermeister neben „An Prio“ auf **„Passt“**: Das Item geht an den Nächsten, im Raidchat steht „… passt – als Nächstes dran: …“. Das gilt nur für dieses Item und diesen Abend (12 Stunden); auf der Wunschliste bleibt er stehen.
 - **Mounts, Haustiere und Rezepte** stehen nicht auf der Wunschliste. Das Addon erkennt sie und sagt beim Würfeln passend an: Reittiere und Haustiere „alle, die es möchten, /roll 100“, Rezepte „nur wer es sofort lernen kann, /roll 100 – Gilde zuerst“; bei Rezepten stehen Würfe von Gästen hinter allen Gildenmitgliedern.
 - **Höchstens ein Wunschlisten-Item pro Abend:** Wer heute schon ein Item über die Wunschliste bekommen hat, rückt bei allen anderen Items hinter alle, die noch nichts haben (im Tooltip „hat heute schon eins“). Braucht es sonst niemand im Raid, bekommt er es trotzdem. Am nächsten Abend (nach 12 Stunden) steht er wieder auf seinem Platz.
+- **Hauptspec vor Zweitspec:** Wünsche für den Zweitspec (im Tooltip „Zweitspec“) kommen erst dran, wenn niemand im Raid das Item für den Hauptspec möchte. Wer den Zweitspec an dem Abend für den Raid spielt, zählt wie Hauptspec; das rechnet die Webseite aus der Anmeldung aus.
+- **Höchstens ein Zweitspec-Item pro Abend**, egal ob über die Wunschliste oder mit `/roll 50`. Wer schon eins hat, kommt beim Würfeln hinter alle anderen. Möchte ein Item nur noch jemand, der heute schon ein Zweitspec-Item hat, wird es unter allen ausgewürfelt; er bekommt es, wenn sonst niemand würfelt.
+- **Würfeln bei Items ohne Wunsch:** `/roll 100` geht vor `/roll 50`. Innerhalb davon kommt zuerst dran, wer heute noch nichts bekommen hat (egal ob gewünscht oder ausgewürfelt), danach entscheidet der Wurf. Unter Beute steht bei den anderen „heute schon Beute“.
+- **Gleichstand:** Zuerst ist dran, wer in der laufenden Raid-ID weniger Beute bekommen hat (rechnet die Webseite aus den Raid-Berichten aus; mit dem Reset beginnt es neu), danach, wer heute weniger bekommen hat. Erst dann wird gewürfelt.
 - **„An Gruppe senden“** schickt Soft-Reserves und Wunschliste zusammen an alle in der Gruppe; jeder bekommt gesagt, wo er als Nächstes dran ist.
 - Erhaltene Items stehen wie immer im Raid-Bericht – beim Einfügen im Raidplaner hakt die Webseite sie auf den Wunschlisten ab.
 

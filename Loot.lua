@@ -277,6 +277,8 @@ function Loot:StartRoll(item, opts)
             msg = string.format("%s – Rezept: nur wer es sofort lernen kann, /roll %d – Gilde zuerst (%ds)", item.link, s.msMax, s.rollTime)
         else
             msg = string.format("%s – Hauptspez /roll %d, Zweitspez /roll %d (%ds)", item.link, s.msMax, s.osMax, s.rollTime)
+            local extra = " – wer heute schon Beute bekommen hat, kommt danach"
+            if ns.WL:AnyoneHadLoot() and #msg + #extra <= 250 then msg = msg .. extra end
         end
     end
     ns.Announce(msg, true)
@@ -333,6 +335,17 @@ function Loot:GetSortedRolls()
             tier, label = 3, "OS/Twink"
         else
             tier, label = 9, "ungültig"
+        end
+        -- Hauptspec vor Zweitspec; innerhalb davon zuerst, wer heute noch nichts bekommen hat, dann der höchste Wurf.
+        -- Höchstens ein Zweitspec-Item pro Abend: Wer schon eins hat, kommt hinter alle anderen Würfe. Das gilt auch für
+        -- einen Wurf bis 100, wenn das Item laut Wunschliste nur für den Zweitspec ist.
+        r.capped, r.had = false, false
+        if not cur.dkp and not cur.tie and not cur.kind and (tier == 2 or tier == 3) then
+            if ns.WL:HadOffspec(r.key) and (tier == 3 or ns.WL:IsOff(cur.itemId, r.key)) then
+                tier, label, r.capped = 4, "OS/Twink", true
+            elseif ns.WL:HadLoot(r.key) then
+                tier, r.had = tier + 0.5, true
+            end
         end
         r.tier, r.label, r.valid = tier, label, tier < 9
         table.insert(list, r)
@@ -466,7 +479,7 @@ function Loot:Award(name, item)
     for _, q in ipairs(ns.WL:Prio(cur.itemId)) do
         if q.key == key then viaWishlist = true break end
     end
-    ns.WL:MarkWon(cur.itemId, key)
+    ns.WL:MarkWon(cur.itemId, key, roll and roll.label)
 
     table.insert(ns.db.history, 1, {
         time = time(), itemId = cur.itemId, link = cur.link, winner = displayName,
@@ -574,7 +587,7 @@ ns.Comm.handlers.AWARD = function(sender, parts)
     local itemId = ns.ItemIDFromLink(link)
     if itemId and winner then
         ns.SR:MarkWon(itemId, ns.NameKey(winner))
-        ns.WL:MarkWon(itemId, winner)
+        ns.WL:MarkWon(itemId, winner, parts[5])
         local fromMe = ns.SameName(sender, ns.UnitFullName("player"))
         if tonumber(parts[4]) and not fromMe then ns.DKP:Spend(winner, tonumber(parts[4])) end
         -- In die eigene Liste „Vergeben“ übernehmen: so ist der Raid-Bericht jedes Offiziers vollständig,
