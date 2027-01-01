@@ -129,7 +129,8 @@ local function ShowItemTooltip(owner, itemId, link)
 end
 
 -- Liste mit Spalten in einer dunklen Karte
-local function CreateList(parent, columns, setup)
+-- wrap: lange Texte brechen um, die Zeile wird dann höher (jede Spalte braucht dafür eine feste Breite w)
+local function CreateList(parent, columns, setup, wrap)
     local panel = T.Panel(parent)
     for _, col in ipairs(columns) do
         if col.label then
@@ -153,7 +154,11 @@ local function CreateList(parent, columns, setup)
     local function NewRow(i)
         local row = CreateFrame("Button", nil, content)
         row:SetHeight(ROW_H)
-        row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+        if wrap and i > 1 then
+            row:SetPoint("TOPLEFT", list.rows[i - 1], "BOTTOMLEFT")
+        else
+            row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+        end
         row:SetPoint("RIGHT", content, "RIGHT")
         row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         local hl = row:CreateTexture(nil, "HIGHLIGHT")
@@ -175,8 +180,8 @@ local function CreateList(parent, columns, setup)
                 local fs = T.Text(row, "small")
                 fs:SetPoint("LEFT", col.x, 0)
                 if col.w then fs:SetWidth(col.w) else fs:SetPoint("RIGHT", col.right or -4, 0) end
-                fs:SetHeight(ROW_H)
-                fs:SetWordWrap(false)
+                if not wrap then fs:SetHeight(ROW_H) end
+                fs:SetWordWrap(wrap == true)
                 row.cols[col.key] = fs
             end
         end
@@ -192,18 +197,27 @@ local function CreateList(parent, columns, setup)
     end
 
     function list:SetData(data, update)
+        local total = 0
         for i, d in ipairs(data) do
             local row = self.rows[i] or NewRow(i)
             self.rows[i] = row
             row.data = d
             update(row, d, i)
             row:Show()
+            local height = ROW_H
+            if wrap then
+                for _, col in ipairs(columns) do
+                    if not col.icon then height = math.max(height, (row.cols[col.key]:GetStringHeight() or 0) + 8) end
+                end
+                row:SetHeight(height)
+            end
+            total = total + height
         end
         for i = #data + 1, #self.rows do
             self.rows[i]:Hide()
             self.rows[i].data = nil
         end
-        content:SetHeight(math.max(1, #data * ROW_H))
+        content:SetHeight(math.max(1, total))
         sf.UpdateThumb()
     end
 
@@ -4558,8 +4572,8 @@ function UI:CreateGroupsPanel()
         { key = "who", label = "Wer", x = 4, w = 112 },
         { key = "what", label = "Wofür", x = 118, w = 290 },
         { key = "need", label = "Gesucht", x = 412, w = 146 },
-        { key = "status", label = "Status", x = 562 },
-    })
+        { key = "status", label = "Status", x = 562, w = 156 },
+    }, nil, true)
     list.panel:SetPoint("TOPLEFT")
     list.panel:SetPoint("BOTTOMRIGHT", -(rightWidth + 12), 76)
     p.list = list
@@ -4631,21 +4645,37 @@ function UI:CreateGroupsPanel()
     whoCard:SetPoint("TOPRIGHT")
     whoCard:SetPoint("BOTTOMRIGHT")
     whoCard:SetWidth(rightWidth)
+    -- Alle Texte brechen um; jede Zeile hängt an der vorigen und rutscht mit, wenn diese höher wird
+    local WHO_W, WHO_GAP, WHO_H = rightWidth - 32, 8, 366 -- WHO_H: Platz für die Zeilen unter Titel und Unterzeile
     p.whoTitle = T.Text(whoCard, "heading")
     p.whoTitle:SetPoint("TOPLEFT", whoCard.kicker, "BOTTOMLEFT", 0, -8)
-    p.whoTitle:SetPoint("RIGHT", -16, 0)
-    p.whoTitle:SetWordWrap(false)
     p.whoSub = T.Text(whoCard, "muted")
     p.whoSub:SetPoint("TOPLEFT", p.whoTitle, "BOTTOMLEFT", 0, -4)
-    p.whoSub:SetPoint("RIGHT", -16, 0)
-    p.whoSub:SetWordWrap(false)
     p.whoRows = {}
-    for i = 1, 14 do
+    for i = 1, 18 do -- so viele einzeilige Zeilen passen in die Karte
         local row = T.Text(whoCard, "small")
-        row:SetPoint("TOPLEFT", p.whoSub, "BOTTOMLEFT", 0, -10 - (i - 1) * 20)
-        row:SetPoint("RIGHT", -16, 0)
-        row:SetWordWrap(false)
+        row:SetPoint("TOPLEFT", p.whoRows[i - 1] or p.whoSub, "BOTTOMLEFT", 0, i == 1 and -10 or -WHO_GAP)
         p.whoRows[i] = row
+    end
+    for _, fs in ipairs({ p.whoTitle, p.whoSub, unpack(p.whoRows) }) do
+        fs:SetWidth(WHO_W)
+        fs:SetWordWrap(true)
+    end
+    -- Nummer der ersten Zeile, die unten nicht mehr in die Karte passt (nil: alles passt)
+    local function WhoOverflow()
+        local free = WHO_H - math.max(0, p.whoTitle:GetStringHeight() - 16) - math.max(0, p.whoSub:GetStringHeight() - 11)
+        for i, r in ipairs(p.whoRows) do
+            if (r:GetText() or "") ~= "" then
+                free = free - r:GetStringHeight() - WHO_GAP
+                if free < -WHO_GAP then return i end
+            end
+        end
+    end
+    local function WhoClip()
+        local first = WhoOverflow()
+        if not first then return end
+        for i = math.max(1, first - 1), #p.whoRows do p.whoRows[i]:SetText("") end
+        p.whoRows[math.max(1, first - 1)]:SetText(T.Hex("muted", "… für mehr ist hier kein Platz"))
     end
 
     -- Darunter: beim ausgewählten Gesuch melden
@@ -4696,15 +4726,16 @@ function UI:CreateGroupsPanel()
     p.selText = T.Text(p, "small")
     p.selText:SetPoint("LEFT", prev, "RIGHT", 12, 0)
     p.selText:SetPoint("RIGHT", list.panel, "RIGHT")
-    p.selText:SetWordWrap(false)
+    p.selText:SetWordWrap(true) -- der Platz neben den Knöpfen ist schmal: bis zu drei Zeilen
+    p.selText:SetMaxLines(3)
 
     local siteLabel = T.Text(p, "muted")
     siteLabel:SetPoint("BOTTOMLEFT", 2, 8)
     siteLabel:SetText("Gruppensuche auf der Webseite:")
-    local site = LinkBox(p, G.WEBSITE, leftWidth - 210 - 250)
+    local site = LinkBox(p, G.WEBSITE, leftWidth - 210 - 220)
     site:SetPoint("LEFT", siteLabel, "RIGHT", 10, 0)
     -- Ist eine Heldenstunde ausgewählt, steht hier ihr Link
-    local heroSite = LinkBox(p, G.HELDENSTUNDE, leftWidth - 210 - 250)
+    local heroSite = LinkBox(p, G.HELDENSTUNDE, leftWidth - 210 - 220)
     heroSite:SetPoint("LEFT", siteLabel, "RIGHT", 10, 0)
     heroSite:Hide()
     p.heroSite = heroSite
@@ -5067,10 +5098,8 @@ function UI:CreateGroupsPanel()
         if not sel then
             p.whoTitle:SetText("")
             p.whoSub:SetText("Ein Gesuch anklicken – dann steht hier, wer schon mitkommt und in welcher Rolle.")
-            p.whoSub:SetWordWrap(true)
             return
         end
-        p.whoSub:SetWordWrap(false)
         p.whoTitle:SetText(G.Title(sel))
         local leader = ns.Members and ns.Members:Find(sel.leader)
         p.whoSub:SetText("Sucht: |c" .. ClassHex(leader and leader.classFile) .. ns.ShortName(sel.leader) .. "|r"
@@ -5107,35 +5136,62 @@ function UI:CreateGroupsPanel()
             local taken = {}
             for _, e in ipairs(who) do taken[ns.NameKey(e.name) or ""] = true end
             taken[ns.NameKey(sel.leader) or ""] = true
+            local blocks = {}
             for _, role in ipairs({ "tank", "heal" }) do
-                if (sel.need[role] or 0) > 0 and p.whoRows[nextRow + 1] then
+                if (sel.need[role] or 0) > 0 then
                     local names = {}
                     for _, e in ipairs(M.list) do
                         if e.online and not taken[e.key] and ns.Profile:Plays(e.key, e.classFile, role) then
                             names[#names + 1] = "|c" .. ClassHex(e.classFile) .. e.display .. "|r"
                         end
                     end
-                    if #names > 0 then
-                        if #names > 4 then names = { names[1], names[2], names[3], names[4], T.Hex("muted", "+" .. (#names - 4)) } end
-                        p.whoRows[nextRow]:SetText(T.Hex("muted", "Online und " .. (role == "tank" and "tanken" or "heilen") .. " auch:"))
-                        p.whoRows[nextRow + 1]:SetText(ns.Profile.RoleIcons(role, nil, 12) .. " " .. table.concat(names, ", "))
-                        nextRow = nextRow + 2
-                    end
+                    if #names > 0 then blocks[#blocks + 1] = { role = role, names = names } end
                 end
+            end
+            -- Ein Name pro Zeile. Reicht der Platz nicht, stehen zwei nebeneinander; was dann noch fehlt, wird gezählt.
+            local free = #p.whoRows - nextRow + 1 - #blocks
+            local perRow, needed = 1, 0
+            for _, b in ipairs(blocks) do needed = needed + #b.names end
+            if needed > free then perRow = 2 end
+            for n, b in ipairs(blocks) do
+                local lines = math.ceil(#b.names / perRow)
+                local later = blocks[n + 1] and math.ceil(#blocks[n + 1].names / perRow) or 0
+                -- der folgenden Rolle höchstens die Hälfte freihalten
+                local room = math.min(lines, free - math.min(later, math.floor(free / 2)))
+                if room < 1 then break end
+                free = free - room
+                p.whoRows[nextRow]:SetText(T.Hex("muted", "Online und " .. (b.role == "tank" and "tanken" or "heilen") .. " auch:"))
+                local icon = ns.Profile.RoleIcons(b.role, nil, 12) .. " "
+                for line = 1, room do
+                    local from = (line - 1) * perRow + 1
+                    local text = icon .. table.concat(b.names, ", ", from, math.min(from + perRow - 1, #b.names))
+                    if line == room and room < lines then
+                        text = T.Hex("muted", "… und " .. (#b.names - from + 1) .. " weitere")
+                    end
+                    p.whoRows[nextRow + line]:SetText(text)
+                end
+                nextRow = nextRow + room + 1
             end
         end
     end
 
     -- Ausgewählte Heldenstunde: erst die Anmeldungen nach Rolle, später die Gruppen (die eigene zuerst und ausführlich)
-    local function RefreshHero(e)
-        local count, me = ns.WebGroups.HeroCount(e)
-        p.whoSub:SetWordWrap(false)
-        p.whoTitle:SetText("Heldenstunde")
-        p.whoSub:SetText(ns.WebGroups.When(e) .. "  ·  ab Stufe " .. e.level .. "  ·  " .. count .. " dabei")
+    -- compact = false: Namen und Wünsche einzeln untereinander; true: hintereinander, mit Umbruch
+    local function HeroLines(e, me, compact)
         local lines = {}
         local function Add(text) lines[#lines + 1] = text end
         local function Person(m, role)
             return T.Hex("muted", G.ROLES[role]) .. "   |c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r"
+        end
+        -- „Vielleicht: …“, „Wünsche: …“: ein Eintrag steht neben der Überschrift, mehrere darunter
+        local function AddList(head, items)
+            if #items == 0 then return end
+            if #items > 1 and not compact then
+                Add(T.Hex("muted", head .. ":"))
+                for _, item in ipairs(items) do Add("   " .. T.Hex("muted", item)) end
+                return
+            end
+            Add(T.Hex("muted", head .. ": " .. table.concat(items, ", ")))
         end
         local ORDER = { "tank", "heal", "dd" }
         if e.state == "abgesagt" then
@@ -5156,17 +5212,21 @@ function UI:CreateGroupsPanel()
                 if gr ~= mine then
                     Head(gr)
                     for _, role in ipairs(ORDER) do
-                        local names = {}
-                        for _, m in ipairs(gr.people) do
-                            if m.as == role then names[#names + 1] = "|c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r" end
+                        local people = {}
+                        for _, m in ipairs(gr.people) do if m.as == role then people[#people + 1] = m end end
+                        if compact and #people > 0 then
+                            local names = {}
+                            for n, m in ipairs(people) do names[n] = "|c" .. ClassHex(ClassFileFromName(m.class)) .. m.name .. "|r" end
+                            Add(T.Hex("muted", G.ROLES[role]) .. "   " .. table.concat(names, ", "))
+                        else
+                            for _, m in ipairs(people) do Add(Person(m, role)) end
                         end
-                        if #names > 0 then Add(T.Hex("muted", G.ROLES[role]) .. "   " .. table.concat(names, ", ")) end
                     end
                 end
             end
             local rest = {}
             for _, m in ipairs(e.people) do if not m.maybe and not e.groups[m.group] then rest[#rest + 1] = m.name end end
-            if #rest > 0 then Add(T.Hex("muted", "Noch ohne Gruppe: " .. table.concat(rest, ", "))) end
+            AddList("Noch ohne Gruppe", rest)
         else
             for _, role in ipairs(ORDER) do
                 for _, m in ipairs(e.people) do
@@ -5179,16 +5239,30 @@ function UI:CreateGroupsPanel()
             end
             local maybe = {}
             for _, m in ipairs(e.people) do if m.maybe then maybe[#maybe + 1] = m.name end end
-            if #maybe > 0 then Add(T.Hex("muted", "Vielleicht: " .. table.concat(maybe, ", "))) end
+            AddList("Vielleicht", maybe)
             if #lines == 0 then Add(T.Hex("muted", "Noch niemand angemeldet – sei der Erste!")) end
-            if e.wishes ~= "" then Add(T.Hex("muted", "Wünsche: " .. e.wishes)) end
+            local wishes = {}
+            for wish in e.wishes:gmatch("[^,]+") do wishes[#wishes + 1] = strtrim(wish) end
+            AddList("Wünsche", wishes)
         end
+        return lines
+    end
+    local function RefreshHero(e)
+        local count, me = ns.WebGroups.HeroCount(e)
+        p.whoTitle:SetText("Heldenstunde")
+        p.whoSub:SetText(ns.WebGroups.When(e) .. "  ·  ab Stufe " .. e.level .. "  ·  " .. count .. " dabei")
         local rows = #p.whoRows
-        if #lines > rows then
-            local more = #lines - rows + 1
-            lines[rows] = T.Hex("muted", "… und " .. more .. " weitere Zeilen – alles im Discord")
+        local function Fill(lines)
+            if #lines > rows then
+                local more = #lines - rows + 1
+                lines[rows] = T.Hex("muted", "… und " .. more .. " weitere Zeilen – alles im Discord")
+            end
+            for i, r in ipairs(p.whoRows) do r:SetText(lines[i] or "") end
         end
-        for i, r in ipairs(p.whoRows) do r:SetText(lines[i] or "") end
+        local lines = HeroLines(e, me, false)
+        local tooMany = #lines > rows
+        Fill(lines)
+        if tooMany or WhoOverflow() then Fill(HeroLines(e, me, true)) end
     end
 
     function p:Refresh()
@@ -5303,6 +5377,7 @@ function UI:CreateGroupsPanel()
                 or T.Hex("muted", "Erst oben ein Gesuch anklicken."))
         end
         if hero then RefreshHero(hero) else RefreshWho(sel) end
+        WhoClip()
 
         -- Laufendes Gesuch im Formular zeigen (nach neu laden, nach Einladungen, nach „Aktualisieren“),
         -- damit man es direkt ändern kann – eigene, noch nicht gespeicherte Änderungen bleiben stehen

@@ -447,7 +447,7 @@ Unter **Gilde » Mitglieder** steht bei „Meine Charaktere“ der Knopf **„Me
 
 Die Angaben reisen mit dem Profil durch die Gilde. Man sieht sie
 - in der **Gildenliste**: Symbol der Hauptrolle in der Spalte „Klasse“, im Tooltip „Rolle: Heiler · kann auch DD“; der Filter hat zusätzlich **Tanks** und **Heiler** (Spieler, die mit Main oder Twink die Rolle spielen),
-- in der **Gruppensuche**: Die Knöpfe „Als Tank/Heiler/DD“ zeigen die Hauptrolle (★) und „kann auch“ (+) des gewählten Charakters; fehlt einem Gesuch ein Tank oder Heiler, steht unter „Wer ist dabei?“, wer gerade online ist und das auch spielt. „Ich gehe mit als“ ist beim ersten Mal mit der Hauptrolle vorbelegt,
+- in der **Gruppensuche**: Die Knöpfe „Als Tank/Heiler/DD“ zeigen die Hauptrolle (★) und „kann auch“ (+) des gewählten Charakters; fehlt einem Gesuch ein Tank oder Heiler, steht unter „Wer ist dabei?“, wer gerade online ist und das auch spielt (ein Name pro Zeile, bei sehr vielen zwei nebeneinander). „Ich gehe mit als“ ist beim ersten Mal mit der Hauptrolle vorbelegt,
 - auf der **Webseite**: Die Klassenliste nimmt die Rolle mit (Feld 9, z. B. `h+d`); Raidplaner und Heldenstunde schlagen sie bei der Anmeldung vor.
 
 ## Auswertung

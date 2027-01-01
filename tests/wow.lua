@@ -94,6 +94,15 @@ local function FrameFactory(w)
         return function() return nil end
     end
 
+    -- Texthöhe grob wie im Spiel: 11 je Zeile, rund 5,5 Breite je Zeichen, Umbruch nur mit fester Breite (SetWidth)
+    function methods:SetWidth(width) rawset(self, "_width", width) end
+    function methods:GetStringHeight()
+        local text = tostring(self:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", "##")
+        if text == "" then return 0 end
+        local chars = select(2, text:gsub("[^\128-\191]", ""))
+        return 11 * (self._width and math.max(1, math.ceil(chars * 5.5 / self._width)) or 1)
+    end
+
     function methods:RegisterEvent(e)
         -- Das Spiel lehnt unbekannte Ereignisse ab. Die internen Nachrichten des Addons (ns:Fire / ns:Listen) sind
         -- solche: wer sie mit ns:On anmeldet, bekommt im Spiel genau diesen Fehler.
