@@ -408,7 +408,7 @@ ns.DUNGEON_TACTICS = {
       text = "Phase 1: Flamestrike, notfalls per Sichtlinie an die Säule ziehen. Ab 30 % Drache: Flame Breath vom Raid weg, Fear 4 Sek., Cooldowns!" },
     { id = "tempel-atal-alarion", dungeon = "tempel", raid = "Der Tempel von Atal’Hakkar", boss = "Atal'alarion",
       web = "dungeoninfo.php?d=tempel#atal-alarion",
-      text = "Statuen anklicken: Süd, Nord, Südwest, Südost, Nordwest, Nordost. Sweeping Slam – wegdrehen." },
+      text = "Vom Eingang die Treppe hinunter zum Schlangenring, erst alles räumen. Dann klickt einer die sechs Schlangenstatuen genau in dieser Reihenfolge: 1. Süd, 2. Nord, 3. Südwest, 4. Südost, 5. Nordwest, 6. Nordost. Der Eingang liegt im Norden, Süd ist also gegenüber. Richtig: Die Statue leuchtet grün. Falsch: Fluch, dann wieder bei Süd anfangen. Danach erscheint Atal'alarion unten im Wasser. Sweeping Slam schleudert weg: Boss von der Gruppe wegdrehen." },
     { id = "tempel-troll-waechter", dungeon = "tempel", raid = "Der Tempel von Atal’Hakkar", boss = "Die sechs Troll-Wächter",
       web = "dungeoninfo.php?d=tempel#troll-waechter",
       text = "Alle sechs auf den Balkonen töten, dann fällt die Barriere. Mijan heilt – unterbrechen." },

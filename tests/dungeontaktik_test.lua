@@ -152,3 +152,16 @@ test("Dungeon-Karte: im Reiter mit Bild, Bossliste mit Nummern, Großansicht und
     seen(w, "comm", "TAKTIK")
     noErrors(w)
 end)
+
+test("Dungeon-Taktik: Versunkener Tempel nennt die Reihenfolge der Schlangen in Taktik und Karte", function()
+    local w = login({ guild = "Elternabend" })
+    for _, id in ipairs({ "tempel-atal-alarion", "karte-tempel" }) do
+        local text, pos = w.ns.Tactics:Get(id).text, 1
+        for _, richtung in ipairs({ "Süd", "Nord", "Südwest", "Südost", "Nordwest", "Nordost" }) do
+            local _, ende = text:find(richtung, text:find("Reihenfolge", 1, true) and math.max(pos, text:find("Reihenfolge", 1, true)) or pos, true)
+            check(ende, id .. ": " .. richtung .. " fehlt oder steht an falscher Stelle")
+            pos = ende + 1
+        end
+    end
+    noErrors(w)
+end)
